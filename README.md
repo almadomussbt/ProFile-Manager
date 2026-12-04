@@ -19,8 +19,11 @@ Con un account gratuito il repository deve essere pubblico.
 
 ## Dati
 
-Per ora i dati sono salvati nel browser del dispositivo (localStorage). Prima dell'uso reale vanno spostati su Firestore.
-Nel frattempo usa Gestore > Backup (esporta file oppure invio per mail).
+I dati sono salvati su Firestore (collezione `alma`, un documento per ogni sezione) e tenuti anche nel browser come copia per l'uso senza connessione.
+Per attivarlo incolla il blocco `firebaseConfig` in fondo a `index.html`. Finché i valori sono `INCOLLA_...` l'app lavora solo in locale.
+Al primo accesso i dati già presenti sul dispositivo vengono caricati online: fai il primo accesso dal dispositivo che ha i dati veri.
+Le regole di Firestore vanno impostate dalla console (solo la mail dell'amministratore).
+Gestore > Backup resta utile come copia di sicurezza.
 
 ## Backup giornaliero (Google Apps Script)
 
@@ -30,7 +33,5 @@ L'invio automatico funziona solo dopo la pubblicazione, non dentro l'anteprima d
 
 ## Da fare
 
-- Login con Firebase Authentication (alla fine).
-- Dati su Firestore, con regole di sicurezza.
 - Ponte mail verso i clienti.
 - Calendario nella Contabilità, Resoconti, Fatturazione, Ricevute.

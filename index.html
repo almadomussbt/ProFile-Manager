@@ -126,6 +126,18 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
 .tag.off{background:var(--line);color:var(--muted)}
 .toast{position:fixed;width:max-content;max-width:90vw;text-align:center;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 .toast.show{opacity:1}
+.lock{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.lock[hidden]{display:none}
+.lock form{width:min(380px,100%);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:12px}
+.lock h1{margin:0;font-size:1.25rem}
+.lock label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+.lock input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+.lock button{font:inherit;padding:11px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+.lock button:disabled{opacity:.6}
+.lock p{margin:0;font-size:.85rem;color:var(--muted);min-height:1.2em}
+.lock p.err{color:#c0392b}
+.sync{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 70px);z-index:41;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-size:.9rem;cursor:pointer}
+.sync[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -395,8 +407,18 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
   </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
+<div class="lock" id="lock" hidden>
+  <form id="lockForm">
+    <h1>ALMA ProFile Manager</h1>
+    <label>Email<input id="lkMail" type="email" autocomplete="username" required></label>
+    <label>Password<input id="lkPass" type="password" autocomplete="current-password" required></label>
+    <button id="lkBtn" type="submit">Accedi</button>
+    <p id="lkMsg" role="status"></p>
+  </form>
+</div>
+<button class="sync" id="syncBtn" hidden>Dati aggiornati da un altro dispositivo. Tocca per ricaricare</button>
 
-<script>
+<script type="text/plain" id="appcode">
 /* Le pagine collegate: sostituisci il campo "url" con l'indirizzo reale (es. "index.html")
    e la voce di menu aprirà quella pagina invece del segnaposto. */
 const VIEWS = {
@@ -471,14 +493,13 @@ $("okAnag").onclick = () => {
   const data = {};
   document.querySelectorAll("#anag input").forEach(i => { data[i.dataset.k] = i.value.trim(); });
   anagData = data;
-  try { localStorage.setItem(ANAG_KEY, JSON.stringify(data)); toast("Anagrafica salvata"); }
-  catch (e) { toast("Modifiche applicate, ma non salvate su questo dispositivo"); }
+  save(ANAG_KEY, data); toast("Anagrafica salvata");
   renderAnagrafica();
 };
 /* ---- Prenotazioni ---- */
 const PORTALI_DEF = [{n:"Booking.com",u:"https://admin.booking.com"},{n:"Airbnb",u:"https://www.airbnb.it/hosting"},{n:"Expedia",u:"https://www.expediapartnercentral.com"},{n:"Vrbo",u:"https://www.vrbo.com"},{n:"Tripadvisor",u:"https://www.tripadvisor.it/Owners"}];
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Non salvato su questo dispositivo"); } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Non salvato su questo dispositivo"); } if (window.cloudSave) window.cloudSave(k, v); };
 let portali = load("alma:portali", PORTALI_DEF), prenot = load("alma:prenotazioni", []), filtro = "Tutte", editId = null, pend = null;
 const fmt = d => d ? new Date(d + "T00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "—";
 const nights = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5));
@@ -904,12 +925,90 @@ accBtn.onclick = e => { e.stopPropagation(); openAcc(!accMenu.classList.contains
 document.addEventListener("click", e => { if (!e.target.closest(".account")) openAcc(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { openDrawer(false); openAcc(false); } });
 document.querySelectorAll("[data-view]").forEach(a => a.addEventListener("click", () => { openDrawer(false); openAcc(false); }));
-$("logout").onclick = () => toast("Logout: da collegare al sistema di accesso");
+$("logout").onclick = () => { if (window.cloudLogout) window.cloudLogout(); else toast("Accesso non ancora attivo: manca la configurazione Firebase"); };
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 show(location.hash.slice(1) || "gestore");
 renderAct();
 showBk();
 if (bkCfg.auto && bkCfg.url && (bkCfg.last ? iso(new Date(bkCfg.last)) : "") !== today()) sendBackup(false);
+</script>
+<script type="module">
+/* ====== CONFIGURAZIONE FIREBASE: incolla qui i valori della tua app web ====== */
+const firebaseConfig = {
+  apiKey: "INCOLLA_apiKey",
+  authDomain: "INCOLLA_authDomain",
+  projectId: "INCOLLA_projectId",
+  storageBucket: "INCOLLA_storageBucket",
+  messagingSenderId: "INCOLLA_messagingSenderId",
+  appId: "INCOLLA_appId"
+};
+/* ============================================================================ */
+const $ = id => document.getElementById(id);
+const LOCALI = ["alma:backup", "alma:utente", "alma:storico-n"]; /* restano solo su questo dispositivo */
+const cloudKey = k => k.startsWith("alma:") && !LOCALI.includes(k);
+const docId = k => k.slice(5);
+const avvia = () => { const x = document.createElement("script"); x.textContent = $("appcode").textContent; document.body.appendChild(x); };
+const say = (m, err) => { const p = $("lkMsg"); p.textContent = m; p.className = err ? "err" : ""; };
+
+if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("INCOLLA")) {
+  avvia(); /* senza configurazione l'app lavora solo in locale, come prima */
+} else {
+  const base = "https://www.gstatic.com/firebasejs/10.14.1/";
+  const [{ initializeApp }, A, F] = await Promise.all([
+    import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app);
+  const db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
+  const col = F.collection(db, "alma");
+  const msgErr = e => ({ "auth/invalid-credential": "Email o password errate", "auth/invalid-email": "Email non valida", "auth/too-many-requests": "Troppi tentativi: riprova tra qualche minuto", "auth/network-request-failed": "Nessuna connessione" }[e.code] || "Accesso non riuscito");
+  let partita = false;
+
+  window.cloudSave = (k, v) => {
+    if (!cloudKey(k) || !auth.currentUser) return;
+    F.setDoc(F.doc(db, "alma", docId(k)), { v: JSON.stringify(v), t: F.serverTimestamp(), u: auth.currentUser.email || "" })
+      .catch(e => (window.toast || alert)(e.code === "permission-denied" ? "Salvataggio rifiutato: controlla le regole di Firestore" : "Salvataggio online non riuscito"));
+  };
+  window.cloudLogout = async () => { try { await A.signOut(auth); } finally { location.reload(); } };
+  $("syncBtn").onclick = () => location.reload();
+
+  async function sincronizza(){
+    const snap = await F.getDocs(col);
+    const remoti = new Set();
+    snap.forEach(d => { remoti.add("alma:" + d.id); try { localStorage.setItem("alma:" + d.id, d.data().v); } catch (e) {} });
+    /* prima volta: i dati già presenti su questo dispositivo vengono caricati online */
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (cloudKey(k) && !remoti.has(k)) { try { window.cloudSave(k, JSON.parse(localStorage.getItem(k))); } catch (e) {} }
+    }
+    F.onSnapshot(col, s => s.docChanges().forEach(c => {
+      if (c.type === "removed" || c.doc.metadata.hasPendingWrites) return;
+      const k = "alma:" + c.doc.id, v = c.doc.data().v;
+      if (localStorage.getItem(k) !== v) { try { localStorage.setItem(k, v); } catch (e) {} $("syncBtn").hidden = false; }
+    }));
+  }
+
+  A.onAuthStateChanged(auth, async u => {
+    if (!u) { $("lock").hidden = false; $("lkBtn").disabled = false; return; }
+    if (partita) return;
+    partita = true;
+    say("Sincronizzo i dati…");
+    try { await sincronizza(); }
+    catch (e) {
+      partita = false;
+      say(e.code === "permission-denied" ? "Questa email non è autorizzata dalle regole di Firestore" : "Non riesco a leggere i dati online", true);
+      await A.signOut(auth); return;
+    }
+    $("lock").hidden = true;
+    avvia();
+  });
+
+  $("lockForm").onsubmit = async e => {
+    e.preventDefault(); $("lkBtn").disabled = true; say("Accesso in corso…");
+    try { await A.signInWithEmailAndPassword(auth, $("lkMail").value.trim(), $("lkPass").value); }
+    catch (er) { say(msgErr(er), true); $("lkBtn").disabled = false; }
+  };
+}
 </script>
 </body>
 </html>
