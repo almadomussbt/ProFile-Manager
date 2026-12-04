@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ALMA ProFile Manager</title>
+<style>
+:root{--bg:#f6f7f9;--surface:#fff;--text:#1b1f27;--muted:#5d6676;--line:#e1e4ea;--accent:#1f4fd8;--accent-soft:#e8eefc;--overlay:rgba(15,20,30,.45);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151b;--surface:#1b2029;--text:#eceff4;--muted:#9aa4b5;--line:#2b3240;--accent:#7ea2ff;--accent-soft:#222c47;--overlay:rgba(0,0,0,.6);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12151b;--surface:#1b2029;--text:#eceff4;--muted:#9aa4b5;--line:#2b3240;--accent:#7ea2ff;--accent-soft:#222c47;--overlay:rgba(0,0,0,.6);color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:8px;height:56px;padding:0 10px;background:var(--surface);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:21}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:10px;background:transparent}
+.icon-btn:hover,.icon-btn:focus-visible{background:var(--accent-soft);outline:none}
+.brand{flex:1;min-width:0;font-weight:700;font-size:1.05rem;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{color:var(--accent)}
+.actions{display:flex;align-items:center;gap:2px}
+
+/* Drawer */
+.overlay{position:fixed;inset:0;background:var(--overlay);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.overlay.open{opacity:1;pointer-events:auto}
+nav.drawer{overflow-y:auto;position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--surface);border-right:1px solid var(--line);transform:translateX(-102%);transition:transform .22s ease;z-index:31;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 16px}
+nav.drawer.open{transform:none}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.drawer-head b{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.item{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-radius:10px;background:transparent;text-align:left;font-size:1rem}
+.item:hover,.item:focus-visible,.item.active{background:var(--accent-soft);outline:none}
+.item.active{color:var(--accent);font-weight:600}
+.item .chev{margin-left:auto;width:18px;height:18px;transition:transform .2s}
+.item[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.sub{display:none;margin:2px 0 6px 22px;padding-left:12px;border-left:2px solid var(--line)}
+.sub.open{display:block}
+.sub .item{padding:10px 12px;font-size:.95rem}
+
+/* Account menu */
+.account{position:relative}
+.menu{position:absolute;right:0;top:48px;min-width:200px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.14);display:none;z-index:25}
+.menu.open{display:block}
+
+main{max-width:960px;margin:0 auto;padding:24px 16px 48px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px}
+h1{margin:0 0 6px;font-size:1.35rem}
+p{margin:0;color:var(--muted);line-height:1.5}
+.crumb{font-size:.8rem;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em}
+[hidden]{display:none!important}
+.back{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;color:var(--accent);font-weight:600;font-size:.95rem}
+.back svg{width:18px;height:18px}
+.stack>*+*{margin-top:16px}
+h2{margin:0 0 4px;font-size:1.1rem}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:18px 0}
+label{display:flex;flex-direction:column;gap:5px;font-size:.8rem;color:var(--muted);font-weight:600}
+input,select,textarea{font:inherit;font-weight:400;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.btn{border:0;border-radius:10px;background:var(--accent);color:var(--bg);padding:11px 18px;font-weight:600}
+.acc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0;border:0;background:transparent;text-align:left}
+.acc-head small{display:block;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:2px}
+.acc-head b{font-size:1.35rem}
+.acc-head .chev{transition:transform .2s;color:var(--muted)}
+.acc-head[aria-expanded="true"] .chev{transform:rotate(180deg)}
+#anagBody,.accbody{margin-top:14px}
+.acc-head.sm b{font-size:1.1rem}
+.box{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.box small{display:block;font-size:.75rem;font-weight:600;color:var(--muted);margin-bottom:2px}
+.box span{overflow-wrap:anywhere}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.tile{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.tile:hover{border-color:var(--accent)}
+.tile b{font-size:.95rem}
+.tile span{font-size:.85rem;color:var(--muted)}
+.empty{grid-column:1/-1;padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center;font-size:.95rem}
+.calc{max-width:320px;margin:14px auto 0}
+.cd{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 16px;text-align:right;margin-bottom:12px;min-height:76px}
+.cd small{display:block;min-height:1.1em;color:var(--muted);font-size:.85rem}
+.cd b{display:block;font-size:2rem;overflow-wrap:anywhere}
+.ck{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ck button{min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:1.2rem}
+.ck button:hover{border-color:var(--accent)}
+.ck .op{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.ck .eq{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+.ck .z{grid-column:span 2}
+textarea{resize:vertical}
+a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.lk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;background:var(--bg);padding:4px 4px 4px 14px;font-size:.92rem}
+.lk a{font-weight:600;padding:6px 0}
+.lk a:hover{color:var(--accent)}
+.lk button{border:0;background:transparent;color:var(--muted);width:28px;height:28px;border-radius:50%}
+.lk button:hover{background:var(--accent-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{border:1px solid var(--line);border-radius:999px;background:transparent;padding:6px 14px;font-size:.88rem}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+.bk{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}
+.bk b{display:block}
+.bk small{display:block;color:var(--muted);font-size:.85rem}
+.bk .chips{margin:6px 0 0}
+.cal{overflow-x:auto;margin-top:14px}
+.cal table{border-collapse:separate;border-spacing:2px;font-size:.72rem}
+.cal th{font-weight:600;color:var(--muted);text-align:center;min-width:28px;padding:2px 0;line-height:1.2}
+.cal th.r,.cal td.r{position:sticky;left:0;z-index:1;background:var(--surface);text-align:left;white-space:nowrap;padding-right:8px;font-weight:600;color:var(--text);border:0}
+.cal td{height:28px;min-width:28px;border-radius:5px;background:var(--bg);border:1px solid var(--line)}
+.cal td[data-d]{cursor:pointer}
+.cal td[data-d]:hover{border-color:var(--accent)}
+#bkForm:not([hidden]){position:fixed;z-index:35;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:86vh;overflow:auto;margin:0!important;background:var(--surface);box-shadow:0 0 0 100vmax var(--overlay)}
+.acct{border-top:1px solid var(--line);padding:12px 0}
+.acct .acc-head small{text-transform:none;letter-spacing:0;font-weight:400}
+.chk{flex-direction:row;align-items:center;gap:10px;font-size:.95rem;color:var(--text);font-weight:600;margin-bottom:12px}
+.chk input,.perm input{width:22px;min-height:0;height:22px}
+.perm{display:grid;grid-template-columns:1fr 64px 64px;gap:8px 0;align-items:center;margin-bottom:14px}
+.perm .ph,.perm .pr{display:contents}
+.perm .ph span{color:var(--muted);font-size:.78rem;font-weight:600}
+.perm .ph span:not(:first-child),.perm .pr input{justify-self:center}
+.cal td.on{background:var(--accent);border-color:var(--accent)}
+.cal td.pend{background:var(--accent-soft);border-color:var(--accent)}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--accent-soft);color:var(--accent)}
+.tag.warn{background:transparent;border:1px solid currentColor;color:#b26a00}
+.tag.off{background:var(--line);color:var(--muted)}
+.toast{position:fixed;width:max-content;max-width:90vw;text-align:center;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="icon-btn" id="burger" aria-label="Apri il menu" aria-expanded="false" aria-controls="drawer">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <div class="brand">ALMA <span>ProFile Manager</span></div>
+  <div class="actions">
+    <div class="account">
+      <button class="icon-btn" id="accBtn" aria-label="Gestione account" aria-expanded="false" aria-haspopup="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      </button>
+      <div class="menu" id="accMenu" role="menu">
+        <label style="padding:8px 12px 6px">Account attivo<select id="actSel"></select></label>
+        <a class="item" href="#account" role="menuitem" data-view="account">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          Gestione account
+        </a>
+      </div>
+    </div>
+    <button class="icon-btn" id="logout" aria-label="Logout" title="Logout">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="overlay" id="overlay"></div>
+<nav class="drawer" id="drawer" aria-label="Menu principale">
+  <div class="drawer-head"><b>Menu</b>
+    <button class="icon-btn" id="closeDrawer" aria-label="Chiudi il menu"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+
+  <button class="item" id="sitoBtn" aria-expanded="false" aria-controls="sitoSub">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+    Sito
+    <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
+  <div class="sub" id="sitoSub">
+    <a class="item" href="#sito" data-view="sito">Sito</a>
+    <a class="item" href="#sito-edit" data-view="sito-edit">Edit</a>
+  </div>
+
+  <button class="item" id="gestBtn" aria-expanded="false" aria-controls="gestSub">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Gestore
+    <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
+  <div class="sub" id="gestSub">
+    <a class="item" href="#gestore" data-view="gestore">Home</a>
+    <a class="item" href="#prenotazioni" data-view="prenotazioni">Prenotazioni</a>
+    <a class="item" href="#camere" data-view="camere">Camere</a>
+    <a class="item" href="#contabilita" data-view="contabilita">Contabilità</a>
+    <a class="item" href="#mail" data-view="mail">Mail</a>
+  </div>
+</nav>
+
+<main class="stack">
+  <a class="back" id="back" href="#gestore" hidden><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Torna al Gestore</a>
+
+  <div class="card" id="generic">
+    <div class="crumb" id="crumb"></div>
+    <h1 id="title"></h1>
+    <p id="text"></p>
+  </div>
+
+  <div id="gestoreHome" class="stack" hidden>
+    <section class="card">
+      <button class="acc-head" id="anagHead" aria-expanded="false" aria-controls="anagBody">
+        <span><small>Anagrafica</small><b id="anagName">ALMA B&amp;B</b></span>
+        <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div id="anagBody" hidden>
+        <p>I dati della struttura. Per ora restano salvati su questo dispositivo; passeranno a Firestore.</p>
+        <div class="box" id="anagView"></div>
+        <div class="fields" id="anag" hidden></div>
+        <div class="row" id="anagEdit" hidden>
+          <button class="btn" id="okAnag">OK</button>
+          <button class="btn ghost" id="cancelAnag">Annulla</button>
+        </div>
+        <button class="btn" id="editAnag">Modifica</button>
+      </div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accSchede" aria-expanded="true"><b>Schede</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accSchede">
+      <p>Da qui si torna a tutte le schede del Gestore.</p>
+      <div class="grid" id="schede"></div>
+      </div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accBackup" aria-expanded="false"><b>Backup</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accBackup" hidden>
+        <p id="bkInfo"></p>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="bkSend">Invia backup per mail</button>
+          <button class="btn ghost" id="bkExport">Esporta file</button>
+          <button class="btn ghost" id="bkImport">Importa file</button>
+        </div>
+        <input type="file" id="bkFile" accept="application/json,.json" hidden>
+        <div class="fields" style="margin-top:18px">
+          <label>Indirizzo dello script (script.google.com)<input id="bkUrl" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+          <label>Codice di sicurezza<input id="bkTok" autocomplete="off"></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="bkAuto"> Backup giornaliero automatico (alla prima apertura del giorno)</label>
+        <button class="btn ghost" id="bkSave">Salva impostazioni</button>
+      </div>
+    </section>
+  </div>
+  <div id="prenView" class="stack" hidden>
+    <section class="card">
+      <div class="crumb">Gestore</div>
+      <h1>Prenotazioni</h1>
+      <p>Le prenotazioni arrivate dal sito e dai portali di prenotazione.</p>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accPortali" aria-expanded="false"><b>Portali di prenotazione</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accPortali" hidden>
+      <p>Tocca un nome per aprire il portale in una nuova scheda.</p>
+      <div class="links" id="portali"></div>
+      <div class="row" style="margin-top:14px">
+        <input id="lnName" placeholder="Nome portale" style="flex:1 1 140px">
+        <input id="lnUrl" placeholder="Indirizzo https://…" inputmode="url" style="flex:2 1 200px">
+        <button class="btn ghost" id="lnAdd">Aggiungi</button>
+      </div>
+      </div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accDisp" aria-expanded="false"><b>Disponibilità camere</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accDisp" hidden>
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <p id="calRange"></p>
+        <div class="row"><button class="chip" id="calPrev" aria-label="Indietro">‹</button><button class="chip" id="calNext" aria-label="Avanti">›</button></div>
+      </div>
+      <div class="cal" id="cal"></div>
+      <p style="margin-top:10px">Colore pieno: confermata. Colore chiaro: in attesa. Tocca una casella libera per aggiungere una prenotazione, una occupata per modificarla. Poi blocca la camera anche sui portali: lo segui nell’elenco.</p>
+      </div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accElenco" aria-expanded="false"><b>Elenco prenotazioni</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accElenco" hidden>
+        <button class="btn" id="bkNew">Nuova prenotazione</button>
+      <div class="chips" id="bkFilter"></div>
+      <div class="box" id="bkForm" hidden>
+        <label>Ospite<input id="bkGuest"></label>
+        <label>Email ospite<input id="bkMail" type="email" inputmode="email"></label>
+        <label>Canale<select id="bkChan"></select></label>
+        <label>Check-in<input id="bkIn" type="date"></label>
+        <label>Check-out<input id="bkOut" type="date"></label>
+        <label>N. ospiti<input id="bkN" type="number" min="1" inputmode="numeric"></label>
+        <label>Camera<select id="bkRoom"></select></label>
+        <label>Stato<select id="bkStatus"><option>Confermata</option><option>In attesa</option><option>Annullata</option></select></label>
+        <label>Note<input id="bkNote"></label>
+        <div class="row" style="grid-column:1/-1"><button class="btn" id="bkOk">OK</button><button class="btn ghost" id="bkCancel">Annulla</button></div>
+      </div>
+      <div id="bkList"></div>
+      </div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accCestino" aria-expanded="false"><b>Cestino <span id="trashN"></span></b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accCestino" hidden>
+        <p>Le prenotazioni eliminate restano qui e si possono ripristinare.</p>
+        <div id="bkTrash"></div>
+      </div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accStoria" aria-expanded="false"><b>Storico modifiche</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accStoria" hidden>
+        <div id="bkHistCtl"></div>
+        <div id="bkHist"></div>
+      </div>
+    </section>
+  </div>
+  <div id="camView" class="stack" hidden>
+    <section class="card">
+      <div class="crumb">Gestore</div>
+      <h1>Camere</h1>
+      <p>Scegli la camera: prezzi, pulizie, storico e note valgono per quella camera.</p>
+      <div class="chips" id="camTabs"></div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accPrezzi" aria-expanded="false"><b>Prezzi a notte</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accPrezzi" hidden>
+      <p>Il prezzo interno è quello del sito del B&amp;B, poi uno per ogni portale.</p>
+      <div class="fields" id="camPrices"></div>
+      <button class="btn" id="camPriceOk">Salva prezzi</button>
+      </div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accPulizie" aria-expanded="false"><b>Impresa di pulizie</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accPulizie" hidden>
+      <div class="fields">
+        <label>Nome<input id="clName"></label>
+        <label>Email<input id="clMail" type="email" inputmode="email"></label>
+        <label>WhatsApp / telefono<input id="clTel" inputmode="tel" placeholder="+39 …"></label>
+      </div>
+      <button class="btn ghost" id="clSave">Salva contatti</button>
+      <div class="fields" style="margin-top:22px">
+        <label>Data della pulizia<input id="clDate" type="date"></label>
+      </div>
+      <label>Messaggio<textarea id="clMsg" rows="3"></textarea></label>
+      <div class="row" style="margin-top:14px">
+        <a class="btn" id="clMailBtn" target="_blank" rel="noopener">Invia email</a>
+        <a class="btn ghost" id="clWaBtn" target="_blank" rel="noopener">Invia WhatsApp</a>
+      </div>
+      </div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accStorico" aria-expanded="false"><b>Storico della camera</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accStorico" hidden>
+      <p>Prenotazioni e annullamenti arrivano da soli dalla scheda Prenotazioni. Qui annoti il resto.</p>
+      <div class="fields">
+        <label>Data<input id="lgDate" type="date"></label>
+        <label>Tipo<select id="lgType"><option>Richiesta</option><option>Pulizia</option><option>Manutenzione</option><option>Altro</option></select></label>
+        <label>Descrizione<input id="lgText"></label>
+      </div>
+      <button class="btn" id="lgAdd">Aggiungi allo storico</button>
+      <div id="camCtl"></div>
+        <div id="camLog" style="margin-top:10px"></div>
+      </div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accNote" aria-expanded="false"><b>Note</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accNote" hidden>
+      <label style="margin-top:12px">Appunti sulla camera<textarea id="camNote" rows="5"></textarea></label>
+      <button class="btn" id="camNoteOk" style="margin-top:14px">Salva note</button>
+      </div>
+    </section>
+  </div>
+  <div id="contView" class="stack" hidden>
+    <section class="card">
+      <div class="crumb">Gestore</div>
+      <h1>Contabilità</h1>
+      <p>Gli strumenti della contabilità del B&amp;B.</p>
+      <div class="chips" id="contTabs"></div>
+    </section>
+    <section class="card">
+      <h2 id="contTitle"></h2>
+      <p id="contText"></p>
+      <div class="calc" id="calcBox" hidden>
+        <div class="cd"><small id="cexp"></small><b id="cdisp">0</b></div>
+        <div class="ck" id="ckeys"></div>
+      </div>
+    </section>
+  </div>
+  <div id="accView" class="stack" hidden>
+    <section class="card">
+      <div class="crumb">Account</div>
+      <h1>Gestione account</h1>
+      <p>Aggiungi gli account, scegli per ogni scheda chi può vederla e chi può lavorarci, e chi è amministratore. Il primo account creato è amministratore.</p>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accNuovo" aria-expanded="false"><b>Aggiungi account</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accNuovo" hidden>
+        <div class="fields">
+          <label>Nome<input id="acName"></label>
+          <label>Email<input id="acMail" type="email" inputmode="email"></label>
+        </div>
+        <button class="btn" id="acAdd">Aggiungi</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Account</h2>
+      <div id="acList"></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* Le pagine collegate: sostituisci il campo "url" con l'indirizzo reale (es. "index.html")
+   e la voce di menu aprirà quella pagina invece del segnaposto. */
+const VIEWS = {
+  "sito":      { crumb: "Sito",   title: "Sito",              text: "Qui si aprirà la pagina del sito.",              url: "" },
+  "sito-edit": { crumb: "Sito",   title: "Modifica del sito", text: "Qui si aprirà la pagina di modifica del sito.",  url: "" },
+  "gestore":   { crumb: "Gestore",title: "Gestore", home: true, url: "" },
+  "account":   { crumb: "Account",title: "Gestione account",  text: "Qui si gestiranno i dati dell’account.",         url: "" }
+};
+const $ = id => document.getElementById(id);
+const drawer = $("drawer"), overlay = $("overlay"), burger = $("burger");
+const accMenu = $("accMenu"), accBtn = $("accBtn");
+
+function openDrawer(open){
+  drawer.classList.toggle("open", open);
+  overlay.classList.toggle("open", open);
+  burger.setAttribute("aria-expanded", open);
+}
+function toggleSito(force){
+  const open = force ?? !$("sitoSub").classList.contains("open");
+  $("sitoSub").classList.toggle("open", open);
+  $("sitoBtn").setAttribute("aria-expanded", open);
+}
+function toggleGest(force){
+  const open = force ?? !$("gestSub").classList.contains("open");
+  $("gestSub").classList.toggle("open", open);
+  $("gestBtn").setAttribute("aria-expanded", open);
+}
+function openAcc(open){
+  accMenu.classList.toggle("open", open);
+  accBtn.setAttribute("aria-expanded", open);
+}
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 3800);
+}
+/* Schede del Gestore: aggiungi qui ogni nuova scheda {id, title, desc}.
+   Compaiono in automatico nella home del Gestore e hanno il pulsante «Torna al Gestore». */
+const SCHEDE = [{ id: "prenotazioni", title: "Prenotazioni", desc: "Dal sito e dai portali" }, { id: "camere", title: "Camere", desc: "Prezzi, pulizie, storico, note" }, { id: "contabilita", title: "Contabilità", desc: "Resoconti, fatture, ricevute, strumenti" }, { id: "mail", title: "Mail", desc: "Ponte mail verso i clienti", text: "Qui costruiremo il ponte mail per inviare le email ai clienti." }];
+SCHEDE.forEach(s => { VIEWS[s.id] = { crumb: "Gestore", title: s.title, text: s.text || "Scheda in costruzione.", parent: "gestore", url: s.url || "" }; });
+
+const ANAG = [["nome","Nome della struttura"],["titolare","Titolare / referente"],["indirizzo","Indirizzo"],["cap","CAP"],["citta","Città"],["provincia","Provincia"],["telefono","Telefono"],["email","Email"],["sito","Sito web"],["piva","Partita IVA / Codice fiscale"],["cin","CIN"],["checkin","Orario check-in"],["checkout","Orario check-out"]];
+const ANAG_KEY = "alma:anagrafica";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let anagData = {};
+try { anagData = JSON.parse(localStorage.getItem(ANAG_KEY) || "{}"); } catch (e) { anagData = {}; }
+function setAnagMode(edit){
+  $("anagView").hidden = edit;
+  $("anag").hidden = !edit;
+  $("anagEdit").hidden = !edit;
+  $("editAnag").hidden = edit;
+  if (edit) document.querySelectorAll("#anag input").forEach(i => { i.value = anagData[i.dataset.k] || ""; });
+}
+function renderAnagrafica(){
+  $("anagView").innerHTML = ANAG.map(([k, l]) => '<div><small>' + l + '</small><span>' + (anagData[k] ? esc(anagData[k]) : "—") + '</span></div>').join("");
+  $("anag").innerHTML = ANAG.map(([k, l]) => '<label>' + l + '<input data-k="' + k + '" autocomplete="off"></label>').join("");
+  $("anagName").textContent = anagData.nome || "ALMA B&B";
+  setAnagMode(!Object.values(anagData).some(Boolean));
+}
+function renderSchede(){
+  $("schede").innerHTML = SCHEDE.length
+    ? SCHEDE.map(s => '<a class="tile" href="#' + s.id + '"><b>' + s.title + '</b><span>' + (s.desc || "") + '</span></a>').join("")
+    : '<div class="empty">Nessuna scheda ancora: le aggiungeremo qui, una alla volta.</div>';
+}
+$("anagHead").onclick = () => {
+  const open = $("anagBody").hidden;
+  $("anagBody").hidden = !open;
+  $("anagHead").setAttribute("aria-expanded", open);
+};
+$("editAnag").onclick = () => setAnagMode(true);
+$("cancelAnag").onclick = () => setAnagMode(false);
+$("okAnag").onclick = () => {
+  const data = {};
+  document.querySelectorAll("#anag input").forEach(i => { data[i.dataset.k] = i.value.trim(); });
+  anagData = data;
+  try { localStorage.setItem(ANAG_KEY, JSON.stringify(data)); toast("Anagrafica salvata"); }
+  catch (e) { toast("Modifiche applicate, ma non salvate su questo dispositivo"); }
+  renderAnagrafica();
+};
+/* ---- Prenotazioni ---- */
+const PORTALI_DEF = [{n:"Booking.com",u:"https://admin.booking.com"},{n:"Airbnb",u:"https://www.airbnb.it/hosting"},{n:"Expedia",u:"https://www.expediapartnercentral.com"},{n:"Vrbo",u:"https://www.vrbo.com"},{n:"Tripadvisor",u:"https://www.tripadvisor.it/Owners"}];
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Non salvato su questo dispositivo"); } };
+let portali = load("alma:portali", PORTALI_DEF), prenot = load("alma:prenotazioni", []), filtro = "Tutte", editId = null, pend = null;
+const fmt = d => d ? new Date(d + "T00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "—";
+const nights = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5));
+const canali = () => ["Sito", ...portali.map(p => p.n)];
+const ROOMS = ["Camera 1", "Camera 2", "Camera 3"];
+const iso = d => d.toLocaleDateString("sv-SE");
+let calOff = 0;
+
+function renderPortali(){
+  $("portali").innerHTML = portali.map((p, i) => '<span class="lk"><a href="' + esc(p.u) + '" target="_blank" rel="noopener">' + esc(p.n) + '</a><button data-del="' + i + '" aria-label="Rimuovi ' + esc(p.n) + '">×</button></span>').join("") || '<div class="empty">Nessun portale.</div>';
+  renderBk();
+}
+function renderFilter(){
+  $("bkFilter").innerHTML = ["Tutte", ...canali()].map(c => '<button class="chip' + (c === filtro ? ' on' : '') + '" data-c="' + esc(c) + '">' + esc(c) + '</button>').join("");
+}
+function renderBk(){
+  const rows = prenot.filter(b => filtro === "Tutte" || b.chan === filtro).sort((a, b) => a.ci.localeCompare(b.ci));
+  $("bkList").innerHTML = rows.length ? rows.map(b => {
+    const id = esc(b.id), st = b.status === "Confermata" ? "" : b.status === "In attesa" ? "warn" : "off";
+    return '<div class="bk"><div><b>' + esc(b.guest) + '</b><small>' + fmt(b.ci) + ' → ' + fmt(b.co) + ' · ' + nights(b.ci, b.co) + ' notti · ' + esc(b.n || "?") + ' ospiti' + (b.room ? ' · ' + esc(b.room) : '') + '</small>' + (b.mail ? '<small>' + esc(b.mail) + '</small>' : '') + (b.note ? '<small>' + esc(b.note) + '</small>' : '') + blk(b) + '</div><div class="row"><span class="tag">' + esc(b.chan) + '</span><span class="tag ' + st + '">' + esc(b.status) + '</span><button class="chip" data-e="' + id + '">Modifica</button><button class="chip" data-x="' + id + '">' + (pend === b.id ? "Conferma?" : "Elimina") + '</button></div></div>';
+  }).join("") : '<div class="empty">Nessuna prenotazione.</div>';
+  renderCal(); renderTrash();
+}
+function blk(b){
+  const done = b.bl || [], id = esc(b.id);
+  const ch = (n, on, t) => '<button class="chip' + (on ? ' on' : '') + '" data-bi="' + id + '" data-bn="' + esc(n) + '">' + t + '</button>';
+  if (b.status === "Annullata") return done.length ? '<small>Camera da sbloccare sui portali:</small><div class="chips">' + done.map(n => ch(n, false, 'Sblocca ' + esc(n))).join("") + '</div>' : "";
+  const todo = portali.map(p => p.n).filter(n => n !== b.chan);
+  return todo.length ? '<small>Camera da bloccare sugli altri portali (tocca quando fatto):</small><div class="chips">' + todo.map(n => ch(n, done.includes(n), (done.includes(n) ? '✓ ' : '') + esc(n))).join("") + '</div>' : "";
+}
+function renderCal(){
+  const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() + calOff);
+  const days = Array.from({ length: 28 }, (_, i) => { const d = new Date(s); d.setDate(s.getDate() + i); return d; });
+  const A = prenot.filter(b => b.status !== "Annullata");
+  $("calRange").textContent = fmt(iso(days[0])) + " – " + fmt(iso(days[27]));
+  $("cal").innerHTML = '<table><tr><th class="r"></th>' + days.map(d => '<th>' + d.getDate() + '<br>' + "DLMMGVS"[d.getDay()] + '</th>').join("") + '</tr>' + ROOMS.map(r => '<tr><td class="r">' + esc(r) + '</td>' + days.map(d => { const k = iso(d), b = A.find(x => x.room === r && x.ci <= k && k < x.co); return '<td data-r="' + esc(r) + '" data-d="' + k + '"' + (b ? ' data-id="' + esc(b.id) + '" class="' + (b.status === "Confermata" ? "on" : "pend") + '" title="' + esc(b.guest + " · " + b.chan) + '"' : '') + '></td>'; }).join("") + '</tr>').join("") + '</table>';
+}
+function openForm(b){
+  editId = b ? b.id : null;
+  const v = b || { guest: "", chan: "Sito", ci: "", co: "", n: "2", room: ROOMS[0], status: "Confermata", note: "", mail: "" };
+  $("bkChan").innerHTML = canali().map(c => '<option>' + esc(c) + '</option>').join("");
+  if (![...$("bkChan").options].some(o => o.value === v.chan)) $("bkChan").add(new Option(v.chan));
+  $("bkMail").value = v.mail || ""; $("bkGuest").value = v.guest; $("bkChan").value = v.chan; $("bkIn").value = v.ci; $("bkOut").value = v.co;
+  $("bkRoom").innerHTML = ROOMS.map(r => '<option>' + esc(r) + '</option>').join(""); if (v.room && !ROOMS.includes(v.room)) $("bkRoom").add(new Option(v.room));
+  $("bkN").value = v.n; $("bkRoom").value = v.room; $("bkStatus").value = v.status; $("bkNote").value = v.note;
+  $("bkTitle").textContent = b ? "Modifica prenotazione" : "Nuova prenotazione";
+  $("bkForm").hidden = false; $("bkGuest").focus();
+}
+
+$("portali").onclick = e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  portali.splice(+b.dataset.del, 1); save("alma:portali", portali); renderPortali(); renderFilter();
+};
+$("lnAdd").onclick = () => {
+  const n = $("lnName").value.trim(); let u = $("lnUrl").value.trim();
+  if (!n || !u) return toast("Inserisci nome e indirizzo");
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  portali.push({ n, u }); save("alma:portali", portali);
+  $("lnName").value = ""; $("lnUrl").value = ""; renderPortali(); renderFilter();
+};
+$("bkFilter").onclick = e => { const b = e.target.closest("[data-c]"); if (b) { filtro = b.dataset.c; renderFilter(); renderBk(); } };
+$("bkNew").onclick = () => openForm();
+$("bkCancel").onclick = () => { $("bkForm").hidden = true; };
+$("bkOk").onclick = () => {
+  const b = { id: editId || Date.now().toString(36), guest: $("bkGuest").value.trim(), mail: $("bkMail").value.trim(), chan: $("bkChan").value, ci: $("bkIn").value, co: $("bkOut").value, n: $("bkN").value, room: $("bkRoom").value, status: $("bkStatus").value, note: $("bkNote").value.trim(), bl: (prenot.find(x => x.id === editId) || {}).bl || [] };
+  if (!b.guest || !b.ci || !b.co) return toast("Servono ospite, check-in e check-out");
+  if (b.co <= b.ci) return toast("Il check-out deve seguire il check-in");
+  if (b.mail && !/^\S+@\S+\.\S+$/.test(b.mail)) return toast("Email non valida");
+  const clash = b.status !== "Annullata" && prenot.find(x => x.id !== b.id && x.room === b.room && x.status !== "Annullata" && x.ci < b.co && b.ci < x.co);
+  if (clash) return toast(b.room + " già occupata: " + clash.guest + ", " + fmt(clash.ci) + " → " + fmt(clash.co));
+  prenot = editId ? prenot.map(x => x.id === editId ? b : x) : [...prenot, b];
+  logMod(editId ? "Modificata" : "Creata", b); save("alma:prenotazioni", prenot); $("bkForm").hidden = true; renderBk();
+};
+$("bkList").onclick = e => {
+  const t = e.target.closest("[data-bi]");
+  if (t) {
+    const r = prenot.find(z => z.id === t.dataset.bi), n = t.dataset.bn;
+    r.bl = (r.bl || []).includes(n) ? r.bl.filter(z => z !== n) : [...(r.bl || []), n];
+    save("alma:prenotazioni", prenot); renderBk(); return;
+  }
+  const x = e.target.closest("[data-x]"), m = e.target.closest("[data-e]");
+  if (m) { pend = null; openForm(prenot.find(b => b.id === m.dataset.e)); }
+  else if (x) {
+    if (pend === x.dataset.x) { const g = prenot.find(b => b.id === pend); cestino.push({ ...g, delAt: today() }); prenot = prenot.filter(b => b.id !== pend); pend = null; save("alma:prenotazioni", prenot); save("alma:cestino", cestino); logMod("Eliminata", g); }
+    else pend = x.dataset.x;
+    renderBk();
+  }
+};
+/* ---- Camere ---- */
+let camere = load("alma:camere", {}), imp = load("alma:pulizie", { n: "", m: "", t: "" }), camSel = ROOMS[0], pend2 = null;
+const C = r => (camere[r] = camere[r] || { prezzi: {}, note: "", storico: [] });
+const saveCam = () => save("alma:camere", camere);
+const today = () => iso(new Date());
+const waNum = t => { const d = t.replace(/\D/g, "").replace(/^00/, ""); return /^3\d{9}$/.test(d) ? "39" + d : d; };
+function updLinks(){
+  const m = $("clMsg").value, subj = "Pulizia " + camSel + " – " + fmt($("clDate").value);
+  $("clMailBtn").href = "mailto:" + encodeURIComponent($("clMail").value.trim()).replace(/%40/g, "@") + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(m);
+  $("clWaBtn").href = "https://wa.me/" + waNum($("clTel").value) + "?text=" + encodeURIComponent(m);
+}
+function setMsg(){
+  if (!$("clDate").value) $("clDate").value = today();
+  $("clMsg").value = "Buongiorno, serve la pulizia di " + camSel + " per il " + fmt($("clDate").value) + ". Grazie.";
+  updLinks();
+}
+function fillCam(){
+  const c = C(camSel);
+  $("camPrices").innerHTML = canali().map(n => '<label>' + (n === "Sito" ? "Interno (sito)" : esc(n)) + ' · € a notte<input type="number" min="0" step="0.5" inputmode="decimal" data-p="' + esc(n) + '" value="' + esc(c.prezzi[n] ?? "") + '"></label>').join("");
+  $("clName").value = imp.n; $("clMail").value = imp.m; $("clTel").value = imp.t;
+  $("camNote").value = c.note || "";
+  if (!$("lgDate").value) $("lgDate").value = today();
+  setMsg();
+}
+function renderCam(){
+  const c = C(camSel);
+  $("camTabs").innerHTML = ROOMS.map(r => '<button class="chip' + (r === camSel ? ' on' : '') + '" data-r="' + esc(r) + '">' + esc(r) + '</button>').join("");
+  const auto = prenot.filter(b => b.room === camSel).map(b => ({ d: b.ci, t: b.status === "Annullata" ? "Annullamento" : "Prenotazione", x: b.guest + " · " + b.chan + " · " + fmt(b.ci) + " → " + fmt(b.co) + (b.status === "In attesa" ? " (in attesa)" : "") }));
+  const all = [...auto, ...c.storico].sort((a, b) => b.d.localeCompare(a.d));
+  const f = all.filter(e => (!K.tp || e.t === K.tp) && (!K.u || e.u === K.u) && (!K.da || e.d >= K.da) && (!K.a || e.d <= K.a));
+  const rows = f.slice(0, K.shown);
+  renderCamCtl(all);
+  $("camLog").innerHTML = (rows.length ? rows.map(e => '<div class="bk"><div><small>' + fmt(e.d) + (e.u ? ' · ' + esc(e.u) : '') + '</small><b>' + esc(e.x) + '</b></div><div class="row"><span class="tag ' + (e.t === "Annullamento" ? "off" : "") + '">' + esc(e.t) + '</span>' + (e.id ? '<button class="chip" data-lx="' + esc(e.id) + '">' + (pend2 === e.id ? "Conferma?" : "Elimina") + '</button>' : '') + '</div></div>').join("") : '<div class="empty">' + (all.length ? "Nessun evento trovato con questi filtri." : "Nessun evento registrato.") + '</div>') + (f.length ? '<p style="margin-top:10px">Mostrati ' + rows.length + ' di ' + f.length + '</p>' : '') + (f.length > rows.length ? '<button class="btn ghost" id="kMore">Mostra altri ' + Math.min(K.n, f.length - rows.length) + '</button>' : '');
+}
+function addLog(r, t, x, d){ C(r).storico.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: d || today(), t, x, u: chi() }); saveCam(); }
+document.addEventListener("click", e => {
+  const h = e.target.closest("[data-acc]"); if (!h) return;
+  const b = $(h.dataset.acc); b.hidden = !b.hidden;
+  h.setAttribute("aria-expanded", !b.hidden);
+});
+const kn = [10, 20, 30].includes(load("alma:storico-n", 10)) ? load("alma:storico-n", 10) : 10;
+const K = { n: kn, shown: kn, q: "tutto", tp: "", u: "", da: "", a: "" };
+function renderCamCtl(all){
+  const tipi = [...new Set(all.map(e => e.t))], nomi = [...new Set(all.map(e => e.u).filter(Boolean))];
+  const opt = (arr, v, tutti) => '<option value="">' + tutti + '</option>' + arr.map(x => '<option' + (x === v ? " selected" : "") + '>' + esc(x) + '</option>').join("");
+  $("camCtl").innerHTML = '<div class="chips">' + [["tutto", "Tutto"], ["oggi", "Oggi"], ["7", "Ultimi 7 giorni"], ["30", "Ultimi 30 giorni"]].map(([k, l]) => '<button class="chip' + (K.q === k ? " on" : "") + '" data-kq="' + k + '">' + l + '</button>').join("") + '</div><div class="fields">'
+    + '<label>Tipo<select data-kf="tp">' + opt(tipi, K.tp, "Tutti") + '</select></label>'
+    + '<label>Account<select data-kf="u">' + opt(nomi, K.u, "Tutti") + '</select></label>'
+    + '<label>Dal<input type="date" data-kf="da" value="' + esc(K.da) + '"></label>'
+    + '<label>Al<input type="date" data-kf="a" value="' + esc(K.a) + '"></label>'
+    + '<label>Righe per volta<select data-kf="n">' + [10, 20, 30].map(n => '<option' + (K.n === n ? " selected" : "") + '>' + n + '</option>').join("") + '</select></label></div>';
+}
+$("camCtl").onclick = e => {
+  const c = e.target.closest("[data-kq]"); if (!c) return;
+  const k = c.dataset.kq; K.q = k;
+  K.da = k === "oggi" ? today() : k === "7" ? dAgo(6) : k === "30" ? dAgo(29) : "";
+  K.a = k === "tutto" ? "" : today();
+  K.shown = K.n; renderCam();
+};
+$("camCtl").onchange = e => {
+  const f = e.target.dataset.kf; if (!f) return;
+  const v = e.target.value;
+  if (f === "n") { K.n = +v; save("alma:storico-n", K.n); } else { K[f] = v; if (f === "da" || f === "a") K.q = ""; }
+  K.shown = K.n; renderCam();
+};
+$("camLog").addEventListener("click", e => { if (e.target.closest("#kMore")) { K.shown += K.n; renderCam(); } });
+$("camTabs").onclick = e => { const b = e.target.closest("[data-r]"); if (b) { camSel = b.dataset.r; pend2 = null; Object.assign(K, { q: "tutto", tp: "", u: "", da: "", a: "", shown: K.n }); fillCam(); renderCam(); } };
+$("camPriceOk").onclick = () => {
+  const p = {}; document.querySelectorAll("#camPrices input").forEach(i => { if (i.value !== "") p[i.dataset.p] = Number(i.value); });
+  C(camSel).prezzi = p; saveCam(); toast("Prezzi salvati");
+};
+$("clSave").onclick = () => { imp = { n: $("clName").value.trim(), m: $("clMail").value.trim(), t: $("clTel").value.trim() }; save("alma:pulizie", imp); updLinks(); toast("Contatti salvati"); };
+$("clDate").addEventListener("input", setMsg);
+["clMsg", "clMail", "clTel"].forEach(id => $(id).addEventListener("input", updLinks));
+const logClean = via => { addLog(camSel, "Pulizia", "Richiesta all’impresa di pulizie via " + via + " per il " + fmt($("clDate").value)); renderCam(); };
+$("clMailBtn").addEventListener("click", () => logClean("email"));
+$("clWaBtn").addEventListener("click", () => logClean("WhatsApp"));
+$("lgAdd").onclick = () => {
+  const x = $("lgText").value.trim(); if (!x) return toast("Scrivi una descrizione");
+  addLog(camSel, $("lgType").value, x, $("lgDate").value || today());
+  $("lgText").value = ""; renderCam();
+};
+$("camLog").onclick = e => {
+  const b = e.target.closest("[data-lx]"); if (!b) return;
+  if (pend2 === b.dataset.lx) { C(camSel).storico = C(camSel).storico.filter(z => z.id !== pend2); pend2 = null; saveCam(); } else pend2 = b.dataset.lx;
+  renderCam();
+};
+$("camNoteOk").onclick = () => { C(camSel).note = $("camNote").value; saveCam(); toast("Note salvate"); };
+
+/* ---- Calcolatrice ---- */
+let cCur = "0", cAcc = null, cOp = null, cFresh = false;
+const cNum = s => parseFloat(s.replace(",", "."));
+const cShow = n => String(+n.toFixed(10)).replace(".", ",");
+const cCalc = (a, o, b) => o === "+" ? a + b : o === "−" ? a - b : o === "×" ? a * b : a / b;
+function cPress(k){
+  if (cCur === "Errore") { cCur = "0"; cAcc = null; cOp = null; }
+  if (/^\d$/.test(k)) { cCur = (cFresh || cCur === "0") ? k : cCur + k; cFresh = false; }
+  else if (k === ",") { if (cFresh) { cCur = "0,"; cFresh = false; } else if (!cCur.includes(",")) cCur += ","; }
+  else if (k === "C") { cCur = "0"; cAcc = null; cOp = null; cFresh = false; }
+  else if (k === "⌫") { if (!cFresh) cCur = cCur.length > 1 ? cCur.slice(0, -1) : "0"; }
+  else if (k === "%") { cCur = cShow(cNum(cCur) / 100); cFresh = true; }
+  else if ("÷×−+".includes(k)) { cAcc = (cOp && !cFresh) ? cCalc(cAcc, cOp, cNum(cCur)) : cNum(cCur); cOp = k; cCur = cShow(cAcc); cFresh = true; }
+  else if (k === "=" && cOp) { cAcc = cCalc(cAcc, cOp, cNum(cCur)); cOp = null; cCur = cShow(cAcc); cFresh = true; }
+  if (cCur !== "Errore" && !isFinite(cNum(cCur))) { cCur = "Errore"; cAcc = null; cOp = null; }
+  $("cdisp").textContent = cCur;
+  $("cexp").textContent = cOp ? cShow(cAcc) + " " + cOp : "";
+}
+const CK = [["C","op"],["⌫","op"],["%","op"],["÷","op"],["7"],["8"],["9"],["×","op"],["4"],["5"],["6"],["−","op"],["1"],["2"],["3"],["+","op"],["0","z"],[","],["=","eq"]];
+$("ckeys").innerHTML = CK.map(([k, c]) => '<button class="' + (c || "") + '" data-k="' + k + '">' + k + '</button>').join("");
+$("ckeys").onclick = e => { const b = e.target.closest("[data-k]"); if (b) cPress(b.dataset.k); };
+
+/* ---- Contabilità: strumenti ---- */
+const TOOLS = [["resoconti", "Resoconti entrate/uscite"], ["fatturazione", "Fatturazione"], ["ricevute", "Ricevute"], ["calcolatrice", "Calcolatrice"], ["calendario", "Calendario"]];
+let contSel = "resoconti";
+function renderCont(){
+  $("contTabs").innerHTML = TOOLS.map(([id, n]) => '<button class="chip' + (id === contSel ? ' on' : '') + '" data-t="' + id + '">' + n + '</button>').join("");
+  $("contTitle").textContent = TOOLS.find(x => x[0] === contSel)[1];
+  const calc = contSel === "calcolatrice";
+  $("calcBox").hidden = !calc;
+  $("contText").hidden = calc;
+  $("contText").textContent = contSel === "calendario" ? "Sezione in costruzione: la struttureremo più avanti." : "Sezione in costruzione.";
+}
+$("contTabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) { contSel = b.dataset.t; renderCont(); } };
+
+$("prenView").appendChild($("bkForm"));
+{ const t = document.createElement("b"); t.id = "bkTitle"; t.style.gridColumn = "1/-1"; $("bkForm").prepend(t); }
+$("cal").addEventListener("click", e => {
+  const td = e.target.closest("td[data-d]"); if (!td) return;
+  const b = td.dataset.id && prenot.find(x => x.id === td.dataset.id);
+  if (b) return openForm(b);
+  openForm();
+  const n = new Date(td.dataset.d + "T00:00"); n.setDate(n.getDate() + 1);
+  $("bkRoom").value = td.dataset.r; $("bkIn").value = td.dataset.d; $("bkOut").value = iso(n);
+});
+/* ---- Gestione account ---- */
+let accounts = load("alma:account", []), acOpen = new Set(), pendA = null;
+const CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+const saveAcc = () => save("alma:account", accounts);
+function accBody(a){
+  const id = esc(a.id), dis = a.admin ? " disabled" : "";
+  const rows = SCHEDE.map(s => {
+    const v = a.admin || a.view.includes(s.id), w = a.admin || a.edit.includes(s.id), sid = esc(s.id);
+    return '<div class="pr"><span>' + esc(s.title) + '</span><input type="checkbox" data-id="' + id + '" data-s="' + sid + '" data-k="v"' + (v ? " checked" : "") + dis + ' aria-label="Vede ' + esc(s.title) + '"><input type="checkbox" data-id="' + id + '" data-s="' + sid + '" data-k="w"' + (w ? " checked" : "") + dis + ' aria-label="Lavora su ' + esc(s.title) + '"></div>';
+  }).join("");
+  return '<div class="accbody"><label class="chk"><input type="checkbox" data-id="' + id + '" data-k="adm"' + (a.admin ? " checked" : "") + '> Amministratore (vede e lavora su tutto)</label>'
+    + '<div class="perm"><div class="ph"><span>Scheda</span><span>Vede</span><span>Lavora</span></div>' + rows + '</div>'
+    + '<button class="chip" data-ax="' + id + '">' + (pendA === a.id ? "Confermi l’eliminazione?" : "Elimina account") + '</button></div>';
+}
+function renderAcc(){
+  $("acList").innerHTML = accounts.length ? accounts.map(a => {
+    const open = acOpen.has(a.id);
+    return '<div class="acct"><button class="acc-head sm" data-ao="' + esc(a.id) + '" aria-expanded="' + open + '"><span><b>' + esc(a.nome) + '</b><small>' + esc(a.mail) + '</small></span><span class="row" style="flex-wrap:nowrap;align-items:center">' + (a.admin ? '<span class="tag">Admin</span>' : '') + CHEV + '</span></button>' + (open ? accBody(a) : '') + '</div>';
+  }).join("") : '<div class="empty">Nessun account: aggiungi il primo.</div>';
+  renderAct();
+}
+$("acAdd").onclick = () => {
+  const nome = $("acName").value.trim(), mail = $("acMail").value.trim();
+  if (!nome || !mail) return toast("Servono nome ed email");
+  if (!/^\S+@\S+\.\S+$/.test(mail)) return toast("Email non valida");
+  if (accounts.some(a => a.mail.toLowerCase() === mail.toLowerCase())) return toast("Esiste già un account con questa email");
+  const a = { id: Date.now().toString(36), nome, mail, admin: accounts.length === 0, view: [], edit: [] };
+  accounts.push(a); saveAcc(); acOpen.add(a.id);
+  $("acName").value = ""; $("acMail").value = ""; renderAcc();
+  toast(a.admin ? "Primo account: amministratore" : "Account aggiunto");
+};
+$("acList").onclick = e => {
+  const o = e.target.closest("[data-ao]"), x = e.target.closest("[data-ax]");
+  if (o) { const id = o.dataset.ao; if (acOpen.has(id)) acOpen.delete(id); else acOpen.add(id); renderAcc(); }
+  else if (x) {
+    const a = accounts.find(z => z.id === x.dataset.ax);
+    if (pendA === a.id) {
+      if (a.admin && accounts.filter(z => z.admin).length === 1) toast("Non puoi eliminare l’unico amministratore");
+      else { accounts = accounts.filter(z => z !== a); saveAcc(); }
+      pendA = null;
+    } else pendA = a.id;
+    renderAcc();
+  }
+};
+$("acList").onchange = e => {
+  const t = e.target, a = accounts.find(x => x.id === t.dataset.id); if (!a) return;
+  if (t.dataset.k === "adm") {
+    if (!t.checked && !accounts.some(x => x.admin && x !== a)) { toast("Deve restare almeno un amministratore"); return renderAcc(); }
+    a.admin = t.checked;
+  } else {
+    const s = t.dataset.s, set = (arr, on) => on ? [...new Set([...arr, s])] : arr.filter(z => z !== s);
+    if (t.dataset.k === "v") { a.view = set(a.view, t.checked); if (!t.checked) a.edit = set(a.edit, false); }
+    else { a.edit = set(a.edit, t.checked); if (t.checked) a.view = set(a.view, true); }
+  }
+  saveAcc(); renderAcc();
+};
+
+/* ---- Cestino, storico modifiche, backup ---- */
+let cestino = load("alma:cestino", []), storia = load("alma:storico", []), pendT = null, pendImp = null;
+let bkCfg = load("alma:backup", { url: "", tok: "", auto: false, last: "" });
+let utente = load("alma:utente", "");
+const chi = () => (accounts.find(a => a.id === utente) || {}).nome || "";
+function renderAct(){
+  if (!accounts.some(a => a.id === utente)) { utente = (accounts.find(a => a.admin) || accounts[0] || {}).id || ""; save("alma:utente", utente); }
+  $("actSel").innerHTML = accounts.length ? accounts.map(a => '<option value="' + esc(a.id) + '"' + (a.id === utente ? " selected" : "") + '>' + esc(a.nome) + '</option>').join("") : '<option value="">Nessun account</option>';
+}
+$("actSel").onchange = () => { utente = $("actSel").value; save("alma:utente", utente); toast("Account attivo: " + chi()); };
+const logMod = (a, b) => { storia.unshift({ t: new Date().toISOString(), a, u: chi(), x: b.guest + " · " + b.room + " · " + fmt(b.ci) + " → " + fmt(b.co) }); storia = storia.slice(0, 500); save("alma:storico", storia); };
+function renderTrash(){
+  $("trashN").textContent = cestino.length ? "(" + cestino.length + ")" : "";
+  $("bkTrash").innerHTML = cestino.length ? cestino.map(b => '<div class="bk"><div><b>' + esc(b.guest) + '</b><small>' + esc(b.room) + ' · ' + fmt(b.ci) + ' → ' + fmt(b.co) + ' · eliminata il ' + fmt(b.delAt) + '</small></div><div class="row"><button class="chip" data-rs="' + esc(b.id) + '">Ripristina</button><button class="chip" data-rx="' + esc(b.id) + '">' + (pendT === b.id ? "Conferma?" : "Elimina per sempre") + '</button></div></div>').join("") : '<div class="empty">Il cestino è vuoto.</div>';
+  renderHist();
+}
+const H = { n: [10, 20, 30].includes(load("alma:storico-n", 10)) ? load("alma:storico-n", 10) : 10, shown: 0, q: "tutto", az: "", u: "", da: "", a: "" };
+H.shown = H.n;
+const dAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+function renderHist(){
+  const opt = (arr, v, all) => '<option value="">' + all + '</option>' + arr.map(x => '<option' + (x === v ? " selected" : "") + '>' + esc(x) + '</option>').join("");
+  const acts = [...new Set(storia.map(s => s.a))], names = [...new Set(storia.map(s => s.u).filter(Boolean))];
+  $("bkHistCtl").innerHTML = '<div class="chips">' + [["tutto", "Tutto"], ["oggi", "Oggi"], ["7", "Ultimi 7 giorni"], ["30", "Ultimi 30 giorni"]].map(([k, l]) => '<button class="chip' + (H.q === k ? " on" : "") + '" data-hq="' + k + '">' + l + '</button>').join("") + '</div>'
+    + '<div class="fields"><label>Azione<select data-hf="az">' + opt(acts, H.az, "Tutte") + '</select></label>'
+    + '<label>Account<select data-hf="u">' + opt(names, H.u, "Tutti") + '</select></label>'
+    + '<label>Dal<input type="date" data-hf="da" value="' + esc(H.da) + '"></label>'
+    + '<label>Al<input type="date" data-hf="a" value="' + esc(H.a) + '"></label>'
+    + '<label>Righe per volta<select data-hf="n">' + [10, 20, 30].map(n => '<option' + (H.n === n ? " selected" : "") + '>' + n + '</option>').join("") + '</select></label></div>';
+  const f = storia.filter(s => { const d = iso(new Date(s.t)); return (!H.az || s.a === H.az) && (!H.u || s.u === H.u) && (!H.da || d >= H.da) && (!H.a || d <= H.a); });
+  const rows = f.slice(0, H.shown);
+  $("bkHist").innerHTML = (rows.length ? rows.map(s => '<div class="bk"><div><small>' + new Date(s.t).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) + (s.u ? " · " + esc(s.u) : "") + '</small><b>' + esc(s.x) + '</b></div><span class="tag">' + esc(s.a) + '</span></div>').join("") : '<div class="empty">' + (storia.length ? "Nessuna modifica trovata con questi filtri." : "Nessuna modifica registrata.") + '</div>')
+    + (f.length ? '<p style="margin-top:10px">Mostrate ' + rows.length + ' di ' + f.length + '</p>' : '')
+    + (f.length > rows.length ? '<button class="btn ghost" id="hMore">Mostra altre ' + Math.min(H.n, f.length - rows.length) + '</button>' : '');
+}
+$("bkHistCtl").onclick = e => {
+  const c = e.target.closest("[data-hq]"); if (!c) return;
+  const k = c.dataset.hq; H.q = k;
+  H.da = k === "oggi" ? today() : k === "7" ? dAgo(6) : k === "30" ? dAgo(29) : "";
+  H.a = k === "tutto" ? "" : today();
+  H.shown = H.n; renderHist();
+};
+$("bkHistCtl").onchange = e => {
+  const f = e.target.dataset.hf; if (!f) return;
+  const v = e.target.value;
+  if (f === "n") { H.n = +v; save("alma:storico-n", H.n); } else { H[f] = v; if (f === "da" || f === "a") H.q = ""; }
+  H.shown = H.n; renderHist();
+};
+$("bkHist").onclick = e => { if (e.target.closest("#hMore")) { H.shown += H.n; renderHist(); } };
+$("bkTrash").onclick = e => {
+  const r = e.target.closest("[data-rs]"), x = e.target.closest("[data-rx]");
+  if (r) {
+    const b = cestino.find(z => z.id === r.dataset.rs);
+    const clash = b.status !== "Annullata" && prenot.find(o => o.room === b.room && o.status !== "Annullata" && o.ci < b.co && b.ci < o.co);
+    if (clash) return toast("Non si può ripristinare: " + b.room + " è occupata da " + clash.guest);
+    const { delAt, ...p } = b;
+    prenot.push(p); cestino = cestino.filter(z => z !== b);
+    save("alma:prenotazioni", prenot); save("alma:cestino", cestino); logMod("Ripristinata", b); renderBk();
+  } else if (x) {
+    const id = x.dataset.rx;
+    if (pendT === id) { const b = cestino.find(z => z.id === id); cestino = cestino.filter(z => z.id !== id); save("alma:cestino", cestino); logMod("Eliminata per sempre", b); pendT = null; }
+    else pendT = id;
+    renderBk();
+  }
+};
+
+const bkData = () => {
+  const d = {};
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("alma:") && !k.startsWith("alma:backup")) { try { d[k] = JSON.parse(localStorage.getItem(k)); } catch (e) {} } } } catch (e) {}
+  return { app: "ALMA", creato: new Date().toISOString(), dati: d };
+};
+function showBk(){
+  $("bkInfo").textContent = bkCfg.last ? "Ultimo backup inviato: " + new Date(bkCfg.last).toLocaleString("it-IT") : "Nessun backup inviato ancora.";
+  $("bkUrl").value = bkCfg.url; $("bkTok").value = bkCfg.tok; $("bkAuto").checked = !!bkCfg.auto;
+}
+const readCfg = () => { bkCfg.url = $("bkUrl").value.trim(); bkCfg.tok = $("bkTok").value.trim(); bkCfg.auto = $("bkAuto").checked; save("alma:backup", bkCfg); };
+async function sendBackup(manual){
+  if (!/^https:\/\/script\.google\.com\//.test(bkCfg.url)) { if (manual) toast("Inserisci l’indirizzo dello script"); return; }
+  try {
+    await fetch(bkCfg.url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ token: bkCfg.tok, ...bkData() }) });
+    bkCfg.last = new Date().toISOString(); save("alma:backup", bkCfg); showBk();
+    if (manual) toast("Backup inviato");
+  } catch (e) { if (manual) toast("Invio non riuscito"); }
+}
+$("bkSave").onclick = () => { readCfg(); toast("Impostazioni salvate"); };
+$("bkSend").onclick = () => { readCfg(); sendBackup(true); };
+$("bkExport").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(bkData(), null, 2)], { type: "application/json" }));
+  a.download = "alma-backup-" + today() + ".json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+};
+$("bkImport").onclick = () => {
+  if (!pendImp) return $("bkFile").click();
+  Object.entries(pendImp.dati).forEach(([k, v]) => { if (k.startsWith("alma:") && !k.startsWith("alma:backup")) save(k, v); });
+  pendImp = null; location.reload();
+};
+$("bkFile").onchange = () => {
+  const f = $("bkFile").files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try { const j = JSON.parse(r.result); if (!j.dati) throw 0; pendImp = j; $("bkImport").textContent = "Conferma: sostituisce i dati attuali"; }
+    catch (e) { toast("File non valido"); }
+    $("bkFile").value = "";
+  };
+  r.readAsText(f);
+};
+
+$("calPrev").onclick = () => { calOff -= 14; renderCal(); };
+$("calNext").onclick = () => { calOff += 14; renderCal(); };
+renderPortali(); renderFilter(); renderBk();
+
+renderAnagrafica(); renderSchede();
+
+function show(name){
+  const key = VIEWS[name] ? name : "gestore";
+  const v = VIEWS[key];
+  if (v.url) { location.href = v.url; return; }
+  $("gestoreHome").hidden = !v.home;
+  $("prenView").hidden = key !== "prenotazioni";
+  $("camView").hidden = key !== "camere";
+  $("contView").hidden = key !== "contabilita";
+  $("accView").hidden = key !== "account";
+  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account";
+  if (key === "camere") { fillCam(); renderCam(); }
+  if (key === "contabilita") renderCont();
+  if (key === "account") renderAcc();
+  $("back").hidden = !v.parent;
+  if (!v.home) {
+    $("crumb").textContent = v.crumb;
+    $("title").textContent = v.title;
+    $("text").textContent = v.text;
+  }
+  document.querySelectorAll("[data-view]").forEach(a => a.classList.toggle("active", a.dataset.view === key));
+  if (key === "sito" || key === "sito-edit") toggleSito(true);
+  if (v.home || v.parent) toggleGest(true);
+  window.scrollTo(0, 0);
+}
+
+burger.onclick = () => openDrawer(true);
+$("closeDrawer").onclick = overlay.onclick = () => openDrawer(false);
+$("sitoBtn").onclick = () => toggleSito();
+$("gestBtn").onclick = () => toggleGest();
+accBtn.onclick = e => { e.stopPropagation(); openAcc(!accMenu.classList.contains("open")); };
+document.addEventListener("click", e => { if (!e.target.closest(".account")) openAcc(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { openDrawer(false); openAcc(false); } });
+document.querySelectorAll("[data-view]").forEach(a => a.addEventListener("click", () => { openDrawer(false); openAcc(false); }));
+$("logout").onclick = () => toast("Logout: da collegare al sistema di accesso");
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+show(location.hash.slice(1) || "gestore");
+renderAct();
+showBk();
+if (bkCfg.auto && bkCfg.url && (bkCfg.last ? iso(new Date(bkCfg.last)) : "") !== today()) sendBackup(false);
+</script>
+</body>
+</html>

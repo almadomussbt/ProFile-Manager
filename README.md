@@ -1,2 +1,36 @@
-# ProFile-Manager
-Gestore
+# ALMA ProFile Manager
+
+Gestionale del B&B: prenotazioni, camere, contabilità, mail e account.
+L'app è un unico file (`index.html`) e funziona direttamente nel browser.
+
+## File del progetto
+
+- `index.html`: l'app completa.
+- `alma-backup-apps-script.gs`: script da incollare su script.google.com. Riceve il backup giornaliero, lo manda per mail e lo salva su Google Drive.
+- `firebase.json`: serve solo se pubblichi con Firebase Hosting.
+- `README.md`: queste note.
+
+## Pubblicazione
+
+**GitHub Pages**: Settings > Pages > Source: "Deploy from a branch" > branch `main`, cartella `/ (root)`.
+Con un account gratuito il repository deve essere pubblico.
+
+**Firebase Hosting**: `firebase login`, poi `firebase init hosting` (cartella pubblica: `.`, senza riscrittura a pagina singola) e `firebase deploy`.
+
+## Dati
+
+Per ora i dati sono salvati nel browser del dispositivo (localStorage). Prima dell'uso reale vanno spostati su Firestore.
+Nel frattempo usa Gestore > Backup (esporta file oppure invio per mail).
+
+## Backup giornaliero (Google Apps Script)
+
+I passaggi sono scritti in testa a `alma-backup-apps-script.gs`.
+Poi, in app: Gestore > Backup, incolla l'indirizzo `/exec` e il codice di sicurezza, spunta il backup giornaliero.
+L'invio automatico funziona solo dopo la pubblicazione, non dentro l'anteprima di Claude.
+
+## Da fare
+
+- Login con Firebase Authentication (alla fine).
+- Dati su Firestore, con regole di sicurezza.
+- Ponte mail verso i clienti.
+- Calendario nella Contabilità, Resoconti, Fatturazione, Ricevute.

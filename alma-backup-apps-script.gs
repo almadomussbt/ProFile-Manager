@@ -1,0 +1,58 @@
+/**
+ * ALMA - ricezione del backup giornaliero
+ *
+ * 1) Apri script.google.com e crea un nuovo progetto, poi incolla questo codice.
+ * 2) Cambia EMAIL e TOKEN qui sotto (il TOKEN è un codice segreto a tua scelta).
+ * 3) Esegui una volta la funzione "controlloGiornaliero" e accetta le autorizzazioni.
+ * 4) Distribuisci > Nuova distribuzione > App web
+ *      Esegui come: Me
+ *      Chi ha accesso: Chiunque
+ *    Copia l'indirizzo che finisce con /exec.
+ * 5) Nell'app ALMA: Gestore > Backup, incolla l'indirizzo e il codice (TOKEN).
+ * 6) Orologio (trigger) > Aggiungi trigger > controlloGiornaliero >
+ *    Basato sul tempo > Timer giornaliero > scegli una fascia serale.
+ *    Se in giornata non è arrivato nessun backup, ricevi una mail di avviso.
+ */
+
+const EMAIL = "tuoindirizzo@gmail.com";
+const TOKEN = "scrivi-qui-un-codice-lungo-e-segreto";
+const CARTELLA = "ALMA Backup"; // cartella su Google Drive, creata se manca
+const FUSO = "Europe/Rome";
+
+function oggi_() {
+  return Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
+}
+
+// Riceve il backup inviato dall'app
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents);
+    if (body.token !== TOKEN) return ContentService.createTextOutput("non autorizzato");
+
+    const nome = "alma-backup-" + oggi_() + ".json";
+    const contenuto = JSON.stringify({ app: body.app, creato: body.creato, dati: body.dati }, null, 2);
+    const blob = Utilities.newBlob(contenuto, "application/json", nome);
+
+    // 1) copia per mail
+    GmailApp.sendEmail(EMAIL, "ALMA backup " + oggi_(),
+      "In allegato il backup di ALMA del " + oggi_() + ".", { attachments: [blob] });
+
+    // 2) copia su Drive
+    const it = DriveApp.getFoldersByName(CARTELLA);
+    const cartella = it.hasNext() ? it.next() : DriveApp.createFolder(CARTELLA);
+    cartella.createFile(blob);
+
+    PropertiesService.getScriptProperties().setProperty("ultimo", oggi_());
+    return ContentService.createTextOutput("ok");
+  } catch (err) {
+    return ContentService.createTextOutput("errore");
+  }
+}
+
+// Da collegare a un trigger giornaliero: avvisa se oggi non è arrivato nessun backup
+function controlloGiornaliero() {
+  if (PropertiesService.getScriptProperties().getProperty("ultimo") !== oggi_()) {
+    GmailApp.sendEmail(EMAIL, "ALMA: oggi nessun backup ricevuto",
+      "Apri l'app ALMA per eseguire il backup.");
+  }
+}
