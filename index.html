@@ -1106,7 +1106,7 @@ function mlMark(ids){
   ids.forEach(i => { if (!cur.includes(i)) cur.push(i); });
   save("alma:mail-letti", cur); renderBadge();
 }
-const mlAuto = () => { const c = load("alma:mail-auto", {}), o = {}; Object.keys(AUTO_DEF).forEach(k => { o[k] = Object.assign({}, AUTO_DEF[k], c[k]); }); return o; };
+const mlAuto = () => { const c = load("alma:mail-auto", {}), o = {}; Object.keys(AUTO_DEF).forEach(k => { o[k] = Object.assign({}, AUTO_DEF[k], c[k]); }); o.notifica = Object.assign({ on: true }, c.notifica); return o; };
 function renderMail(){
   const d = mlData(), l = new Set(load("alma:mail-letti", []));
   const nP = d.posta.filter(x => !l.has(x.id)).length, nA = d.avvisi.filter(x => !l.has(x.id)).length;
@@ -1139,6 +1139,7 @@ function renderMail(){
     auto: () => {
       const au = mlAuto();
       return '<p>Le mail partono dal server (anche con ALMA chiusa) solo per le prenotazioni inserite da te, confermate e con l’email dell’ospite. Segnaposto: {nome} {camera} {arrivo} {partenza} {notti}.</p>'
+        + '<div class="bk" style="display:block"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:auto;min-height:0" data-ak="notifica" data-f="on"' + (au.notifica.on ? " checked" : "") + '><b>Avvisami per mail</b></label><small>Ricevi una mail quando arriva una nuova prenotazione da un portale o ne viene tolta una. Con l’app Gmail sul telefono ricevi anche la notifica.</small></div>'
         + Object.keys(AUTO_DEF).map(k => '<div class="bk" style="display:block"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:auto;min-height:0" data-ak="' + k + '" data-f="on"' + (au[k].on ? " checked" : "") + '><b>' + AUTO_INFO[k][0] + '</b></label><small>' + AUTO_INFO[k][1] + '</small>'
           + (k === "promemoria" ? '<label>Giorni prima dell’arrivo<input type="number" min="1" max="30" data-ak="' + k + '" data-f="giorni" value="' + esc(au[k].giorni) + '"></label>' : "")
           + '<label>Oggetto<input data-ak="' + k + '" data-f="oggetto" value="' + esc(au[k].oggetto) + '"></label><label>Testo<textarea rows="6" data-ak="' + k + '" data-f="testo">' + esc(au[k].testo) + '</textarea></label></div>').join("")
@@ -1181,6 +1182,7 @@ $("mlBody").onclick = e => {
   else if (q("#mlAutoSave")) {
     const prev = mlAuto(), nuovo = {};
     Object.keys(AUTO_DEF).forEach(k => { nuovo[k] = Object.assign({}, prev[k]); });
+    nuovo.notifica = Object.assign({}, prev.notifica);
     document.querySelectorAll("#mlBody [data-ak]").forEach(el => { nuovo[el.dataset.ak][el.dataset.f] = el.type === "checkbox" ? el.checked : el.dataset.f === "giorni" ? Math.max(1, +el.value || 2) : el.value; });
     Object.keys(nuovo).forEach(k => { if (nuovo[k].on && !prev[k].on) nuovo[k].da = new Date().toISOString(); });
     save("alma:mail-auto", nuovo); toast("Mail automatiche salvate");

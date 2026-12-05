@@ -13,27 +13,30 @@
  * 1) Console Firebase > Impostazioni progetto (ingranaggio) > Account di servizio >
  *    "Genera nuova chiave privata". Si scarica un file .json: aprilo con un editor di testo.
  * 2) Apri script.google.com > Nuovo progetto (oppure il progetto già creato) e incolla questo codice.
- * 3) Cambia TOKEN e CODICE_APP (due codici lunghi, segreti e DIVERSI tra loro) ed EMAIL qui sotto.
- *      TOKEN       finisce nei link che dai a Booking/Airbnb: serve solo a leggere il calendario.
- *      CODICE_APP  resta solo dentro ALMA: autorizza invio mail, lettura posta e controllo.
- * 4) Impostazioni progetto (ingranaggio a sinistra) > Proprietà dello script > Aggiungi proprietà:
- *      Proprietà: CHIAVE      Valore: tutto il contenuto del file .json
- *    Salva. (La chiave resta qui: non incollarla altrove e non condividerla.)
- * 5) Esegui la funzione "autorizza" e accetta le autorizzazioni (Gmail, Drive, connessioni esterne).
+ *    Nel codice qui sotto controlla solo EMAIL: i segreti NON si scrivono nel codice.
+ * 3) Impostazioni progetto (ingranaggio a sinistra) > Proprietà dello script > Aggiungi proprietà:
+ *      CHIAVE       tutto il contenuto del file .json
+ *      TOKEN        un codice lungo e segreto: finisce nei link che dai a Booking/Airbnb
+ *                   (serve solo a leggere il calendario). Se avevi già un TOKEN, usa lo stesso.
+ *      CODICE_APP   un altro codice lungo e segreto, DIVERSO dal TOKEN: resta solo dentro ALMA
+ *                   e autorizza invio mail, lettura posta e controllo.
+ *    Salva. Così, quando aggiorni il codice, basta incollarlo sopra il vecchio.
+ * 4) Esegui la funzione "autorizza" e accetta le autorizzazioni (Gmail, Drive, connessioni esterne).
  *    Poi esegui "attivaControllo": crea il controllo automatico ogni 5 minuti.
- * 6) Distribuisci > Nuova distribuzione > App web (o "Nuova versione" se esiste già)
+ * 5) Distribuisci > Nuova distribuzione > App web (o "Nuova versione" se esiste già)
  *      Esegui come: Me      Chi ha accesso: Chiunque
  *    Copia l'indirizzo che finisce con /exec.
- * 7) In ALMA: Gestore > Calendari iCal > Collegamento: incolla indirizzo, TOKEN e CODICE_APP.
- * 8) Gmail: crea un filtro che applica l'etichetta "ALMA" ai messaggi dei portali
+ * 6) In ALMA: Gestore > Calendari iCal > Collegamento: incolla indirizzo, TOKEN e CODICE_APP.
+ * 7) Gmail: crea un filtro che applica l'etichetta "ALMA" ai messaggi dei portali
  *    (per esempio da @booking.com e @airbnb.com): compariranno nella scheda Mail.
  *
  * Limiti di Google: circa 100 destinatari al giorno da un account Gmail gratuito.
  * Se modifichi il codice: Distribuisci > Gestisci distribuzioni > matita > Nuova versione.
  */
 
-const TOKEN = "scrivi-qui-un-codice-per-i-calendari";
-const CODICE_APP = "scrivi-qui-un-altro-codice-per-ALMA";
+// TOKEN e CODICE_APP stanno nelle Proprietà dello script (vedi istruzioni), non qui.
+const seg_ = n => PropertiesService.getScriptProperties().getProperty(n) || "";
+const ok_ = (dato, n) => !!seg_(n) && dato === seg_(n);
 const EMAIL = "info.almadomus@gmail.com"; // dove arrivano gli avvisi e dove rispondono gli ospiti
 const NOME_MITTENTE = "ALMA B&B"; // nome che l'ospite vede come mittente
 const PROGETTO = "alma-domus-3e27c";
@@ -91,12 +94,13 @@ function conLock_(fn) {
 
 /* ---------- avvisi (compaiono nella scheda Mail di ALMA) ---------- */
 function alert_(tipo, titolo, testo, chiave) {
-  conLock_(() => {
+  return conLock_(() => {
     const l = leggi_("mail-alert", []), id = tipo + ":" + chiave;
-    if (l.some(a => a.id === id)) return;
+    if (l.some(a => a.id === id)) return false;
     l.unshift({ id: id, t: new Date().toISOString(), tipo: tipo, titolo: titolo, testo: testo });
     const limite = Date.now() - 45 * 864e5;
     scrivi_("mail-alert", l.filter(a => Date.parse(a.t) > limite).slice(0, 80));
+    return true;
   });
 }
 
@@ -132,7 +136,7 @@ function invia_(a, oggetto, testo, tipo, chi, id) {
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, errore: "richiesta non valida" }); }
-  if (b.codice !== CODICE_APP) return json_({ ok: false, errore: "non autorizzato" });
+  if (!ok_(b.codice, "CODICE_APP")) return json_({ ok: false, errore: "non autorizzato" });
   try {
     if (b.azione === "invia") {
       const a = String(b.a || "").trim();
@@ -203,7 +207,7 @@ function controllo() {
   if (JSON.stringify(eventi) !== JSON.stringify(prima)) scrivi_("ical-eventi", eventi);
 
   const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd"), extra = [];
-  avvisiEventi_(imp, prima, eventi, errori, oggi);
+  avvisiEventi_(imp, prima, eventi, errori, oggi, leggi_("mail-auto", {}));
 
   const manuali = leggi_("prenotazioni", []).filter(b => b.src !== "ical");
   const conflitti = trovaConflitti_(manuali, eventi);
@@ -217,7 +221,7 @@ function controllo() {
 
 // Avvisi per ALMA: nuove prenotazioni dai portali, prenotazioni tolte, calendari illeggibili.
 // Un calendario collegato da poco non genera avvisi per le prenotazioni che aveva già.
-function avvisiEventi_(imp, prima, eventi, errori, oggi) {
+function avvisiEventi_(imp, prima, eventi, errori, oggi, cfg) {
   const props = PropertiesService.getScriptProperties();
   let noti = []; try { noti = JSON.parse(props.getProperty("coppie") || "[]"); } catch (e) {}
   const coppie = [];
@@ -226,8 +230,12 @@ function avvisiEventi_(imp, prima, eventi, errori, oggi) {
   const k = e => e.room + "|" + e.canale + "|" + e.uid, p = e => e.room + "|" + e.canale;
   const prec = {}, ora = {};
   prima.forEach(e => prec[k(e)] = 1); eventi.forEach(e => ora[k(e)] = 1);
-  eventi.forEach(e => { if (!prec[k(e)] && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi) alert_("prenotazione", "Nuova prenotazione da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e)); });
-  prima.forEach(e => { if (!ora[k(e)] && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi) alert_("annullata", "Prenotazione tolta da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e) + "|" + e.ci); });
+  const righe = [], f = d => d.split("-").reverse().join("/");
+  eventi.forEach(e => { if (!prec[k(e)] && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi && alert_("prenotazione", "Nuova prenotazione da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e))) righe.push("• NUOVA da " + e.canale + " - " + e.room + ": " + f(e.ci) + " → " + f(e.co)); });
+  prima.forEach(e => { if (!ora[k(e)] && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi && alert_("annullata", "Prenotazione tolta da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e) + "|" + e.ci)) righe.push("• TOLTA da " + e.canale + " - " + e.room + ": " + f(e.ci) + " → " + f(e.co)); });
+  // mail a te: attiva di default, si disattiva in ALMA (Mail > Automatiche)
+  if (righe.length && !(cfg.notifica && cfg.notifica.on === false))
+    GmailApp.sendEmail(EMAIL, "ALMA: " + (righe.length > 1 ? righe.length + " novità dai portali" : righe[0].indexOf("NUOVA") >= 0 ? "nuova prenotazione dai portali" : "prenotazione tolta da un portale"), righe.join("\n") + "\n\nLa trovi in ALMA, scheda Mail > Avvisi.");
   errori.forEach(e => alert_("errore", "Calendario non leggibile: " + e.canale, e.room + " (" + e.errore + ")", e.room + "|" + e.canale + "|" + oggi));
   props.setProperty("coppie", JSON.stringify(coppie));
 }
@@ -249,13 +257,13 @@ function avvisa_(conflitti) {
 function doGet(e) {
   const p = e.parameter || {};
   if (p.action === "feed") {
-    if (p.tok !== TOKEN) return ContentService.createTextOutput("non autorizzato");
+    if (!ok_(p.tok, "TOKEN")) return ContentService.createTextOutput("non autorizzato");
     const manuali = leggi_("prenotazioni", []).filter(b => b.src !== "ical");
     const ora = Utilities.formatDate(new Date(), "UTC", "yyyyMMdd'T'HHmmss'Z'");
     return ContentService.createTextOutput(creaIcs_(unisci_(manuali, leggi_("ical-eventi", [])), p.room || "", p.excl || "", ora))
       .setMimeType(ContentService.MimeType.ICAL);
   }
-  if (p.app !== CODICE_APP) return json_({ ok: false, errore: "non autorizzato" });
+  if (!ok_(p.app, "CODICE_APP")) return json_({ ok: false, errore: "non autorizzato" });
   if (p.action === "sync") {
     try { return json_({ ok: true, stato: controllo() }); }
     catch (err) { return json_({ ok: false, errore: String(err.message || err) }); }
