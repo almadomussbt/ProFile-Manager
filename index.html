@@ -136,6 +136,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
 .lock label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
 .lock input{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
 .lock button{font:inherit;padding:11px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+.lock button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
 .lock button:disabled{opacity:.6}
 .lock p{margin:0;font-size:.85rem;color:var(--muted);min-height:1.2em}
 .lock p.err{color:#c0392b}
@@ -158,6 +159,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
       </button>
       <div class="menu" id="accMenu" role="menu">
         <div class="whobox" id="actWho">Connesso come —</div>
+        <a class="item" href="#" role="menuitem" id="pwOpen">Cambia password</a>
         <a class="item" href="#account" role="menuitem" data-view="account">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
           Gestione account
@@ -394,7 +396,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
     <section class="card">
       <div class="crumb">Account</div>
       <h1>Gestione account</h1>
-      <p>Aggiungi gli account, scegli per ogni scheda chi può vederla e chi può lavorarci, e chi è amministratore. Il primo account creato è amministratore.</p>
+      <p>Aggiungi gli account con una password iniziale: l’utente viene creato su Firebase in automatico. Al primo accesso potrà cambiare la password o tenerla. Qui scegli anche chi è amministratore.</p>
     </section>
     <section class="card">
       <button class="acc-head sm" data-acc="accNuovo" aria-expanded="false"><b>Aggiungi account</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -402,6 +404,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
         <div class="fields">
           <label>Nome<input id="acName"></label>
           <label>Email<input id="acMail" type="email" inputmode="email"></label>
+          <label>Password iniziale<input id="acPass" type="text" autocomplete="off" placeholder="almeno 6 caratteri"></label>
         </div>
         <button class="btn" id="acAdd">Aggiungi</button>
       </div>
@@ -419,7 +422,19 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
     <label>Email<input id="lkMail" type="email" autocomplete="username" required></label>
     <label>Password<input id="lkPass" type="password" autocomplete="current-password" required></label>
     <button id="lkBtn" type="submit">Accedi</button>
+    <button id="lkReset" type="button" style="background:none;border:0;color:var(--accent);text-decoration:underline;padding:8px 0;font-size:.9rem">Password dimenticata o primo accesso? Ricevila per email</button>
     <p id="lkMsg" role="status"></p>
+  </form>
+</div>
+<div class="lock" id="pwBox" hidden>
+  <form id="pwForm">
+    <h1 id="pwTitle">Cambia password</h1>
+    <p id="pwIntro"></p>
+    <label>Nuova password<input id="pwNew" type="password" autocomplete="new-password" minlength="6"></label>
+    <label>Ripeti la nuova password<input id="pwNew2" type="password" autocomplete="new-password" minlength="6"></label>
+    <button id="pwOk" type="submit">Salva la nuova password</button>
+    <button id="pwKeep" type="button" class="ghost">Annulla</button>
+    <p id="pwMsg" role="status"></p>
   </form>
 </div>
 <button class="sync" id="syncBtn" hidden>Dati aggiornati da un altro dispositivo. Tocca per ricaricare</button>
@@ -706,6 +721,7 @@ function accBody(a){
   }).join("");
   return '<div class="accbody"><label class="chk"><input type="checkbox" data-id="' + id + '" data-k="adm"' + (a.admin ? " checked" : "") + '> Amministratore (vede e lavora su tutto)</label>'
     + '<div class="perm"><div class="ph"><span>Scheda</span><span>Vede</span><span>Lavora</span></div>' + rows + '</div>'
+    + (window.cloudResetPw ? '<button class="chip" data-ar="' + id + '">Invia link nuova password</button> ' : '')
     + '<button class="chip" data-ax="' + id + '">' + (pendA === a.id ? "Confermi l’eliminazione?" : "Elimina account") + '</button></div>';
 }
 function renderAcc(){
@@ -713,26 +729,44 @@ function renderAcc(){
     const open = acOpen.has(a.id);
     return '<div class="acct"><button class="acc-head sm" data-ao="' + esc(a.id) + '" aria-expanded="' + open + '"><span><b>' + esc(a.nome) + '</b><small>' + esc(a.mail) + '</small></span><span class="row" style="flex-wrap:nowrap;align-items:center">' + (a.admin ? '<span class="tag">Admin</span>' : '') + CHEV + '</span></button>' + (open ? accBody(a) : '') + '</div>';
   }).join("") : '<div class="empty">Nessun account: aggiungi il primo.</div>';
+  $("accNuovo").closest("section").hidden = !!window.cloudCreateUser && !window.cloudAdmin;
   renderAct();
 }
-$("acAdd").onclick = () => {
-  const nome = $("acName").value.trim(), mail = $("acMail").value.trim();
+$("acAdd").onclick = async () => {
+  const nome = $("acName").value.trim(), mail = $("acMail").value.trim(), pass = $("acPass").value;
   if (!nome || !mail) return toast("Servono nome ed email");
   if (!/^\S+@\S+\.\S+$/.test(mail)) return toast("Email non valida");
   if (accounts.some(a => a.mail.toLowerCase() === mail.toLowerCase())) return toast("Esiste già un account con questa email");
-  const a = { id: Date.now().toString(36), nome, mail, admin: accounts.length === 0, view: [], edit: [] };
+  let nota = "";
+  if (window.cloudCreateUser) {
+    if (!window.cloudAdmin) return toast("Solo un amministratore può aggiungere account");
+    if (pass.length < 6) return toast("La password deve avere almeno 6 caratteri");
+    $("acAdd").disabled = true;
+    try { nota = await window.cloudCreateUser(mail, pass, nome, false); }
+    catch (e) {
+      $("acAdd").disabled = false;
+      return toast(({ "auth/invalid-email": "Email non valida", "auth/weak-password": "Password troppo debole", "auth/operation-not-allowed": "In Firebase Authentication attiva Email/password", "permission-denied": "Regole Firestore da aggiornare", "auth/network-request-failed": "Nessuna connessione" })[e.code] || "Creazione non riuscita");
+    }
+    $("acAdd").disabled = false;
+  }
+  const a = { id: Date.now().toString(36), nome, mail, admin: window.cloudCreateUser ? false : accounts.length === 0, view: [], edit: [] };
   accounts.push(a); saveAcc(); acOpen.add(a.id);
-  $("acName").value = ""; $("acMail").value = ""; renderAcc();
-  toast(a.admin ? "Primo account: amministratore" : "Account aggiunto");
+  $("acName").value = ""; $("acMail").value = ""; $("acPass").value = ""; renderAcc();
+  toast(nota ? "Utente già presente in Firebase: autorizzato, la sua password resta invariata" : window.cloudCreateUser ? "Account creato. Comunica la password all’utente" : a.admin ? "Primo account: amministratore" : "Account aggiunto");
 };
 $("acList").onclick = e => {
-  const o = e.target.closest("[data-ao]"), x = e.target.closest("[data-ax]");
-  if (o) { const id = o.dataset.ao; if (acOpen.has(id)) acOpen.delete(id); else acOpen.add(id); renderAcc(); }
+  const o = e.target.closest("[data-ao]"), x = e.target.closest("[data-ax]"), r = e.target.closest("[data-ar]");
+  if (!o && window.cloudRevoke && !window.cloudAdmin) return toast("Solo un amministratore può modificare gli account");
+  if (r) {
+    const a = accounts.find(z => z.id === r.dataset.ar);
+    window.cloudResetPw(a.mail).then(() => toast("Link inviato a " + a.mail)).catch(() => toast("Invio non riuscito"));
+  }
+  else if (o) { const id = o.dataset.ao; if (acOpen.has(id)) acOpen.delete(id); else acOpen.add(id); renderAcc(); }
   else if (x) {
     const a = accounts.find(z => z.id === x.dataset.ax);
     if (pendA === a.id) {
       if (a.admin && accounts.filter(z => z.admin).length === 1) toast("Non puoi eliminare l’unico amministratore");
-      else { accounts = accounts.filter(z => z !== a); saveAcc(); }
+      else { accounts = accounts.filter(z => z !== a); saveAcc(); if (window.cloudRevoke) window.cloudRevoke(a.mail).catch(() => toast("Revoca dell’accesso non riuscita")); }
       pendA = null;
     } else pendA = a.id;
     renderAcc();
@@ -740,9 +774,11 @@ $("acList").onclick = e => {
 };
 $("acList").onchange = e => {
   const t = e.target, a = accounts.find(x => x.id === t.dataset.id); if (!a) return;
+  if (window.cloudSetRole && !window.cloudAdmin) { toast("Solo un amministratore può modificare gli account"); return renderAcc(); }
   if (t.dataset.k === "adm") {
     if (!t.checked && !accounts.some(x => x.admin && x !== a)) { toast("Deve restare almeno un amministratore"); return renderAcc(); }
     a.admin = t.checked;
+    if (window.cloudSetRole) window.cloudSetRole(a.mail, a.admin).catch(() => toast("Ruolo non salvato su Firebase"));
   } else {
     const s = t.dataset.s, set = (arr, on) => on ? [...new Set([...arr, s])] : arr.filter(z => z !== s);
     if (t.dataset.k === "v") { a.view = set(a.view, t.checked); if (!t.checked) a.edit = set(a.edit, false); }
@@ -757,7 +793,7 @@ let bkCfg = load("alma:backup", { url: "", tok: "", auto: false, last: "" });
 const chi = () => {
   const m = (window.cloudEmail || "").toLowerCase(); if (!m) return "";
   const a = accounts.find(z => (z.mail || "").toLowerCase() === m);
-  return a ? a.nome : m;
+  return a ? a.nome : (window.cloudNome || m);
 };
 function renderAct(){
   const n = chi(), m = window.cloudEmail || "";
@@ -927,6 +963,7 @@ accBtn.onclick = e => { e.stopPropagation(); openAcc(!accMenu.classList.contains
 document.addEventListener("click", e => { if (!e.target.closest(".account")) openAcc(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { openDrawer(false); openAcc(false); } });
 document.querySelectorAll("[data-view]").forEach(a => a.addEventListener("click", () => { openDrawer(false); openAcc(false); }));
+$("pwOpen").onclick = e => { e.preventDefault(); openAcc(false); if (window.pwDialog) window.pwDialog(false); else toast("Disponibile dopo l’accesso con Firebase"); };
 $("logout").onclick = () => { if (window.cloudLogout) window.cloudLogout(); else toast("Accesso non ancora attivo: manca la configurazione Firebase"); };
 window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 show(location.hash.slice(1) || "gestore");
@@ -956,7 +993,7 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("INCOLLA")) {
   avvia(); /* senza configurazione l'app lavora solo in locale, come prima */
 } else {
   const base = "https://www.gstatic.com/firebasejs/10.14.1/";
-  const [{ initializeApp }, A, F] = await Promise.all([
+  const [{ initializeApp, deleteApp }, A, F] = await Promise.all([
     import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")
   ]);
   const app = initializeApp(firebaseConfig);
@@ -970,6 +1007,47 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("INCOLLA")) {
     if (!cloudKey(k) || !auth.currentUser) return;
     F.setDoc(F.doc(db, "alma", docId(k)), { v: JSON.stringify(v), t: F.serverTimestamp(), u: auth.currentUser.email || "" })
       .catch(e => (window.toast || alert)(e.code === "permission-denied" ? "Salvataggio rifiutato: controlla le regole di Firestore" : "Salvataggio online non riuscito"));
+  };
+  const OWNER = "info.almadomus@gmail.com";
+  const em = () => (auth.currentUser.email || "").toLowerCase();
+  window.cloudAdmin = false;
+  window.cloudCreateUser = async (mail, pass, nome, admin) => {
+    let nota = "";
+    const sec = initializeApp(firebaseConfig, "sec" + Date.now()); /* seconda istanza: l'amministratore resta collegato */
+    try {
+      const a2 = A.getAuth(sec);
+      try { await A.createUserWithEmailAndPassword(a2, mail, pass); await A.signOut(a2); }
+      catch (e) { if (e.code !== "auth/email-already-in-use") throw e; nota = "esistente"; }
+    } finally { try { await deleteApp(sec); } catch (e) {} }
+    await F.setDoc(F.doc(db, "utenti", mail.toLowerCase()), { nome, admin: !!admin, primo: !nota });
+    return nota;
+  };
+  window.cloudSetRole = (mail, admin) => F.setDoc(F.doc(db, "utenti", mail.toLowerCase()), { admin: !!admin }, { merge: true });
+  window.cloudRevoke = mail => F.deleteDoc(F.doc(db, "utenti", mail.toLowerCase()));
+  window.cloudResetPw = mail => A.sendPasswordResetEmail(auth, mail);
+
+  let pwFirst = false;
+  const pwSay = (m, err) => { const p = $("pwMsg"); p.textContent = m; p.className = err ? "err" : ""; };
+  window.pwDialog = first => {
+    pwFirst = first;
+    $("pwTitle").textContent = first ? "Benvenuto" : "Cambia password";
+    $("pwIntro").textContent = first ? "Puoi tenere la password che ti ha dato l’amministratore oppure sceglierne una tua." : "Scegli la nuova password.";
+    $("pwKeep").textContent = first ? "Mantieni la password attuale" : "Annulla";
+    $("pwNew").value = ""; $("pwNew2").value = ""; pwSay("");
+    $("pwBox").hidden = false; $("pwNew").focus();
+  };
+  const pwClose = async () => {
+    $("pwBox").hidden = true;
+    if (pwFirst) { pwFirst = false; try { await F.setDoc(F.doc(db, "utenti", em()), { primo: false }, { merge: true }); } catch (e) {} }
+  };
+  $("pwKeep").onclick = pwClose;
+  $("pwForm").onsubmit = async e => {
+    e.preventDefault();
+    const a = $("pwNew").value, b = $("pwNew2").value;
+    if (a.length < 6) return pwSay("Almeno 6 caratteri", true);
+    if (a !== b) return pwSay("Le due password non coincidono", true);
+    try { await A.updatePassword(auth.currentUser, a); await pwClose(); (window.toast || alert)("Password cambiata"); }
+    catch (er) { pwSay(er.code === "auth/requires-recent-login" ? "Per sicurezza esci e rientra, poi riprova" : er.code === "auth/weak-password" ? "Password troppo debole" : "Cambio non riuscito", true); }
   };
   window.cloudLogout = async () => { try { await A.signOut(auth); } finally { location.reload(); } };
   $("syncBtn").onclick = () => location.reload();
@@ -1002,10 +1080,21 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("INCOLLA")) {
       await A.signOut(auth); return;
     }
     window.cloudEmail = u.email || "";
+    let prof = null;
+    try { const d = await F.getDoc(F.doc(db, "utenti", em())); prof = d.exists() ? d.data() : null; } catch (e) {}
+    window.cloudAdmin = em() === OWNER || !!(prof && prof.admin);
+    window.cloudNome = (prof && prof.nome) || "";
     $("lock").hidden = true;
     avvia();
+    if (prof && prof.primo) window.pwDialog(true);
   });
 
+  $("lkReset").onclick = async () => {
+    const m = $("lkMail").value.trim();
+    if (!m) return say("Scrivi prima la tua email qui sopra", true);
+    try { await A.sendPasswordResetEmail(auth, m); say("Se l’email è registrata, ti è arrivato un link per scegliere la password. Controlla anche la posta indesiderata."); }
+    catch (er) { say(er.code === "auth/invalid-email" ? "Email non valida" : er.code === "auth/network-request-failed" ? "Nessuna connessione" : "Invio non riuscito: riprova tra poco", true); }
+  };
   $("lockForm").onsubmit = async e => {
     e.preventDefault(); $("lkBtn").disabled = true; say("Accesso in corso…");
     try { await A.signInWithEmailAndPassword(auth, $("lkMail").value.trim(), $("lkPass").value); }
