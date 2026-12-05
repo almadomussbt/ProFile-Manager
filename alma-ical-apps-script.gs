@@ -18,7 +18,7 @@
  * Se modifichi il codice: Distribuisci > Gestisci distribuzioni > matita > Nuova versione.
  */
 
-const TOKEN = "scrivi-qui-un-codice-lungo-e-segreto";
+const TOKEN = "NIknoxeznKFacVvaVzhDHzNLaNDz48Bz";
 const FUSO = "Europe/Rome";
 const FILE = "alma-ical-dati.json"; // creato su Google Drive
 
