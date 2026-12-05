@@ -7,6 +7,7 @@ L'app è un unico file (`index.html`) e funziona direttamente nel browser.
 
 - `index.html`: l'app completa.
 - `alma-backup-apps-script.gs`: script da incollare su script.google.com. Riceve il backup giornaliero, lo manda per mail e lo salva su Google Drive.
+- `alma-ical-apps-script.gs`: secondo script Google (calendari iCal con Booking, Airbnb ecc.). Istruzioni in testa al file.
 - `firebase.json`: serve solo se pubblichi con Firebase Hosting.
 - `README.md`: queste note.
 
@@ -30,6 +31,12 @@ Gestore > Backup resta utile come copia di sicurezza.
 I passaggi sono scritti in testa a `alma-backup-apps-script.gs`.
 Poi, in app: Gestore > Backup, incolla l'indirizzo `/exec` e il codice di sicurezza, spunta il backup giornaliero.
 L'invio automatico funziona solo dopo la pubblicazione, non dentro l'anteprima di Claude.
+
+## Calendari iCal
+
+Gestore > Calendari iCal. Con `alma-ical-apps-script.gs` ALMA pubblica un calendario .ics per camera (da incollare su Booking, Airbnb ecc.) e legge i calendari dei portali, creando le prenotazioni corrispondenti (segnate come "(iCal)").
+Ogni portale riceve un link che esclude le sue stesse prenotazioni. Ai portali non vengono mai mandati i nomi degli ospiti.
+La sincronizzazione parte all'apertura dell'app e ogni 30 minuti finché è aperta, oppure con "Sincronizza ora".
 
 ## Da fare
 

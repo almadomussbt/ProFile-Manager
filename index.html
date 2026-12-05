@@ -200,6 +200,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
     <a class="item" href="#contabilita" data-view="contabilita">Contabilità</a>
     <a class="item" href="#mail" data-view="mail">Mail</a>
     <a class="item" href="#storico" data-view="storico">Storico</a>
+    <a class="item" href="#ical" data-view="ical">Calendari iCal</a>
   </div>
 </nav>
 
@@ -310,6 +311,34 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
         <p>Le prenotazioni eliminate restano qui e si possono ripristinare.</p>
         <div id="bkTrash"></div>
       </div>
+    </section>
+  </div>
+  <div id="icView" class="stack" hidden>
+    <section class="card">
+      <div class="crumb">Gestore</div>
+      <h1>Calendari iCal</h1>
+      <p>Sincronizza le camere con Booking, Airbnb e gli altri portali: ALMA pubblica un calendario per ogni camera e legge quelli dei portali, così una prenotazione blocca le date ovunque.</p>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="icSetup" aria-expanded="false"><b>Collegamento (una volta sola)</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="icSetup" hidden>
+        <p>Apri il file <b>alma-ical-apps-script.gs</b> e segui i passaggi scritti in cima: dura pochi minuti. Alla fine incolla qui l’indirizzo che termina con /exec e il codice di sicurezza.</p>
+        <div class="fields">
+          <label>Indirizzo dello script<input id="icUrl" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+          <label>Codice di sicurezza<input id="icTok"></label>
+        </div>
+        <button class="btn" id="icSave">Salva e invia le prenotazioni</button>
+      </div>
+    </section>
+    <section class="card">
+      <b>Sincronizzazione</b>
+      <p id="icInfo"></p>
+      <button class="btn" id="icSync">Sincronizza ora</button>
+      <p style="margin-top:8px">ALMA sincronizza da sola all’apertura e ogni 30 minuti finché è aperta. I portali leggono il tuo calendario secondo i loro tempi (da pochi minuti ad alcune ore).</p>
+    </section>
+    <section class="card">
+      <div class="chips" id="icTabs"></div>
+      <div id="icBody" style="margin-top:12px"></div>
     </section>
   </div>
   <div id="storView" class="stack" hidden>
@@ -447,7 +476,8 @@ const VIEWS = {
   "sito-edit": { crumb: "Sito",   title: "Modifica del sito", text: "Qui si aprirà la pagina di modifica del sito.",  url: "" },
   "gestore":   { crumb: "Gestore",title: "Gestore", home: true, url: "" },
   "account":   { crumb: "Account",title: "Gestione account",  text: "Qui si gestiranno i dati dell’account.",         url: "" },
-  "storico":   { crumb: "Gestore",title: "Storico", text: "", parent: "gestore", url: "" }
+  "storico":   { crumb: "Gestore",title: "Storico", text: "", parent: "gestore", url: "" },
+  "ical":      { crumb: "Gestore",title: "Calendari iCal", text: "", parent: "gestore", url: "" }
 };
 const $ = id => document.getElementById(id);
 const drawer = $("drawer"), overlay = $("overlay"), burger = $("burger");
@@ -521,7 +551,7 @@ $("okAnag").onclick = () => {
 /* ---- Prenotazioni ---- */
 const PORTALI_DEF = [{n:"Booking.com",u:"https://admin.booking.com"},{n:"Airbnb",u:"https://www.airbnb.it/hosting"},{n:"Expedia",u:"https://www.expediapartnercentral.com"},{n:"Vrbo",u:"https://www.vrbo.com"},{n:"Tripadvisor",u:"https://www.tripadvisor.it/Owners"}];
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Non salvato su questo dispositivo"); } if (window.cloudSave) window.cloudSave(k, v); };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Non salvato su questo dispositivo"); } if (window.cloudSave) window.cloudSave(k, v); if (k === "alma:prenotazioni") icPushSoon(); };
 let portali = load("alma:portali", PORTALI_DEF), prenot = load("alma:prenotazioni", []), filtro = "Tutte", editId = null, pend = null;
 const fmt = d => d ? new Date(d + "T00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "—";
 const nights = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5));
@@ -586,7 +616,7 @@ $("bkFilter").onclick = e => { const b = e.target.closest("[data-c]"); if (b) { 
 $("bkNew").onclick = () => openForm();
 $("bkCancel").onclick = () => { $("bkForm").hidden = true; };
 $("bkOk").onclick = () => {
-  const b = { id: editId || Date.now().toString(36), guest: $("bkGuest").value.trim(), mail: $("bkMail").value.trim(), chan: $("bkChan").value, ci: $("bkIn").value, co: $("bkOut").value, n: $("bkN").value, room: $("bkRoom").value, status: $("bkStatus").value, note: $("bkNote").value.trim(), bl: (prenot.find(x => x.id === editId) || {}).bl || [] };
+  const b = { id: editId || Date.now().toString(36), guest: $("bkGuest").value.trim(), mail: $("bkMail").value.trim(), chan: $("bkChan").value, ci: $("bkIn").value, co: $("bkOut").value, n: $("bkN").value, room: $("bkRoom").value, status: $("bkStatus").value, note: $("bkNote").value.trim(), bl: (prenot.find(x => x.id === editId) || {}).bl || [], src: (prenot.find(x => x.id === editId) || {}).src || "", uid: (prenot.find(x => x.id === editId) || {}).uid || "" };
   if (!b.guest || !b.ci || !b.co) return toast("Servono ospite, check-in e check-out");
   if (b.co <= b.ci) return toast("Il check-out deve seguire il check-in");
   if (b.mail && !/^\S+@\S+\.\S+$/.test(b.mail)) return toast("Email non valida");
@@ -800,8 +830,8 @@ function renderAct(){
   $("whoName").textContent = n; $("whoName").hidden = !n; $("whoName").title = m;
   $("actWho").innerHTML = n ? 'Connesso come <b>' + esc(n) + '</b>' + (n !== m ? '<small>' + esc(m) + '</small>' : '') : 'Non connesso';
 }
-const logEv = (a, x, r, t) => {
-  storia.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: t || new Date().toISOString(), a, u: chi(), x, r: r || "" });
+const logEv = (a, x, r, t, u) => {
+  storia.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: t || new Date().toISOString(), a, u: u || chi(), x, r: r || "" });
   storia = storia.slice(0, 1500); save("alma:storico", storia);
 };
 const logMod = (a, b) => logEv(a, b.guest + " · " + b.room + " · " + fmt(b.ci) + " → " + fmt(b.co), b.room);
@@ -922,6 +952,99 @@ $("bkFile").onchange = () => {
   r.readAsText(f);
 };
 
+
+/* ---- Calendari iCal ---- */
+var icTimer = null;
+function icPushSoon(){ try { clearTimeout(icTimer); icTimer = setTimeout(() => icPush(), 2500); } catch (e) {} }
+let ical = load("alma:ical", { url: "", tok: "", imp: {}, last: "", push: "" }), icRoom = ROOMS[0], icBusy = false;
+if (!ical.imp) ical.imp = {};
+const icOk = () => /^https:\/\/script\.google\.com\//.test(ical.url) && !!ical.tok;
+const feedUrl = (room, excl) => ical.url + "?action=feed&room=" + encodeURIComponent(room) + "&tok=" + encodeURIComponent(ical.tok) + (excl ? "&excl=" + encodeURIComponent(excl) : "");
+const icStamp = t => t ? new Date(t).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "mai";
+function icInfo(){ const e = $("icInfo"); if (e) e.textContent = "Ultima sincronizzazione: " + icStamp(ical.last) + " · Ultimo invio delle prenotazioni: " + icStamp(ical.push); }
+async function icPush(){
+  if (!icOk()) return false;
+  try {
+    await fetch(ical.url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ token: ical.tok, pren: prenot.map(b => ({ id: b.id, room: b.room, ci: b.ci, co: b.co, status: b.status, chan: b.chan })), imp: ical.imp }) });
+    ical.push = new Date().toISOString(); save("alma:ical", ical); icInfo(); return true;
+  } catch (e) { return false; }
+}
+async function icSync(manual){
+  if (icBusy) return;
+  if (!icOk()) { if (manual) toast("Imposta prima indirizzo e codice dello script"); return; }
+  icBusy = true; if (manual) $("icSync").disabled = true;
+  try {
+    clearTimeout(icTimer);
+    if (!(await icPush())) throw new Error("push");
+    if (!Object.values(ical.imp).some(a => a.length)) { ical.last = new Date().toISOString(); save("alma:ical", ical); icInfo(); if (manual) toast("Prenotazioni inviate. Nessun calendario da importare"); return; }
+    const r = await fetch(ical.url + "?action=import&tok=" + encodeURIComponent(ical.tok));
+    const j = await r.json(); if (!j.ok) throw new Error("import");
+    const key = (room, can, uid) => room + "|" + can + "|" + uid, par = (room, can) => room + "|" + can;
+    const falliti = new Set((j.errori || []).map(e => par(e.room, e.canale)));
+    const nuovi = new Map(j.eventi.map(e => [key(e.room, e.canale, e.uid), e]));
+    let agg = 0, mod = 0, tol = 0; const conf = [];
+    const prima = prenot.length;
+    prenot = prenot.filter(b => !(b.src === "ical" && !falliti.has(par(b.room, b.chan)) && !nuovi.has(key(b.room, b.chan, b.uid))));
+    tol = prima - prenot.length;
+    nuovi.forEach((e, k) => {
+      const es = prenot.find(b => b.src === "ical" && key(b.room, b.chan, b.uid) === k);
+      if (es) { if (es.ci !== e.ci || es.co !== e.co) { es.ci = e.ci; es.co = e.co; mod++; } return; }
+      if (prenot.some(b => b.src !== "ical" && b.status !== "Annullata" && b.room === e.room && b.ci === e.ci && b.co === e.co)) return; /* è già una nostra prenotazione */
+      const b = { id: "ic" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), guest: e.canale + " (iCal)", mail: "", chan: e.canale, ci: e.ci, co: e.co, n: "", room: e.room, status: "Confermata", note: e.titolo || "", bl: [], src: "ical", uid: e.uid };
+      const cl = prenot.find(x => x.status !== "Annullata" && x.room === b.room && x.ci < b.co && b.ci < x.co);
+      if (cl) conf.push(b.room + ": " + e.canale + " " + fmt(b.ci) + " → " + fmt(b.co) + " si sovrappone a " + cl.guest);
+      prenot.push(b); agg++;
+    });
+    if (agg || mod || tol) {
+      save("alma:prenotazioni", prenot);
+      logEv("Sincronizzazione", "iCal: " + agg + " nuove, " + mod + " aggiornate, " + tol + " rimosse", "", "", "Sincronizzazione iCal");
+      conf.forEach(c => logEv("Conflitto", c, "", "", "Sincronizzazione iCal"));
+      renderBk();
+    }
+    ical.last = new Date().toISOString(); save("alma:ical", ical); icInfo();
+    const err = (j.errori || []).length;
+    if (conf.length) toast("Attenzione, sovrapposizioni: " + conf.join(" · "));
+    else if (manual || err) toast(err ? "Sincronizzato, ma " + err + " calendario/i non leggibile/i" : (agg + mod + tol) ? "Sincronizzato: " + agg + " nuove, " + mod + " aggiornate, " + tol + " rimosse" : "Sincronizzato: nessuna novità");
+  } catch (e) { if (manual) toast("Sincronizzazione non riuscita: controlla indirizzo e codice dello script"); }
+  finally { icBusy = false; $("icSync").disabled = false; }
+}
+function renderIc(){
+  $("icUrl").value = ical.url; $("icTok").value = ical.tok; icInfo();
+  $("icTabs").innerHTML = ROOMS.map(r => '<button class="chip' + (r === icRoom ? " on" : "") + '" data-ir="' + esc(r) + '">' + esc(r) + '</button>').join("");
+  const imp = ical.imp[icRoom] || [], pn = portali.map(p => p.n);
+  const righe = [["Tutti i canali", ""], ...pn.map(n => ["Da incollare su " + n, n])];
+  $("icBody").innerHTML = '<b>Calendario di ' + esc(icRoom) + ' da dare ai portali</b><p>Su ogni portale incolla il link che porta il suo nome: così non gli rimandi le sue stesse prenotazioni.</p>'
+    + (icOk() ? righe.map(([l, x], i) => '<div class="bk"><div style="flex:1;min-width:0"><small>' + esc(l) + '</small><input readonly value="' + esc(feedUrl(icRoom, x)) + '" style="width:100%"></div><button class="chip" data-cp="' + i + '">Copia</button></div>').join("") : '<div class="empty">Completa prima il collegamento.</div>')
+    + '<b style="display:block;margin-top:14px">Calendari dei portali da leggere</b><p>Incolla qui il link iCal che ti dà il portale per ' + esc(icRoom) + '.</p>'
+    + (imp.length ? imp.map((c, i) => '<div class="bk"><div style="min-width:0"><small>' + esc(c.n) + '</small><b style="word-break:break-all;font-weight:500">' + esc(c.u) + '</b></div><button class="chip" data-id="' + i + '">Rimuovi</button></div>').join("") : '<div class="empty">Nessun calendario collegato.</div>')
+    + '<div class="fields" style="margin-top:10px"><label>Portale<select id="icCan">' + (pn.length ? pn.map(n => '<option>' + esc(n) + '</option>').join("") : '<option value="">Aggiungi prima i portali in Prenotazioni</option>') + '</select></label>'
+    + '<label>Link iCal<input id="icLnk" inputmode="url" placeholder="https://…ics"></label></div><button class="btn" id="icAdd">Collega</button>';
+}
+$("icTabs").onclick = e => { const b = e.target.closest("[data-ir]"); if (b) { icRoom = b.dataset.ir; renderIc(); } };
+$("icBody").onclick = e => {
+  const cp = e.target.closest("[data-cp]"), rm = e.target.closest("[data-id]");
+  if (cp) {
+    const inp = cp.parentElement.querySelector("input"); inp.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject()).then(() => toast("Link copiato")).catch(() => { try { document.execCommand("copy"); toast("Link copiato"); } catch (er) { toast("Selezionato: copialo a mano"); } });
+  } else if (rm) {
+    ical.imp[icRoom] = (ical.imp[icRoom] || []).filter((_, i) => i !== +rm.dataset.id); save("alma:ical", ical); icPushSoon(); renderIc();
+  } else if (e.target.closest("#icAdd")) {
+    const n = $("icCan").value; let u = $("icLnk").value.trim().replace(/^webcal:/i, "https:");
+    if (!n) return toast("Aggiungi prima i portali in Prenotazioni");
+    if (!/^https:\/\/\S+$/i.test(u)) return toast("Serve un link che inizia con https://");
+    (ical.imp[icRoom] = ical.imp[icRoom] || []).push({ n, u }); save("alma:ical", ical); icPushSoon(); renderIc(); toast("Calendario collegato");
+  }
+};
+$("icSave").onclick = async () => {
+  const u = $("icUrl").value.trim(), t = $("icTok").value.trim();
+  if (!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(u)) return toast("L’indirizzo deve finire con /exec");
+  if (!t) return toast("Manca il codice di sicurezza");
+  ical.url = u; ical.tok = t; save("alma:ical", ical);
+  toast((await icPush()) ? "Salvato. Prenotazioni inviate" : "Salvato, ma invio non riuscito"); renderIc();
+};
+$("icSync").onclick = () => icSync(true);
+if (icOk()) { setTimeout(() => icSync(false), 2000); setInterval(() => icSync(false), 30 * 60 * 1000); }
+
 $("calPrev").onclick = () => { calOff -= 14; renderCal(); };
 $("calNext").onclick = () => { calOff += 14; renderCal(); };
 renderPortali(); renderFilter(); renderBk();
@@ -938,11 +1061,13 @@ function show(name){
   $("contView").hidden = key !== "contabilita";
   $("accView").hidden = key !== "account";
   $("storView").hidden = key !== "storico";
-  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account" || key === "storico";
+  $("icView").hidden = key !== "ical";
+  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account" || key === "storico" || key === "ical";
   if (key === "camere") { fillCam(); renderCam(); }
   if (key === "contabilita") renderCont();
   if (key === "account") renderAcc();
   if (key === "storico") renderHist();
+  if (key === "ical") renderIc();
   $("back").hidden = !v.parent;
   if (!v.home) {
     $("crumb").textContent = v.crumb;
