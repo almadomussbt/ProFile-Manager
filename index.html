@@ -132,6 +132,17 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
 .card.conf{border:2px solid #c0392b}
 .card.conf b{color:#c0392b}
 .card.conf p{margin:6px 0 0}
+.badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#c0392b;color:#fff;font-size:.75rem;font-weight:700;font-style:normal;display:inline-flex;align-items:center;justify-content:center;margin-left:auto}
+.item.alert{color:#c0392b;font-weight:700}
+.dotred{width:9px;height:9px;border-radius:50%;background:#c0392b;flex:none}
+.tile{position:relative}
+.tile.alert{border-color:#c0392b;background:rgba(192,57,43,.1)}
+.tile.alert b{color:#c0392b}
+.tile .badge{position:absolute;top:10px;right:10px;margin:0;color:#fff}
+.mlrow{display:block;width:100%;text-align:left;background:none;border:0;padding:0}
+.mlrow b{display:block}
+.mlmsg{white-space:pre-wrap;background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:.9rem;margin:8px 0}
+.mlnew{color:#c0392b}
 .lock{position:fixed;inset:0;z-index:1000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
 .lock[hidden]{display:none}
 .lock form{width:min(380px,100%);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:12px}
@@ -194,6 +205,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
   <button class="item" id="gestBtn" aria-expanded="false" aria-controls="gestSub">
     <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
     Gestore
+    <span class="dotred" id="gestDot" hidden></span>
     <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
   </button>
   <div class="sub" id="gestSub">
@@ -201,7 +213,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
     <a class="item" href="#prenotazioni" data-view="prenotazioni">Prenotazioni</a>
     <a class="item" href="#camere" data-view="camere">Camere</a>
     <a class="item" href="#contabilita" data-view="contabilita">Contabilità</a>
-    <a class="item" href="#mail" data-view="mail">Mail</a>
+    <a class="item" href="#mail" data-view="mail" id="mailItem">Mail<i class="badge" id="mailBadge" hidden></i></a>
     <a class="item" href="#storico" data-view="storico">Storico</a>
     <a class="item" href="#ical" data-view="ical">Calendari iCal</a>
   </div>
@@ -317,6 +329,15 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
       </div>
     </section>
   </div>
+  <div id="mailView" class="stack" hidden>
+    <section class="card">
+      <div class="crumb">Gestore</div>
+      <h1>Mail</h1>
+      <p id="mlNote"></p>
+      <div class="chips" id="mlTabs"></div>
+    </section>
+    <section class="card" id="mlBody"></section>
+  </div>
   <div id="icView" class="stack" hidden>
     <section class="card">
       <div class="crumb">Gestore</div>
@@ -326,10 +347,11 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
     <section class="card">
       <button class="acc-head sm" data-acc="icSetup" aria-expanded="false"><b>Collegamento (una volta sola)</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="icSetup" hidden>
-        <p>Apri il file <b>alma-ical-apps-script.gs</b> e segui i passaggi scritti in cima (circa 10 minuti). Alla fine incolla qui l’indirizzo che termina con /exec e il codice di sicurezza.</p>
+        <p>Apri il file <b>alma-server-apps-script.gs</b> e segui i passaggi scritti in cima (circa 10 minuti). Alla fine incolla qui l’indirizzo che termina con /exec e i due codici. Il codice app non va mai dato ai portali: serve a inviare mail e leggere la posta.</p>
         <div class="fields">
           <label>Indirizzo dello script<input id="icUrl" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
-          <label>Codice di sicurezza<input id="icTok"></label>
+          <label>Codice calendari (TOKEN)<input id="icTok"></label>
+          <label>Codice app (CODICE_APP)<input id="icApp" type="password" autocomplete="off"></label>
         </div>
         <button class="btn" id="icSave">Salva</button>
       </div>
@@ -512,7 +534,7 @@ function toast(msg){
 }
 /* Schede del Gestore: aggiungi qui ogni nuova scheda {id, title, desc}.
    Compaiono in automatico nella home del Gestore e hanno il pulsante «Torna al Gestore». */
-const SCHEDE = [{ id: "prenotazioni", title: "Prenotazioni", desc: "Dal sito e dai portali" }, { id: "camere", title: "Camere", desc: "Prezzi, pulizie, storico, note" }, { id: "contabilita", title: "Contabilità", desc: "Resoconti, fatture, ricevute, strumenti" }, { id: "mail", title: "Mail", desc: "Ponte mail verso i clienti", text: "Qui costruiremo il ponte mail per inviare le email ai clienti." }];
+const SCHEDE = [{ id: "prenotazioni", title: "Prenotazioni", desc: "Dal sito e dai portali" }, { id: "camere", title: "Camere", desc: "Prezzi, pulizie, storico, note" }, { id: "contabilita", title: "Contabilità", desc: "Resoconti, fatture, ricevute, strumenti" }, { id: "mail", title: "Mail", desc: "Posta, avvisi e invii automatici" }];
 SCHEDE.forEach(s => { VIEWS[s.id] = { crumb: "Gestore", title: s.title, text: s.text || "Scheda in costruzione.", parent: "gestore", url: s.url || "" }; });
 
 const ANAG = [["nome","Nome della struttura"],["titolare","Titolare / referente"],["indirizzo","Indirizzo"],["cap","CAP"],["citta","Città"],["provincia","Provincia"],["telefono","Telefono"],["email","Email"],["sito","Sito web"],["piva","Partita IVA / Codice fiscale"],["cin","CIN"],["checkin","Orario check-in"],["checkout","Orario check-out"]];
@@ -535,7 +557,7 @@ function renderAnagrafica(){
 }
 function renderSchede(){
   $("schede").innerHTML = SCHEDE.length
-    ? SCHEDE.map(s => '<a class="tile" href="#' + s.id + '"><b>' + s.title + '</b><span>' + (s.desc || "") + '</span></a>').join("")
+    ? SCHEDE.map(s => { const n = s.id === "mail" ? mailN() : 0; return '<a class="tile' + (n ? " alert" : "") + '" href="#' + s.id + '"><b>' + s.title + '</b><span>' + (s.desc || "") + '</span>' + (n ? '<i class="badge">' + n + '</i>' : "") + '</a>'; }).join("")
     : '<div class="empty">Nessuna scheda ancora: le aggiungeremo qui, una alla volta.</div>';
 }
 $("anagHead").onclick = () => {
@@ -979,7 +1001,7 @@ function renderConf(){
   const d = x => esc(x.guest) + " (" + esc(x.chan) + ", " + fmt(x.ci) + " → " + fmt(x.co) + ")";
   el.innerHTML = "<b>Attenzione: doppia prenotazione</b>" + c.map(([a, b]) => "<p>" + esc(a.room) + ": " + d(a) + " e " + d(b) + "</p>").join("") + "<p>Cancella o sposta una delle due dal portale interessato.</p>";
 }
-let ical = load("alma:ical", { url: "", tok: "", imp: {} }), icRoom = ROOMS[0], icBusy = false;
+let ical = load("alma:ical", { url: "", tok: "", app: "", imp: {} }), icRoom = ROOMS[0], icBusy = false;
 if (!ical.imp) ical.imp = {};
 const icOk = () => /^https:\/\/script\.google\.com\//.test(ical.url) && !!ical.tok;
 const feedUrl = (room, excl) => ical.url + "?action=feed&room=" + encodeURIComponent(room) + "&tok=" + encodeURIComponent(ical.tok) + (excl ? "&excl=" + encodeURIComponent(excl) : "");
@@ -990,15 +1012,15 @@ function icInfo(){
   if (!icOk()) { e.textContent = "Collegamento non ancora configurato."; return; }
   if (!st.ts) { e.textContent = "Il server non ha ancora fatto nessun controllo. Verifica di aver eseguito “attivaControllo” nello script."; return; }
   e.textContent = "Ultimo controllo del server: " + icStamp(st.ts) + (min > 15 ? " (fermo da " + min + " minuti: controlla il trigger dello script)" : "")
-    + ((st.errori || []).length ? " · Calendari non leggibili: " + st.errori.map(x => x.canale + " (" + x.room + ")").join(", ") : "")
+    + ((st.errori || []).length ? " · Calendari non leggibili: " + st.errori.map(x => x.canale + (x.room ? " (" + x.room + ")" : "")).join(", ") : "")
     + ((st.conflitti || []).length ? " · Sovrapposizioni: " + st.conflitti.length : "");
 }
 async function icSync(){
   if (icBusy) return;
-  if (!icOk()) return toast("Imposta prima indirizzo e codice dello script");
+  if (!icOk() || !ical.app) return toast("Imposta indirizzo e i due codici dello script");
   icBusy = true; $("icSync").disabled = true; toast("Controllo in corso…");
   try {
-    const j = await (await fetch(ical.url + "?action=sync&tok=" + encodeURIComponent(ical.tok))).json();
+    const j = await (await fetch(ical.url + "?action=sync&app=" + encodeURIComponent(ical.app))).json();
     if (!j.ok) throw new Error(j.errore || "");
     try { localStorage.setItem("alma:ical-stato", JSON.stringify(j.stato)); } catch (e) {}
     icInfo();
@@ -1007,7 +1029,7 @@ async function icSync(){
   finally { icBusy = false; $("icSync").disabled = false; }
 }
 function renderIc(){
-  $("icUrl").value = ical.url; $("icTok").value = ical.tok; icInfo();
+  $("icUrl").value = ical.url; $("icTok").value = ical.tok; $("icApp").value = ical.app || ""; icInfo();
   $("icTabs").innerHTML = ROOMS.map(r => '<button class="chip' + (r === icRoom ? " on" : "") + '" data-ir="' + esc(r) + '">' + esc(r) + '</button>').join("");
   const imp = ical.imp[icRoom] || [], pn = portali.map(p => p.n);
   const righe = [["Tutti i canali", ""], ...pn.map(n => ["Da incollare su " + n, n])];
@@ -1035,13 +1057,135 @@ $("icBody").onclick = e => {
   }
 };
 $("icSave").onclick = () => {
-  const u = $("icUrl").value.trim(), t = $("icTok").value.trim();
+  const u = $("icUrl").value.trim(), t = $("icTok").value.trim(), a = $("icApp").value.trim();
   if (!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(u)) return toast("L’indirizzo deve finire con /exec");
-  if (!t) return toast("Manca il codice di sicurezza");
-  ical.url = u; ical.tok = t; save("alma:ical", ical); toast("Salvato"); renderIc();
+  if (!t || !a) return toast("Servono entrambi i codici");
+  if (t === a) return toast("I due codici devono essere diversi");
+  ical.url = u; ical.tok = t; ical.app = a; save("alma:ical", ical); toast("Salvato"); renderIc();
 };
 $("icSync").onclick = () => icSync();
 renderConf();
+
+/* ---- Mail ---- */
+/* Posta in arrivo, avvisi e registro degli invii li scrive il server (Apps Script) su Firestore; qui si leggono e si invia. */
+const AUTO_DEF = {
+  conferma: { on: false, da: "", oggetto: "Conferma della tua prenotazione", testo: "Gentile {nome},\n\nconfermiamo la tua prenotazione: {camera}, dal {arrivo} al {partenza} ({notti} notti).\n\nPer qualsiasi esigenza rispondi pure a questa mail.\n\nA presto" },
+  promemoria: { on: false, da: "", giorni: 2, oggetto: "Ti aspettiamo il {arrivo}", testo: "Gentile {nome},\n\nti ricordiamo l’arrivo previsto il {arrivo} ({camera}).\nSe hai bisogno di indicazioni o vuoi comunicarci l’orario di arrivo, rispondi a questa mail.\n\nA presto" },
+  grazie: { on: false, da: "", oggetto: "Grazie per il soggiorno", testo: "Gentile {nome},\n\ngrazie per aver scelto di soggiornare da noi. Speriamo di rivederti presto!\n\nUn caro saluto" }
+};
+const AUTO_INFO = { conferma: ["Conferma prenotazione", "Parte entro 5 minuti dopo che inserisci una prenotazione con l’email dell’ospite."], promemoria: ["Promemoria di arrivo", "Parte alcuni giorni prima dell’arrivo, dalle 9 del mattino."], grazie: ["Ringraziamento", "Parte il giorno della partenza, dalle 12."] };
+const ML_TIPO = { manuale: "Scritta da te", risposta: "Risposta", conferma: "Automatica · conferma", promemoria: "Automatica · promemoria", grazie: "Automatica · ringraziamento" };
+const AV_TIPO = { sovrapposizione: "Sovrapposizione", prenotazione: "Nuova prenotazione", annullata: "Tolta dal portale", errore: "Errore" };
+let mlTab = "arrivo", mlOpen = null, mlReply = null, mlDraft = { to: "", subj: "", text: "" };
+const mlOk = () => icOk() && !!ical.app;
+const mlData = () => ({ posta: load("alma:mail-posta", []), avvisi: load("alma:mail-alert", []), log: load("alma:mail-log", []) });
+const mlWhen = t => new Date(t).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" });
+function mailN(){
+  const l = new Set(load("alma:mail-letti", []));
+  return load("alma:mail-posta", []).filter(x => !l.has(x.id)).length + load("alma:mail-alert", []).filter(x => !l.has(x.id)).length;
+}
+function renderBadge(){
+  const n = mailN(), b = $("mailBadge");
+  if (b) { b.hidden = !n; b.textContent = n > 99 ? "99+" : n; }
+  $("mailItem").classList.toggle("alert", n > 0);
+  $("gestDot").hidden = !n;
+  renderSchede();
+  document.title = (n ? "(" + n + ") " : "") + "ALMA ProFile Manager";
+}
+function mailLive(){ renderBadge(); if (!$("mailView").hidden && ["arrivo", "avvisi", "inviate"].includes(mlTab)) renderMail(); }
+async function mlPost(body){
+  const r = await fetch(ical.url, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(Object.assign({ codice: ical.app, chi: chi() }, body)) });
+  return r.json();
+}
+function mlMark(ids){
+  const d = mlData(), valid = new Set([...d.posta.map(x => x.id), ...d.avvisi.map(x => x.id)]);
+  const cur = load("alma:mail-letti", []).filter(i => valid.has(i));
+  ids.forEach(i => { if (!cur.includes(i)) cur.push(i); });
+  save("alma:mail-letti", cur); renderBadge();
+}
+const mlAuto = () => { const c = load("alma:mail-auto", {}), o = {}; Object.keys(AUTO_DEF).forEach(k => { o[k] = Object.assign({}, AUTO_DEF[k], c[k]); }); return o; };
+function renderMail(){
+  const d = mlData(), l = new Set(load("alma:mail-letti", []));
+  const nP = d.posta.filter(x => !l.has(x.id)).length, nA = d.avvisi.filter(x => !l.has(x.id)).length;
+  $("mlNote").textContent = mlOk() ? "" : "Per usare la posta collega prima lo script e inserisci i due codici (Calendari iCal > Collegamento).";
+  $("mlTabs").innerHTML = [["arrivo", "In arrivo" + (nP ? " (" + nP + ")" : "")], ["avvisi", "Avvisi" + (nA ? " (" + nA + ")" : "")], ["scrivi", "Scrivi"], ["inviate", "Inviate"], ["auto", "Automatiche"]]
+    .map(([k, t]) => '<button class="chip' + (mlTab === k ? " on" : "") + '" data-mt="' + k + '">' + t + '</button>').join("");
+  const R = {
+    arrivo: () => !d.posta.length ? '<div class="empty">Nessuna mail non letta. Qui compaiono i messaggi con etichetta ALMA in Gmail e quelli degli ospiti che hanno una prenotazione.</div>'
+      : '<div style="text-align:right"><button class="chip" data-mall="p">Segna tutto come letto</button></div>' + d.posta.slice().sort((a, b) => b.data.localeCompare(a.data)).map(m => {
+        const nu = !l.has(m.id), open = mlOpen === m.id;
+        return '<div class="bk" style="display:block"><button class="mlrow" data-mo="' + esc(m.id) + '"><b>' + (nu ? '<span class="mlnew">●</span> ' : "") + esc(m.oggetto || "(senza oggetto)") + '</b><small>' + esc(m.da) + ' · ' + mlWhen(m.data) + '</small></button>'
+          + (open ? '<div class="mlmsg">' + esc(m.testo) + '</div><div class="chips"><button class="chip" data-mr="' + esc(m.id) + '">Rispondi</button><button class="chip" data-mk="' + esc(m.id) + '">Segna come letta</button><a class="chip" href="' + esc(m.link) + '" target="_blank" rel="noopener">Apri in Gmail</a></div>' : "") + '</div>';
+      }).join(""),
+    avvisi: () => !d.avvisi.length ? '<div class="empty">Nessun avviso.</div>'
+      : '<div style="text-align:right"><button class="chip" data-mall="a">Segna tutti come letti</button></div>' + d.avvisi.slice().sort((a, b) => b.t.localeCompare(a.t)).map(a => {
+        const nu = !l.has(a.id);
+        return '<div class="bk"' + (nu ? ' data-av="' + esc(a.id) + '" style="cursor:pointer"' : "") + '><div><small>' + mlWhen(a.t) + '</small><b>' + (nu ? '<span class="mlnew">●</span> ' : "") + esc(a.titolo) + '</b><small>' + esc(a.testo) + '</small></div><span class="tag' + (a.tipo === "sovrapposizione" || a.tipo === "errore" ? "" : " off") + '">' + esc(AV_TIPO[a.tipo] || a.tipo) + '</span></div>';
+      }).join(""),
+    scrivi: () => {
+      const ospiti = []; prenot.forEach(b => { if (b.mail && b.src !== "ical" && !ospiti.some(o => o.mail.toLowerCase() === b.mail.toLowerCase())) ospiti.push(b); });
+      return (mlReply ? '<p><b>Risposta a:</b> ' + esc(mlReply.da) + ' <button class="chip" data-mcancel>Annulla risposta</button></p>' : "")
+        + '<div class="fields">' + (mlReply ? "" : '<label>Ospite<select id="mlGuest"><option value="">Scegli un ospite (facoltativo)</option>' + ospiti.map(b => '<option value="' + esc(b.mail) + '">' + esc(b.guest) + " · " + fmt(b.ci) + '</option>').join("") + '</select></label>')
+        + '<label>A<input id="mlTo" type="email" inputmode="email" value="' + esc(mlDraft.to) + '"' + (mlReply ? " readonly" : "") + '></label>'
+        + '<label>Oggetto<input id="mlSubj" value="' + esc(mlDraft.subj) + '"' + (mlReply ? " readonly" : "") + '></label></div>'
+        + '<label style="margin-top:10px">Testo<textarea id="mlText" rows="8">' + esc(mlDraft.text) + '</textarea></label>'
+        + '<button class="btn" id="mlSend">' + (mlReply ? "Invia risposta" : "Invia") + '</button>';
+    },
+    inviate: () => !d.log.length ? '<div class="empty">Nessuna mail inviata ancora.</div>' : d.log.map(v =>
+      '<div class="bk"><div><small>' + mlWhen(v.t) + ' · ' + esc(ML_TIPO[v.tipo] || v.tipo) + (v.da && v.tipo !== "automatica" && v.da !== "automatica" ? " · " + esc(v.da) : "") + '</small><b>' + esc(v.oggetto) + '</b><small>A: ' + esc(v.a) + '</small></div><span class="tag' + (v.esito === "ok" ? " off" : "") + '">' + (v.esito === "ok" ? "Inviata" : "Errore") + '</span></div>').join(""),
+    auto: () => {
+      const au = mlAuto();
+      return '<p>Le mail partono dal server (anche con ALMA chiusa) solo per le prenotazioni inserite da te, confermate e con l’email dell’ospite. Segnaposto: {nome} {camera} {arrivo} {partenza} {notti}.</p>'
+        + Object.keys(AUTO_DEF).map(k => '<div class="bk" style="display:block"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:auto;min-height:0" data-ak="' + k + '" data-f="on"' + (au[k].on ? " checked" : "") + '><b>' + AUTO_INFO[k][0] + '</b></label><small>' + AUTO_INFO[k][1] + '</small>'
+          + (k === "promemoria" ? '<label>Giorni prima dell’arrivo<input type="number" min="1" max="30" data-ak="' + k + '" data-f="giorni" value="' + esc(au[k].giorni) + '"></label>' : "")
+          + '<label>Oggetto<input data-ak="' + k + '" data-f="oggetto" value="' + esc(au[k].oggetto) + '"></label><label>Testo<textarea rows="6" data-ak="' + k + '" data-f="testo">' + esc(au[k].testo) + '</textarea></label></div>').join("")
+        + '<button class="btn" id="mlAutoSave">Salva</button>';
+    }
+  };
+  $("mlBody").innerHTML = R[mlTab]();
+  renderBadge();
+}
+async function mlSend(){
+  if (!mlOk()) return toast("Collega prima lo script (Calendari iCal)");
+  const to = mlDraft.to.trim(), subj = mlDraft.subj.trim(), text = mlDraft.text;
+  if (!mlReply && !/^\S+@\S+\.\S+$/.test(to)) return toast("Email del destinatario non valida");
+  if (!text.trim()) return toast("Scrivi il testo della mail");
+  $("mlSend").disabled = true;
+  try {
+    const j = await mlPost(mlReply ? { azione: "rispondi", id: mlReply.id, testo: text } : { azione: "invia", a: to, oggetto: subj, testo: text });
+    if (!j.ok) throw new Error(j.errore || "");
+    if (j.voce) { const lg = load("alma:mail-log", []); lg.unshift(j.voce); try { localStorage.setItem("alma:mail-log", JSON.stringify(lg.slice(0, 200))); } catch (e) {} }
+    logEv("Mail", (mlReply ? "Risposta a " + mlReply.da : "Inviata a " + to) + ": " + (mlReply ? mlDraft.subj : subj));
+    if (mlReply) mlMark([mlReply.id]);
+    mlDraft = { to: "", subj: "", text: "" }; mlReply = null; mlTab = "inviate"; toast("Mail inviata"); renderMail();
+  } catch (e) { toast("Invio non riuscito: " + (e.message || "controlla indirizzo e codici dello script")); if ($("mlSend")) $("mlSend").disabled = false; }
+}
+$("mlTabs").onclick = e => { const b = e.target.closest("[data-mt]"); if (b) { mlTab = b.dataset.mt; renderMail(); } };
+$("mlBody").onclick = e => {
+  const t = e.target, q = s => t.closest(s);
+  if (q("[data-mo]")) { const id = q("[data-mo]").dataset.mo; mlOpen = mlOpen === id ? null : id; renderMail(); }
+  else if (q("[data-mr]")) { const m = mlData().posta.find(x => x.id === q("[data-mr]").dataset.mr); if (!m) return; mlReply = { id: m.id, da: m.da }; mlDraft = { to: m.da, subj: "Re: " + m.oggetto, text: "" }; mlTab = "scrivi"; renderMail(); }
+  else if (q("[data-mk]")) { const id = q("[data-mk]").dataset.mk; mlMark([id]); if (mlOk()) mlPost({ azione: "letto", id }).catch(() => {}); mlOpen = null; renderMail(); }
+  else if (q("[data-mall]")) {
+    const d = mlData(), all = q("[data-mall]").dataset.mall === "p";
+    const ids = (all ? d.posta : d.avvisi).map(x => x.id); mlMark(ids);
+    if (all && mlOk()) ids.forEach(id => mlPost({ azione: "letto", id }).catch(() => {}));
+    renderMail();
+  }
+  else if (q("[data-av]")) { mlMark([q("[data-av]").dataset.av]); renderMail(); }
+  else if (q("[data-mcancel]")) { mlReply = null; mlDraft = { to: "", subj: "", text: "" }; renderMail(); }
+  else if (q("#mlSend")) mlSend();
+  else if (q("#mlAutoSave")) {
+    const prev = mlAuto(), nuovo = {};
+    Object.keys(AUTO_DEF).forEach(k => { nuovo[k] = Object.assign({}, prev[k]); });
+    document.querySelectorAll("#mlBody [data-ak]").forEach(el => { nuovo[el.dataset.ak][el.dataset.f] = el.type === "checkbox" ? el.checked : el.dataset.f === "giorni" ? Math.max(1, +el.value || 2) : el.value; });
+    Object.keys(nuovo).forEach(k => { if (nuovo[k].on && !prev[k].on) nuovo[k].da = new Date().toISOString(); });
+    save("alma:mail-auto", nuovo); toast("Mail automatiche salvate");
+  }
+};
+$("mlBody").oninput = e => { const id = e.target.id; if (id === "mlTo") mlDraft.to = e.target.value; else if (id === "mlSubj") mlDraft.subj = e.target.value; else if (id === "mlText") mlDraft.text = e.target.value; };
+$("mlBody").onchange = e => { if (e.target.id === "mlGuest") { mlDraft.to = e.target.value; $("mlTo").value = e.target.value; } };
+renderBadge();
 
 $("calPrev").onclick = () => { calOff -= 14; renderCal(); };
 $("calNext").onclick = () => { calOff += 14; renderCal(); };
@@ -1060,12 +1204,14 @@ function show(name){
   $("accView").hidden = key !== "account";
   $("storView").hidden = key !== "storico";
   $("icView").hidden = key !== "ical";
-  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account" || key === "storico" || key === "ical";
+  $("mailView").hidden = key !== "mail";
+  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account" || key === "storico" || key === "ical" || key === "mail";
   if (key === "camere") { fillCam(); renderCam(); }
   if (key === "contabilita") renderCont();
   if (key === "account") renderAcc();
   if (key === "storico") renderHist();
   if (key === "ical") renderIc();
+  if (key === "mail") renderMail();
   renderConf();
   $("back").hidden = !v.parent;
   if (!v.home) {
@@ -1188,7 +1334,7 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("INCOLLA")) {
     F.onSnapshot(col, s => s.docChanges().forEach(c => {
       if (c.type === "removed" || c.doc.metadata.hasPendingWrites) return;
       const k = "alma:" + c.doc.id, v = c.doc.data().v;
-      if (localStorage.getItem(k) !== v) { try { localStorage.setItem(k, v); } catch (e) {} if (k === "alma:ical-eventi" || k === "alma:ical-stato") { if (window.icLive) window.icLive(); } else $("syncBtn").hidden = false; }
+      if (localStorage.getItem(k) !== v) { try { localStorage.setItem(k, v); } catch (e) {} const LIVE = { "alma:ical-eventi": "icLive", "alma:ical-stato": "icLive", "alma:mail-posta": "mailLive", "alma:mail-alert": "mailLive", "alma:mail-log": "mailLive", "alma:mail-letti": "mailLive", "alma:mail-auto": "mailLive" }; if (LIVE[k]) { if (window[LIVE[k]]) window[LIVE[k]](); } else $("syncBtn").hidden = false; }
     }));
   }
 

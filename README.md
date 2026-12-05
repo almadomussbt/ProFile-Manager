@@ -7,7 +7,7 @@ L'app è un unico file (`index.html`) e funziona direttamente nel browser.
 
 - `index.html`: l'app completa.
 - `alma-backup-apps-script.gs`: script da incollare su script.google.com. Riceve il backup giornaliero, lo manda per mail e lo salva su Google Drive.
-- `alma-ical-apps-script.gs`: secondo script Google (calendari iCal con Booking, Airbnb ecc.). Istruzioni in testa al file.
+- `alma-server-apps-script.gs`: secondo script Google (calendari iCal, posta, avvisi e mail automatiche). Sostituisce il vecchio `alma-ical-apps-script.gs`. Istruzioni in testa al file.
 - `firebase.json`: serve solo se pubblichi con Firebase Hosting.
 - `README.md`: queste note.
 
@@ -32,16 +32,21 @@ I passaggi sono scritti in testa a `alma-backup-apps-script.gs`.
 Poi, in app: Gestore > Backup, incolla l'indirizzo `/exec` e il codice di sicurezza, spunta il backup giornaliero.
 L'invio automatico funziona solo dopo la pubblicazione, non dentro l'anteprima di Claude.
 
-## Calendari iCal
+## Server: calendari iCal, mail e avvisi
 
-Gestore > Calendari iCal. Lo script `alma-ical-apps-script.gs` gira sui server Google, anche con ALMA chiusa:
-- ogni 5 minuti legge i calendari dei portali (Booking, Airbnb ecc.), li salva su Firestore e ALMA li mostra subito come prenotazioni "(iCal)";
-- se due prenotazioni si sovrappongono nella stessa camera, ALMA mostra un avviso rosso e lo script manda una mail;
-- pubblica un calendario .ics per camera (da incollare sui portali), costruito al momento dalle prenotazioni di Firestore. Ogni portale riceve un link che esclude le sue stesse prenotazioni; i nomi degli ospiti non vengono mai inviati.
-Le prenotazioni dei portali non si modificano in ALMA: si gestiscono sul portale.
-La chiave dell'account di servizio resta solo nelle Proprietà dello script: non va mai nel repository.
+Lo script `alma-server-apps-script.gs` gira sui server Google, anche con ALMA chiusa. Si collega in Gestore > Calendari iCal > Collegamento (indirizzo `/exec` + due codici diversi: TOKEN per i calendari, CODICE_APP per ALMA). Ogni 5 minuti:
+- legge i calendari dei portali (Booking, Airbnb ecc.) e li salva su Firestore: ALMA li mostra come prenotazioni "(iCal)";
+- se due prenotazioni si sovrappongono nella stessa camera, ALMA mostra un avviso rosso e arriva una mail;
+- legge la posta Gmail non letta con etichetta "ALMA" (filtro Gmail sui messaggi dei portali) o degli ospiti con prenotazione;
+- invia le mail automatiche attivate (conferma, promemoria, ringraziamento).
+Pubblica anche un calendario .ics per camera (da incollare sui portali), costruito al momento. Ogni portale riceve un link che esclude le sue stesse prenotazioni; i nomi degli ospiti non vengono mai inviati. Le prenotazioni dei portali non si modificano in ALMA.
+La chiave dell'account di servizio resta solo nelle Proprietà dello script: non va mai nel repository. Nemmeno i due codici.
+
+## Mail
+
+Gestore > Mail: posta in arrivo (rispondi, segna come letta, apri in Gmail), avvisi (sovrapposizioni, nuove prenotazioni dai portali, errori), scrivi una mail, registro delle inviate, mail automatiche con modelli modificabili ({nome} {camera} {arrivo} {partenza} {notti}).
+Quando c'è qualcosa da leggere la scheda Mail diventa rossa con un numero, e lo stesso numero compare nella voce Mail del menu. Gmail gratuito: circa 100 destinatari al giorno.
 
 ## Da fare
 
-- Ponte mail verso i clienti.
 - Calendario nella Contabilità, Resoconti, Fatturazione, Ricevute.
