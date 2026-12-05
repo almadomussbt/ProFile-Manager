@@ -42,6 +42,9 @@ nav.drawer.open{transform:none}
 
 /* Account menu */
 .account{position:relative}
+.who{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;font-weight:600;color:var(--muted);padding:0 4px}
+.whobox{padding:8px 12px 6px;font-size:.88rem;border-bottom:1px solid var(--line);margin-bottom:4px}
+.whobox small{display:block;color:var(--muted);font-size:.78rem}
 .menu{position:absolute;right:0;top:48px;min-width:200px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.14);display:none;z-index:25}
 .menu.open{display:block}
 
@@ -148,12 +151,13 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
   </button>
   <div class="brand">ALMA <span>ProFile Manager</span></div>
   <div class="actions">
+    <span class="who" id="whoName" hidden></span>
     <div class="account">
       <button class="icon-btn" id="accBtn" aria-label="Gestione account" aria-expanded="false" aria-haspopup="true">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
       </button>
       <div class="menu" id="accMenu" role="menu">
-        <label style="padding:8px 12px 6px">Account attivo<select id="actSel"></select></label>
+        <div class="whobox" id="actWho">Connesso come —</div>
         <a class="item" href="#account" role="menuitem" data-view="account">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
           Gestione account
@@ -193,6 +197,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
     <a class="item" href="#camere" data-view="camere">Camere</a>
     <a class="item" href="#contabilita" data-view="contabilita">Contabilità</a>
     <a class="item" href="#mail" data-view="mail">Mail</a>
+    <a class="item" href="#storico" data-view="storico">Storico</a>
   </div>
 </nav>
 
@@ -304,19 +309,22 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
         <div id="bkTrash"></div>
       </div>
     </section>
+  </div>
+  <div id="storView" class="stack" hidden>
     <section class="card">
-      <button class="acc-head sm" data-acc="accStoria" aria-expanded="false"><b>Storico modifiche</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="accbody" id="accStoria" hidden>
-        <div id="bkHistCtl"></div>
-        <div id="bkHist"></div>
-      </div>
+      <h1 style="margin:0 0 6px">Storico</h1>
+      <p>Tutte le azioni in un unico elenco: prenotazioni, camere, pulizie, note. Usa i filtri per restringere.</p>
+      <div id="bkHistCtl"></div>
+    </section>
+    <section class="card">
+      <div id="bkHist"></div>
     </section>
   </div>
   <div id="camView" class="stack" hidden>
     <section class="card">
       <div class="crumb">Gestore</div>
       <h1>Camere</h1>
-      <p>Scegli la camera: prezzi, pulizie, storico e note valgono per quella camera.</p>
+      <p>Scegli la camera: prezzi, pulizie e note valgono per quella camera. Le azioni sono nello Storico.</p>
       <div class="chips" id="camTabs"></div>
     </section>
     <section class="card">
@@ -347,17 +355,15 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
       </div>
     </section>
     <section class="card">
-      <button class="acc-head sm" data-acc="accStorico" aria-expanded="false"><b>Storico della camera</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="acc-head sm" data-acc="accStorico" aria-expanded="false"><b>Annota nello storico</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="accStorico" hidden>
-      <p>Prenotazioni e annullamenti arrivano da soli dalla scheda Prenotazioni. Qui annoti il resto.</p>
+      <p>Prenotazioni e annullamenti si registrano da soli. Qui annoti il resto: finisce nello <a href="#storico" id="lgOpen" style="text-decoration:underline">Storico</a> con la camera e il tuo nome.</p>
       <div class="fields">
         <label>Data<input id="lgDate" type="date"></label>
         <label>Tipo<select id="lgType"><option>Richiesta</option><option>Pulizia</option><option>Manutenzione</option><option>Altro</option></select></label>
         <label>Descrizione<input id="lgText"></label>
       </div>
       <button class="btn" id="lgAdd">Aggiungi allo storico</button>
-      <div id="camCtl"></div>
-        <div id="camLog" style="margin-top:10px"></div>
       </div>
     </section>
     <section class="card">
@@ -425,7 +431,8 @@ const VIEWS = {
   "sito":      { crumb: "Sito",   title: "Sito",              text: "Qui si aprirà la pagina del sito.",              url: "" },
   "sito-edit": { crumb: "Sito",   title: "Modifica del sito", text: "Qui si aprirà la pagina di modifica del sito.",  url: "" },
   "gestore":   { crumb: "Gestore",title: "Gestore", home: true, url: "" },
-  "account":   { crumb: "Account",title: "Gestione account",  text: "Qui si gestiranno i dati dell’account.",         url: "" }
+  "account":   { crumb: "Account",title: "Gestione account",  text: "Qui si gestiranno i dati dell’account.",         url: "" },
+  "storico":   { crumb: "Gestore",title: "Storico", text: "", parent: "gestore", url: "" }
 };
 const $ = id => document.getElementById(id);
 const drawer = $("drawer"), overlay = $("overlay"), burger = $("burger");
@@ -570,8 +577,10 @@ $("bkOk").onclick = () => {
   if (b.mail && !/^\S+@\S+\.\S+$/.test(b.mail)) return toast("Email non valida");
   const clash = b.status !== "Annullata" && prenot.find(x => x.id !== b.id && x.room === b.room && x.status !== "Annullata" && x.ci < b.co && b.ci < x.co);
   if (clash) return toast(b.room + " già occupata: " + clash.guest + ", " + fmt(clash.ci) + " → " + fmt(clash.co));
+  const prev = prenot.find(x => x.id === editId);
+  const az = !prev ? "Creata" : (b.status === "Annullata" && prev.status !== "Annullata") ? "Annullata" : "Modificata";
   prenot = editId ? prenot.map(x => x.id === editId ? b : x) : [...prenot, b];
-  logMod(editId ? "Modificata" : "Creata", b); save("alma:prenotazioni", prenot); $("bkForm").hidden = true; renderBk();
+  logMod(az, b); save("alma:prenotazioni", prenot); $("bkForm").hidden = true; renderBk();
 };
 $("bkList").onclick = e => {
   const t = e.target.closest("[data-bi]");
@@ -613,48 +622,16 @@ function fillCam(){
   setMsg();
 }
 function renderCam(){
-  const c = C(camSel);
   $("camTabs").innerHTML = ROOMS.map(r => '<button class="chip' + (r === camSel ? ' on' : '') + '" data-r="' + esc(r) + '">' + esc(r) + '</button>').join("");
-  const auto = prenot.filter(b => b.room === camSel).map(b => ({ d: b.ci, t: b.status === "Annullata" ? "Annullamento" : "Prenotazione", x: b.guest + " · " + b.chan + " · " + fmt(b.ci) + " → " + fmt(b.co) + (b.status === "In attesa" ? " (in attesa)" : "") }));
-  const all = [...auto, ...c.storico].sort((a, b) => b.d.localeCompare(a.d));
-  const f = all.filter(e => (!K.tp || e.t === K.tp) && (!K.u || e.u === K.u) && (!K.da || e.d >= K.da) && (!K.a || e.d <= K.a));
-  const rows = f.slice(0, K.shown);
-  renderCamCtl(all);
-  $("camLog").innerHTML = (rows.length ? rows.map(e => '<div class="bk"><div><small>' + fmt(e.d) + (e.u ? ' · ' + esc(e.u) : '') + '</small><b>' + esc(e.x) + '</b></div><div class="row"><span class="tag ' + (e.t === "Annullamento" ? "off" : "") + '">' + esc(e.t) + '</span>' + (e.id ? '<button class="chip" data-lx="' + esc(e.id) + '">' + (pend2 === e.id ? "Conferma?" : "Elimina") + '</button>' : '') + '</div></div>').join("") : '<div class="empty">' + (all.length ? "Nessun evento trovato con questi filtri." : "Nessun evento registrato.") + '</div>') + (f.length ? '<p style="margin-top:10px">Mostrati ' + rows.length + ' di ' + f.length + '</p>' : '') + (f.length > rows.length ? '<button class="btn ghost" id="kMore">Mostra altri ' + Math.min(K.n, f.length - rows.length) + '</button>' : '');
 }
-function addLog(r, t, x, d){ C(r).storico.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), d: d || today(), t, x, u: chi() }); saveCam(); }
+const addLog = (r, t, x, d) => logEv(t, x, r, d && d !== today() ? new Date(d + "T12:00:00").toISOString() : "");
 document.addEventListener("click", e => {
   const h = e.target.closest("[data-acc]"); if (!h) return;
   const b = $(h.dataset.acc); b.hidden = !b.hidden;
   h.setAttribute("aria-expanded", !b.hidden);
 });
-const kn = [10, 20, 30].includes(load("alma:storico-n", 10)) ? load("alma:storico-n", 10) : 10;
-const K = { n: kn, shown: kn, q: "tutto", tp: "", u: "", da: "", a: "" };
-function renderCamCtl(all){
-  const tipi = [...new Set(all.map(e => e.t))], nomi = [...new Set(all.map(e => e.u).filter(Boolean))];
-  const opt = (arr, v, tutti) => '<option value="">' + tutti + '</option>' + arr.map(x => '<option' + (x === v ? " selected" : "") + '>' + esc(x) + '</option>').join("");
-  $("camCtl").innerHTML = '<div class="chips">' + [["tutto", "Tutto"], ["oggi", "Oggi"], ["7", "Ultimi 7 giorni"], ["30", "Ultimi 30 giorni"]].map(([k, l]) => '<button class="chip' + (K.q === k ? " on" : "") + '" data-kq="' + k + '">' + l + '</button>').join("") + '</div><div class="fields">'
-    + '<label>Tipo<select data-kf="tp">' + opt(tipi, K.tp, "Tutti") + '</select></label>'
-    + '<label>Account<select data-kf="u">' + opt(nomi, K.u, "Tutti") + '</select></label>'
-    + '<label>Dal<input type="date" data-kf="da" value="' + esc(K.da) + '"></label>'
-    + '<label>Al<input type="date" data-kf="a" value="' + esc(K.a) + '"></label>'
-    + '<label>Righe per volta<select data-kf="n">' + [10, 20, 30].map(n => '<option' + (K.n === n ? " selected" : "") + '>' + n + '</option>').join("") + '</select></label></div>';
-}
-$("camCtl").onclick = e => {
-  const c = e.target.closest("[data-kq]"); if (!c) return;
-  const k = c.dataset.kq; K.q = k;
-  K.da = k === "oggi" ? today() : k === "7" ? dAgo(6) : k === "30" ? dAgo(29) : "";
-  K.a = k === "tutto" ? "" : today();
-  K.shown = K.n; renderCam();
-};
-$("camCtl").onchange = e => {
-  const f = e.target.dataset.kf; if (!f) return;
-  const v = e.target.value;
-  if (f === "n") { K.n = +v; save("alma:storico-n", K.n); } else { K[f] = v; if (f === "da" || f === "a") K.q = ""; }
-  K.shown = K.n; renderCam();
-};
-$("camLog").addEventListener("click", e => { if (e.target.closest("#kMore")) { K.shown += K.n; renderCam(); } });
-$("camTabs").onclick = e => { const b = e.target.closest("[data-r]"); if (b) { camSel = b.dataset.r; pend2 = null; Object.assign(K, { q: "tutto", tp: "", u: "", da: "", a: "", shown: K.n }); fillCam(); renderCam(); } };
+$("camTabs").onclick = e => { const b = e.target.closest("[data-r]"); if (b) { camSel = b.dataset.r; fillCam(); renderCam(); } };
+$("lgOpen").addEventListener("click", () => { H.r = camSel; });
 $("camPriceOk").onclick = () => {
   const p = {}; document.querySelectorAll("#camPrices input").forEach(i => { if (i.value !== "") p[i.dataset.p] = Number(i.value); });
   C(camSel).prezzi = p; saveCam(); toast("Prezzi salvati");
@@ -668,12 +645,7 @@ $("clWaBtn").addEventListener("click", () => logClean("WhatsApp"));
 $("lgAdd").onclick = () => {
   const x = $("lgText").value.trim(); if (!x) return toast("Scrivi una descrizione");
   addLog(camSel, $("lgType").value, x, $("lgDate").value || today());
-  $("lgText").value = ""; renderCam();
-};
-$("camLog").onclick = e => {
-  const b = e.target.closest("[data-lx]"); if (!b) return;
-  if (pend2 === b.dataset.lx) { C(camSel).storico = C(camSel).storico.filter(z => z.id !== pend2); pend2 = null; saveCam(); } else pend2 = b.dataset.lx;
-  renderCam();
+  $("lgText").value = ""; toast("Annotato nello storico");
 };
 $("camNoteOk").onclick = () => { C(camSel).note = $("camNote").value; saveCam(); toast("Note salvate"); };
 
@@ -782,51 +754,79 @@ $("acList").onchange = e => {
 /* ---- Cestino, storico modifiche, backup ---- */
 let cestino = load("alma:cestino", []), storia = load("alma:storico", []), pendT = null, pendImp = null;
 let bkCfg = load("alma:backup", { url: "", tok: "", auto: false, last: "" });
-let utente = load("alma:utente", "");
-const chi = () => (accounts.find(a => a.id === utente) || {}).nome || "";
+const chi = () => {
+  const m = (window.cloudEmail || "").toLowerCase(); if (!m) return "";
+  const a = accounts.find(z => (z.mail || "").toLowerCase() === m);
+  return a ? a.nome : m;
+};
 function renderAct(){
-  if (!accounts.some(a => a.id === utente)) { utente = (accounts.find(a => a.admin) || accounts[0] || {}).id || ""; save("alma:utente", utente); }
-  $("actSel").innerHTML = accounts.length ? accounts.map(a => '<option value="' + esc(a.id) + '"' + (a.id === utente ? " selected" : "") + '>' + esc(a.nome) + '</option>').join("") : '<option value="">Nessun account</option>';
+  const n = chi(), m = window.cloudEmail || "";
+  $("whoName").textContent = n; $("whoName").hidden = !n; $("whoName").title = m;
+  $("actWho").innerHTML = n ? 'Connesso come <b>' + esc(n) + '</b>' + (n !== m ? '<small>' + esc(m) + '</small>' : '') : 'Non connesso';
 }
-$("actSel").onchange = () => { utente = $("actSel").value; save("alma:utente", utente); toast("Account attivo: " + chi()); };
-const logMod = (a, b) => { storia.unshift({ t: new Date().toISOString(), a, u: chi(), x: b.guest + " · " + b.room + " · " + fmt(b.ci) + " → " + fmt(b.co) }); storia = storia.slice(0, 500); save("alma:storico", storia); };
+const logEv = (a, x, r, t) => {
+  storia.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: t || new Date().toISOString(), a, u: chi(), x, r: r || "" });
+  storia = storia.slice(0, 1500); save("alma:storico", storia);
+};
+const logMod = (a, b) => logEv(a, b.guest + " · " + b.room + " · " + fmt(b.ci) + " → " + fmt(b.co), b.room);
+/* una tantum: porta nello storico unico le note che stavano nelle singole camere */
+{
+  let mig = false;
+  Object.entries(camere).forEach(([r, c]) => {
+    if (!c.storico || !c.storico.length) return;
+    c.storico.forEach(e => storia.push({ id: e.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date((e.d || today()) + "T12:00:00").toISOString(), a: e.t || "Altro", u: e.u || "", x: e.x, r }));
+    c.storico = []; mig = true;
+  });
+  if (mig) { storia.sort((x, y) => y.t.localeCompare(x.t)); save("alma:storico", storia); saveCam(); }
+}
 function renderTrash(){
   $("trashN").textContent = cestino.length ? "(" + cestino.length + ")" : "";
   $("bkTrash").innerHTML = cestino.length ? cestino.map(b => '<div class="bk"><div><b>' + esc(b.guest) + '</b><small>' + esc(b.room) + ' · ' + fmt(b.ci) + ' → ' + fmt(b.co) + ' · eliminata il ' + fmt(b.delAt) + '</small></div><div class="row"><button class="chip" data-rs="' + esc(b.id) + '">Ripristina</button><button class="chip" data-rx="' + esc(b.id) + '">' + (pendT === b.id ? "Conferma?" : "Elimina per sempre") + '</button></div></div>').join("") : '<div class="empty">Il cestino è vuoto.</div>';
   renderHist();
 }
-const H = { n: [10, 20, 30].includes(load("alma:storico-n", 10)) ? load("alma:storico-n", 10) : 10, shown: 0, q: "tutto", az: "", u: "", da: "", a: "" };
+const H = { n: [10, 20, 30].includes(load("alma:storico-n", 10)) ? load("alma:storico-n", 10) : 10, shown: 0, q: "tutto", az: "", u: "", r: "", s: "", da: "", a: "" };
 H.shown = H.n;
 const dAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
-function renderHist(){
-  const opt = (arr, v, all) => '<option value="">' + all + '</option>' + arr.map(x => '<option' + (x === v ? " selected" : "") + '>' + esc(x) + '</option>').join("");
+const opt = (arr, v, all) => '<option value="">' + all + '</option>' + arr.map(x => '<option' + (x === v ? " selected" : "") + '>' + esc(x) + '</option>').join("");
+function renderHistCtl(){
   const acts = [...new Set(storia.map(s => s.a))], names = [...new Set(storia.map(s => s.u).filter(Boolean))];
+  const rooms = [...new Set([...ROOMS, ...storia.map(s => s.r).filter(Boolean)])];
   $("bkHistCtl").innerHTML = '<div class="chips">' + [["tutto", "Tutto"], ["oggi", "Oggi"], ["7", "Ultimi 7 giorni"], ["30", "Ultimi 30 giorni"]].map(([k, l]) => '<button class="chip' + (H.q === k ? " on" : "") + '" data-hq="' + k + '">' + l + '</button>').join("") + '</div>'
-    + '<div class="fields"><label>Azione<select data-hf="az">' + opt(acts, H.az, "Tutte") + '</select></label>'
+    + '<div class="fields"><label>Cerca<input type="search" data-hs value="' + esc(H.s) + '" placeholder="ospite, testo…"></label>'
+    + '<label>Azione<select data-hf="az">' + opt(acts, H.az, "Tutte") + '</select></label>'
     + '<label>Account<select data-hf="u">' + opt(names, H.u, "Tutti") + '</select></label>'
+    + '<label>Camera<select data-hf="r">' + opt(rooms, H.r, "Tutte") + '</select></label>'
     + '<label>Dal<input type="date" data-hf="da" value="' + esc(H.da) + '"></label>'
     + '<label>Al<input type="date" data-hf="a" value="' + esc(H.a) + '"></label>'
-    + '<label>Righe per volta<select data-hf="n">' + [10, 20, 30].map(n => '<option' + (H.n === n ? " selected" : "") + '>' + n + '</option>').join("") + '</select></label></div>';
-  const f = storia.filter(s => { const d = iso(new Date(s.t)); return (!H.az || s.a === H.az) && (!H.u || s.u === H.u) && (!H.da || d >= H.da) && (!H.a || d <= H.a); });
-  const rows = f.slice(0, H.shown);
-  $("bkHist").innerHTML = (rows.length ? rows.map(s => '<div class="bk"><div><small>' + new Date(s.t).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) + (s.u ? " · " + esc(s.u) : "") + '</small><b>' + esc(s.x) + '</b></div><span class="tag">' + esc(s.a) + '</span></div>').join("") : '<div class="empty">' + (storia.length ? "Nessuna modifica trovata con questi filtri." : "Nessuna modifica registrata.") + '</div>')
-    + (f.length ? '<p style="margin-top:10px">Mostrate ' + rows.length + ' di ' + f.length + '</p>' : '')
-    + (f.length > rows.length ? '<button class="btn ghost" id="hMore">Mostra altre ' + Math.min(H.n, f.length - rows.length) + '</button>' : '');
+    + '<label>Righe per volta<select data-hf="n">' + [10, 20, 30].map(n => '<option' + (H.n === n ? " selected" : "") + '>' + n + '</option>').join("") + '</select></label></div>'
+    + '<button class="chip" data-hreset style="margin-top:8px">Azzera i filtri</button>';
 }
+function renderHistList(){
+  const all = [...storia].sort((x, y) => y.t.localeCompare(x.t)), q = H.s.trim().toLowerCase();
+  const f = all.filter(s => { const d = iso(new Date(s.t)); return (!H.az || s.a === H.az) && (!H.u || s.u === H.u) && (!H.r || s.r === H.r) && (!H.da || d >= H.da) && (!H.a || d <= H.a) && (!q || (s.x + " " + (s.r || "") + " " + (s.u || "") + " " + s.a).toLowerCase().includes(q)); });
+  const rows = f.slice(0, H.shown);
+  const off = a => ["Annullata", "Eliminata", "Eliminata per sempre"].includes(a);
+  $("bkHist").innerHTML = (rows.length ? rows.map(s => '<div class="bk"><div><small>' + new Date(s.t).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) + (s.u ? " · " + esc(s.u) : "") + (s.r ? " · " + esc(s.r) : "") + '</small><b>' + esc(s.x) + '</b></div><span class="tag ' + (off(s.a) ? "off" : "") + '">' + esc(s.a) + '</span></div>').join("") : '<div class="empty">' + (all.length ? "Nessun evento trovato con questi filtri." : "Nessun evento registrato.") + '</div>')
+    + (f.length ? '<p style="margin-top:10px">Mostrati ' + rows.length + ' di ' + f.length + '</p>' : '')
+    + (f.length > rows.length ? '<button class="btn ghost" id="hMore">Mostra altri ' + Math.min(H.n, f.length - rows.length) + '</button>' : '');
+}
+function renderHist(){ renderHistCtl(); renderHistList(); }
 $("bkHistCtl").onclick = e => {
+  if (e.target.closest("[data-hreset]")) { Object.assign(H, { q: "tutto", az: "", u: "", r: "", s: "", da: "", a: "", shown: H.n }); return renderHist(); }
   const c = e.target.closest("[data-hq]"); if (!c) return;
   const k = c.dataset.hq; H.q = k;
   H.da = k === "oggi" ? today() : k === "7" ? dAgo(6) : k === "30" ? dAgo(29) : "";
   H.a = k === "tutto" ? "" : today();
   H.shown = H.n; renderHist();
 };
+$("bkHistCtl").oninput = e => { if (e.target.hasAttribute("data-hs")) { H.s = e.target.value; H.shown = H.n; renderHistList(); } };
 $("bkHistCtl").onchange = e => {
   const f = e.target.dataset.hf; if (!f) return;
   const v = e.target.value;
   if (f === "n") { H.n = +v; save("alma:storico-n", H.n); } else { H[f] = v; if (f === "da" || f === "a") H.q = ""; }
   H.shown = H.n; renderHist();
 };
-$("bkHist").onclick = e => { if (e.target.closest("#hMore")) { H.shown += H.n; renderHist(); } };
+$("bkHist").onclick = e => { if (e.target.closest("#hMore")) { H.shown += H.n; renderHistList(); } };
 $("bkTrash").onclick = e => {
   const r = e.target.closest("[data-rs]"), x = e.target.closest("[data-rx]");
   if (r) {
@@ -901,10 +901,12 @@ function show(name){
   $("camView").hidden = key !== "camere";
   $("contView").hidden = key !== "contabilita";
   $("accView").hidden = key !== "account";
-  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account";
+  $("storView").hidden = key !== "storico";
+  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account" || key === "storico";
   if (key === "camere") { fillCam(); renderCam(); }
   if (key === "contabilita") renderCont();
   if (key === "account") renderAcc();
+  if (key === "storico") renderHist();
   $("back").hidden = !v.parent;
   if (!v.home) {
     $("crumb").textContent = v.crumb;
@@ -999,6 +1001,7 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("INCOLLA")) {
       say(e.code === "permission-denied" ? "Questa email non è autorizzata dalle regole di Firestore" : "Non riesco a leggere i dati online", true);
       await A.signOut(auth); return;
     }
+    window.cloudEmail = u.email || "";
     $("lock").hidden = true;
     avvia();
   });
