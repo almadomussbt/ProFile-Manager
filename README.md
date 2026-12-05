@@ -34,9 +34,12 @@ L'invio automatico funziona solo dopo la pubblicazione, non dentro l'anteprima d
 
 ## Calendari iCal
 
-Gestore > Calendari iCal. Con `alma-ical-apps-script.gs` ALMA pubblica un calendario .ics per camera (da incollare su Booking, Airbnb ecc.) e legge i calendari dei portali, creando le prenotazioni corrispondenti (segnate come "(iCal)").
-Ogni portale riceve un link che esclude le sue stesse prenotazioni. Ai portali non vengono mai mandati i nomi degli ospiti.
-La sincronizzazione parte all'apertura dell'app e ogni 30 minuti finché è aperta, oppure con "Sincronizza ora".
+Gestore > Calendari iCal. Lo script `alma-ical-apps-script.gs` gira sui server Google, anche con ALMA chiusa:
+- ogni 5 minuti legge i calendari dei portali (Booking, Airbnb ecc.), li salva su Firestore e ALMA li mostra subito come prenotazioni "(iCal)";
+- se due prenotazioni si sovrappongono nella stessa camera, ALMA mostra un avviso rosso e lo script manda una mail;
+- pubblica un calendario .ics per camera (da incollare sui portali), costruito al momento dalle prenotazioni di Firestore. Ogni portale riceve un link che esclude le sue stesse prenotazioni; i nomi degli ospiti non vengono mai inviati.
+Le prenotazioni dei portali non si modificano in ALMA: si gestiscono sul portale.
+La chiave dell'account di servizio resta solo nelle Proprietà dello script: non va mai nel repository.
 
 ## Da fare
 
