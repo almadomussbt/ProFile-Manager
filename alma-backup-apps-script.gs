@@ -12,12 +12,16 @@
  * 6) Orologio (trigger) > Aggiungi trigger > controlloGiornaliero >
  *    Basato sul tempo > Timer giornaliero > scegli una fascia serale.
  *    Se in giornata non è arrivato nessun backup, ricevi una mail di avviso.
+ *
+ * Dopo ogni modifica al codice: Distribuisci > Gestisci distribuzioni > matita >
+ * Versione: "Nuova versione" > Distribuisci. L'indirizzo /exec resta lo stesso.
  */
 
 const EMAIL = "tuoindirizzo@gmail.com";
 const TOKEN = "scrivi-qui-un-codice-lungo-e-segreto";
 const CARTELLA = "ALMA Backup"; // cartella su Google Drive, creata se manca
 const FUSO = "Europe/Rome";
+const NOME_MITTENTE = "ALMA B&B"; // nome che il cliente vede come mittente
 
 function oggi_() {
   return Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
@@ -28,6 +32,7 @@ function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     if (body.token !== TOKEN) return ContentService.createTextOutput("non autorizzato");
+    if (body.azione === "mail") return inviaMail_(body); // ponte mail verso i clienti
 
     const nome = "alma-backup-" + oggi_() + ".json";
     const contenuto = JSON.stringify({ app: body.app, creato: body.creato, dati: body.dati }, null, 2);
@@ -47,6 +52,15 @@ function doPost(e) {
   } catch (err) {
     return ContentService.createTextOutput("errore");
   }
+}
+
+// Ponte mail: invia UNA mail a un cliente (campi: a, oggetto, testo)
+function inviaMail_(b) {
+  const dest = String(b.a || "").trim();
+  if (!/^\S+@\S+\.\S+$/.test(dest)) return ContentService.createTextOutput("destinatario non valido");
+  GmailApp.sendEmail(dest, String(b.oggetto || "").slice(0, 200), String(b.testo || ""),
+    { name: NOME_MITTENTE, replyTo: EMAIL });
+  return ContentService.createTextOutput("ok");
 }
 
 // Da collegare a un trigger giornaliero: avvisa se oggi non è arrivato nessun backup
