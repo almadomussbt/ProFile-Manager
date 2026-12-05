@@ -654,6 +654,7 @@ $("bkOk").onclick = () => {
   const az = !prev ? "Creata" : (b.status === "Annullata" && prev.status !== "Annullata") ? "Annullata" : "Modificata";
   prenot = editId ? prenot.map(x => x.id === editId ? b : x) : [...prenot, b];
   logMod(az, b); save("alma:prenotazioni", prenot); $("bkForm").hidden = true; renderBk();
+  if (b.mail && b.status === "Confermata" && mlOk() && mlAuto().conferma.on) { toast("Prenotazione salvata. Conferma all’ospite in invio…"); setTimeout(icKick, 4000); }
 };
 $("bkList").onclick = e => {
   const t = e.target.closest("[data-bi]");
@@ -1015,6 +1016,8 @@ function icInfo(){
     + ((st.errori || []).length ? " · Calendari non leggibili: " + st.errori.map(x => x.canale + (x.room ? " (" + x.room + ")" : "")).join(", ") : "")
     + ((st.conflitti || []).length ? " · Sovrapposizioni: " + st.conflitti.length : "");
 }
+/* chiede al server di controllare subito (per esempio per inviare la conferma senza aspettare i 5 minuti) */
+function icKick(){ if (mlOk()) fetch(ical.url + "?action=sync&app=" + encodeURIComponent(ical.app)).catch(() => {}); }
 async function icSync(){
   if (icBusy) return;
   if (!icOk() || !ical.app) return toast("Imposta indirizzo e i due codici dello script");
