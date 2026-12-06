@@ -1018,7 +1018,8 @@ function renderConf(){
 let ical = load("alma:ical", { url: "", tok: "", app: "", imp: {} }), icRoom = ROOMS[0], icBusy = false;
 if (!ical.imp) ical.imp = {};
 const icOk = () => /^https:\/\/script\.google\.com\//.test(ical.url) && !!ical.tok;
-const feedUrl = (room, excl) => ical.url + "?action=feed&room=" + encodeURIComponent(room) + "&tok=" + encodeURIComponent(ical.tok) + (excl ? "&excl=" + encodeURIComponent(excl) : "");
+/* Airbnb accetta solo link che finiscono con .ics: l'ultimo parametro (ignorato dallo script) serve a questo */
+const feedUrl = (room, excl) => ical.url + "?action=feed&room=" + encodeURIComponent(room) + "&tok=" + encodeURIComponent(ical.tok) + (excl ? "&excl=" + encodeURIComponent(excl) : "") + "&f=" + room.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".ics";
 const icStamp = t => t ? new Date(t).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "mai";
 function icInfo(){
   const e = $("icInfo"); if (!e) return;
