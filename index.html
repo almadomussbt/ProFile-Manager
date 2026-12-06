@@ -302,6 +302,13 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
       </div>
     </section>
     <section class="card">
+      <button class="acc-head sm" data-acc="accLink" aria-expanded="false"><b>Link per richiedere una prenotazione</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accLink" hidden>
+        <p>Un link per camera da mandare agli ospiti o mettere sul tuo sito. L’ospite compila il modulo e tu ricevi la richiesta “In attesa”: decidi tu se confermarla o annullarla, e l’ospite viene avvisato per mail.</p>
+        <div id="wLinks"></div>
+      </div>
+    </section>
+    <section class="card">
       <button class="acc-head sm" data-acc="accElenco" aria-expanded="false"><b>Elenco prenotazioni</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="accElenco" hidden>
         <button class="btn" id="bkNew">Nuova prenotazione</button>
@@ -577,8 +584,8 @@ $("okAnag").onclick = () => {
 /* ---- Prenotazioni ---- */
 const PORTALI_DEF = [{n:"Booking.com",u:"https://admin.booking.com"},{n:"Airbnb",u:"https://www.airbnb.it/hosting"},{n:"Expedia",u:"https://www.expediapartnercentral.com"},{n:"Vrbo",u:"https://www.vrbo.com"},{n:"Tripadvisor",u:"https://www.tripadvisor.it/Owners"}];
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-const save = (k, v) => { if (k === "alma:prenotazioni") v = v.filter(b => b.src !== "ical"); try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Non salvato su questo dispositivo"); } if (window.cloudSave) window.cloudSave(k, v); if (k === "alma:prenotazioni") setTimeout(renderConf, 0); };
-let portali = load("alma:portali", PORTALI_DEF), prenot = icBuild(load("alma:prenotazioni", []).filter(b => b.src !== "ical")), filtro = "Tutte", editId = null, pend = null;
+const save = (k, v) => { if (k === "alma:prenotazioni") v = v.filter(b => b.src !== "ical" && b.src !== "web"); try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Non salvato su questo dispositivo"); } if (window.cloudSave) window.cloudSave(k, v); if (k === "alma:prenotazioni") setTimeout(renderConf, 0); };
+let portali = load("alma:portali", PORTALI_DEF), prenot = icBuild(load("alma:prenotazioni", []).filter(b => b.src !== "ical" && b.src !== "web")), filtro = "Tutte", editId = null, pend = null;
 const fmt = d => d ? new Date(d + "T00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "—";
 const nights = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5));
 const canali = () => ["Sito", ...portali.map(p => p.n)];
@@ -597,12 +604,13 @@ function renderBk(){
   const rows = prenot.filter(b => filtro === "Tutte" || b.chan === filtro).sort((a, b) => a.ci.localeCompare(b.ci));
   $("bkList").innerHTML = rows.length ? rows.map(b => {
     const id = esc(b.id), st = b.status === "Confermata" ? "" : b.status === "In attesa" ? "warn" : "off";
-    return '<div class="bk"><div><b>' + esc(b.guest) + '</b><small>' + fmt(b.ci) + ' → ' + fmt(b.co) + ' · ' + nights(b.ci, b.co) + ' notti · ' + esc(b.n || "?") + ' ospiti' + (b.room ? ' · ' + esc(b.room) : '') + '</small>' + (b.mail ? '<small>' + esc(b.mail) + '</small>' : '') + (b.note ? '<small>' + esc(b.note) + '</small>' : '') + blk(b) + '</div><div class="row"><span class="tag">' + esc(b.chan) + '</span><span class="tag ' + st + '">' + esc(b.status) + '</span><button class="chip" data-e="' + id + '">Modifica</button><button class="chip" data-x="' + id + '">' + (pend === b.id ? "Conferma?" : "Elimina") + '</button></div></div>';
+    return '<div class="bk"><div><b>' + esc(b.guest) + '</b><small>' + fmt(b.ci) + ' → ' + fmt(b.co) + ' · ' + nights(b.ci, b.co) + ' notti · ' + esc(b.n || "?") + ' ospiti' + (b.room ? ' · ' + esc(b.room) : '') + '</small>' + (b.mail ? '<small>' + esc(b.mail) + '</small>' : '') + (b.note ? '<small>' + esc(b.note) + '</small>' : '') + blk(b) + '</div><div class="row"><span class="tag">' + esc(b.chan) + '</span><span class="tag ' + st + '">' + esc(b.status) + '</span>' + (b.src === "web" ? wBtn(b) : '<button class="chip" data-e="' + id + '">Modifica</button><button class="chip" data-x="' + id + '">' + (pend === b.id ? "Conferma?" : "Elimina") + '</button>') + '</div></div>';
   }).join("") : '<div class="empty">Nessuna prenotazione.</div>';
   renderCal(); renderTrash();
 }
+const wBtn = b => { const id = esc(b.id); return (b.status !== "Confermata" ? '<button class="chip" data-wd="' + id + '|Confermata">Conferma</button>' : "") + (b.status !== "Annullata" ? '<button class="chip" data-wd="' + id + '|Annullata">Annulla</button>' : ""); };
 function blk(b){
-  if (b.src === "ical") return "";
+  if (b.src === "ical" || b.src === "web") return "";
   const done = b.bl || [], id = esc(b.id);
   const ch = (n, on, t) => '<button class="chip' + (on ? ' on' : '') + '" data-bi="' + id + '" data-bn="' + esc(n) + '">' + t + '</button>';
   if (b.status === "Annullata") return done.length ? '<small>Camera da sbloccare sui portali:</small><div class="chips">' + done.map(n => ch(n, false, 'Sblocca ' + esc(n))).join("") + '</div>' : "";
@@ -618,6 +626,7 @@ function renderCal(){
 }
 function openForm(b){
   if (b && b.src === "ical") return toast("Prenotazione di " + b.chan + ": si modifica sul portale");
+  if (b && b.src === "web") return toast("Richiesta dal modulo: usa Conferma o Annulla nell’elenco prenotazioni");
   editId = b ? b.id : null;
   const v = b || { guest: "", chan: "Sito", ci: "", co: "", n: "2", room: ROOMS[0], status: "Confermata", note: "", mail: "" };
   $("bkChan").innerHTML = canali().map(c => '<option>' + esc(c) + '</option>').join("");
@@ -657,6 +666,8 @@ $("bkOk").onclick = () => {
   if (b.mail && b.status === "Confermata" && mlOk() && mlAuto().conferma.on) { toast("Prenotazione salvata. Conferma all’ospite in invio…"); setTimeout(icKick, 4000); }
 };
 $("bkList").onclick = e => {
+  const w = e.target.closest("[data-wd]");
+  if (w) { const [wi, ws] = w.dataset.wd.split("|"); return wDecide(wi, ws); }
   const t = e.target.closest("[data-bi]");
   if (t) {
     const r = prenot.find(z => z.id === t.dataset.bi), n = t.dataset.bn;
@@ -989,9 +1000,11 @@ $("bkFile").onchange = () => {
 function icEvToPren(e){ return { id: "ic_" + String(e.room + "_" + e.canale + "_" + e.uid).replace(/[^A-Za-z0-9]+/g, "_"), guest: e.canale + " (iCal)", mail: "", chan: e.canale, ci: e.ci, co: e.co, n: "", room: e.room, status: "Confermata", note: e.titolo || "", bl: [], src: "ical", uid: e.uid }; }
 function icBuild(manual){
   const ev = load("alma:ical-eventi", []);
-  return manual.concat(ev.filter(e => !manual.some(b => b.status !== "Annullata" && b.room === e.room && b.ci === e.ci && b.co === e.co)).map(icEvToPren));
+  const web = load("alma:richieste", []).map(r => ({ id: r.id, guest: r.guest, mail: r.mail || "", chan: "Modulo web", ci: r.ci, co: r.co, n: String(r.n || ""), room: r.room, status: r.stato, note: [r.tel ? "Tel. " + r.tel : "", r.note || ""].filter(Boolean).join(" · "), bl: [], src: "web" }));
+  const base = manual.concat(web);
+  return base.concat(ev.filter(e => !base.some(b => b.status !== "Annullata" && b.room === e.room && b.ci === e.ci && b.co === e.co)).map(icEvToPren));
 }
-function icLive(){ prenot = icBuild(prenot.filter(b => b.src !== "ical")); try { renderBk(); } catch (e) {} renderConf(); if (!$("icView").hidden) renderIc(); }
+function icLive(){ prenot = icBuild(prenot.filter(b => b.src !== "ical" && b.src !== "web")); try { renderBk(); } catch (e) {} renderConf(); if (!$("icView").hidden) renderIc(); }
 function icConflitti(){
   const att = prenot.filter(b => b.status !== "Annullata" && b.ci && b.co), out = [];
   for (let i = 0; i < att.length; i++) for (let j = i + 1; j < att.length; j++) { const a = att[i], b = att[j]; if (a.room === b.room && a.ci < b.co && b.ci < a.co) out.push([a, b]); }
@@ -1076,9 +1089,13 @@ const AUTO_DEF = {
   promemoria: { on: false, da: "", giorni: 2, oggetto: "Ti aspettiamo il {arrivo}", testo: "Gentile {nome},\n\nti ricordiamo l’arrivo previsto il {arrivo} ({camera}).\nSe hai bisogno di indicazioni o vuoi comunicarci l’orario di arrivo, rispondi a questa mail.\n\nA presto" },
   grazie: { on: false, da: "", oggetto: "Grazie per il soggiorno", testo: "Gentile {nome},\n\ngrazie per aver scelto di soggiornare da noi. Speriamo di rivederti presto!\n\nUn caro saluto" }
 };
+const RISP_DEF = {
+  ok: { oggetto: "La tua prenotazione è confermata", testo: "Gentile {nome},\n\nla tua richiesta è stata confermata: {camera}, dal {arrivo} al {partenza} ({notti} notti, {ospiti} ospiti).\n\nPer qualsiasi esigenza rispondi pure a questa mail.\n\nA presto" },
+  no: { oggetto: "Richiesta di prenotazione non confermata", testo: "Gentile {nome},\n\npurtroppo non possiamo confermare la tua richiesta per {camera}, dal {arrivo} al {partenza}.\nPer altre date o informazioni rispondi pure a questa mail.\n\nUn cordiale saluto" }
+};
 const AUTO_INFO = { conferma: ["Conferma prenotazione", "Parte entro 5 minuti dopo che inserisci una prenotazione con l’email dell’ospite."], promemoria: ["Promemoria di arrivo", "Parte alcuni giorni prima dell’arrivo, dalle 9 del mattino."], grazie: ["Ringraziamento", "Parte il giorno della partenza, dalle 12."] };
-const ML_TIPO = { manuale: "Scritta da te", risposta: "Risposta", conferma: "Automatica · conferma", promemoria: "Automatica · promemoria", grazie: "Automatica · ringraziamento" };
-const AV_TIPO = { sovrapposizione: "Sovrapposizione", prenotazione: "Nuova prenotazione", annullata: "Tolta dal portale", errore: "Errore" };
+const ML_TIPO = { manuale: "Scritta da te", risposta: "Risposta", richiesta: "Richiesta dal modulo", decisione: "Risposta a prenotazione", avviso: "Avviso a te", conferma: "Automatica · conferma", promemoria: "Automatica · promemoria", grazie: "Automatica · ringraziamento" };
+const AV_TIPO = { richiesta: "Richiesta da valutare", sovrapposizione: "Sovrapposizione", prenotazione: "Nuova prenotazione", annullata: "Tolta dal portale", errore: "Errore" };
 let mlTab = "arrivo", mlOpen = null, mlReply = null, mlDraft = { to: "", subj: "", text: "" };
 const mlOk = () => icOk() && !!ical.app;
 const mlData = () => ({ posta: load("alma:mail-posta", []), avvisi: load("alma:mail-alert", []), log: load("alma:mail-log", []) });
@@ -1106,7 +1123,7 @@ function mlMark(ids){
   ids.forEach(i => { if (!cur.includes(i)) cur.push(i); });
   save("alma:mail-letti", cur); renderBadge();
 }
-const mlAuto = () => { const c = load("alma:mail-auto", {}), o = {}; Object.keys(AUTO_DEF).forEach(k => { o[k] = Object.assign({}, AUTO_DEF[k], c[k]); }); o.notifica = Object.assign({ on: true }, c.notifica); return o; };
+const mlAuto = () => { const c = load("alma:mail-auto", {}), o = {}; Object.keys(AUTO_DEF).forEach(k => { o[k] = Object.assign({}, AUTO_DEF[k], c[k]); }); o.notifica = Object.assign({ on: true }, c.notifica); o.decisioni = Object.assign({ on: true }, c.decisioni); o.risp = { ok: Object.assign({}, RISP_DEF.ok, (c.risp || {}).ok), no: Object.assign({}, RISP_DEF.no, (c.risp || {}).no) }; return o; };
 function renderMail(){
   const d = mlData(), l = new Set(load("alma:mail-letti", []));
   const nP = d.posta.filter(x => !l.has(x.id)).length, nA = d.avvisi.filter(x => !l.has(x.id)).length;
@@ -1123,7 +1140,7 @@ function renderMail(){
     avvisi: () => !d.avvisi.length ? '<div class="empty">Nessun avviso.</div>'
       : '<div style="text-align:right"><button class="chip" data-mall="a">Segna tutti come letti</button></div>' + d.avvisi.slice().sort((a, b) => b.t.localeCompare(a.t)).map(a => {
         const nu = !l.has(a.id);
-        return '<div class="bk"' + (nu ? ' data-av="' + esc(a.id) + '" style="cursor:pointer"' : "") + '><div><small>' + mlWhen(a.t) + '</small><b>' + (nu ? '<span class="mlnew">●</span> ' : "") + esc(a.titolo) + '</b><small>' + esc(a.testo) + '</small></div><span class="tag' + (a.tipo === "sovrapposizione" || a.tipo === "errore" ? "" : " off") + '">' + esc(AV_TIPO[a.tipo] || a.tipo) + '</span></div>';
+        return '<div class="bk"' + (nu ? ' data-av="' + esc(a.id) + '" style="cursor:pointer"' : "") + '><div><small>' + mlWhen(a.t) + '</small><b>' + (nu ? '<span class="mlnew">●</span> ' : "") + esc(a.titolo) + '</b><small>' + esc(a.testo) + '</small></div><span class="tag' + (a.tipo === "sovrapposizione" || a.tipo === "errore" || a.tipo === "richiesta" ? "" : " off") + '">' + esc(AV_TIPO[a.tipo] || a.tipo) + '</span></div>';
       }).join(""),
     scrivi: () => {
       const ospiti = []; prenot.forEach(b => { if (b.mail && b.src !== "ical" && !ospiti.some(o => o.mail.toLowerCase() === b.mail.toLowerCase())) ospiti.push(b); });
@@ -1138,8 +1155,10 @@ function renderMail(){
       '<div class="bk"><div><small>' + mlWhen(v.t) + ' · ' + esc(ML_TIPO[v.tipo] || v.tipo) + (v.da && v.tipo !== "automatica" && v.da !== "automatica" ? " · " + esc(v.da) : "") + '</small><b>' + esc(v.oggetto) + '</b><small>A: ' + esc(v.a) + '</small></div><span class="tag' + (v.esito === "ok" ? " off" : "") + '">' + (v.esito === "ok" ? "Inviata" : "Errore") + '</span></div>').join(""),
     auto: () => {
       const au = mlAuto();
-      return '<p>Le mail partono dal server (anche con ALMA chiusa) solo per le prenotazioni inserite da te, confermate e con l’email dell’ospite. Segnaposto: {nome} {camera} {arrivo} {partenza} {notti}.</p>'
+      return '<p>Le mail partono dal server (anche con ALMA chiusa) solo per le prenotazioni inserite da te, confermate e con l’email dell’ospite. Segnaposto: {nome} {camera} {arrivo} {partenza} {notti} {ospiti}.</p>'
         + '<div class="bk" style="display:block"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:auto;min-height:0" data-ak="notifica" data-f="on"' + (au.notifica.on ? " checked" : "") + '><b>Avvisami per mail</b></label><small>Ricevi una mail quando arriva una nuova prenotazione da un portale o ne viene tolta una. Con l’app Gmail sul telefono ricevi anche la notifica.</small></div>'
+        + '<div class="bk" style="display:block"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:auto;min-height:0" data-ak="decisioni" data-f="on"' + (au.decisioni.on ? " checked" : "") + '><b>Avvisa l’ospite quando confermo o annullo</b></label><small>Per le richieste dal modulo la mail parte sempre. Per le prenotazioni inserite in ALMA con l’email dell’ospite parte quando lo stato diventa Confermata o Annullata. A te arriva una copia.</small></div>'
+        + [["ok", "Richiesta confermata"], ["no", "Richiesta annullata"]].map(([k, t]) => '<div class="bk" style="display:block"><b>' + t + '</b><label>Oggetto<input data-ak="risp:' + k + '" data-f="oggetto" value="' + esc(au.risp[k].oggetto) + '"></label><label>Testo<textarea rows="6" data-ak="risp:' + k + '" data-f="testo">' + esc(au.risp[k].testo) + '</textarea></label></div>').join("")
         + Object.keys(AUTO_DEF).map(k => '<div class="bk" style="display:block"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:auto;min-height:0" data-ak="' + k + '" data-f="on"' + (au[k].on ? " checked" : "") + '><b>' + AUTO_INFO[k][0] + '</b></label><small>' + AUTO_INFO[k][1] + '</small>'
           + (k === "promemoria" ? '<label>Giorni prima dell’arrivo<input type="number" min="1" max="30" data-ak="' + k + '" data-f="giorni" value="' + esc(au[k].giorni) + '"></label>' : "")
           + '<label>Oggetto<input data-ak="' + k + '" data-f="oggetto" value="' + esc(au[k].oggetto) + '"></label><label>Testo<textarea rows="6" data-ak="' + k + '" data-f="testo">' + esc(au[k].testo) + '</textarea></label></div>').join("")
@@ -1182,14 +1201,41 @@ $("mlBody").onclick = e => {
   else if (q("#mlAutoSave")) {
     const prev = mlAuto(), nuovo = {};
     Object.keys(AUTO_DEF).forEach(k => { nuovo[k] = Object.assign({}, prev[k]); });
-    nuovo.notifica = Object.assign({}, prev.notifica);
-    document.querySelectorAll("#mlBody [data-ak]").forEach(el => { nuovo[el.dataset.ak][el.dataset.f] = el.type === "checkbox" ? el.checked : el.dataset.f === "giorni" ? Math.max(1, +el.value || 2) : el.value; });
+    nuovo.notifica = Object.assign({}, prev.notifica); nuovo.decisioni = Object.assign({}, prev.decisioni); nuovo.risp = { ok: Object.assign({}, prev.risp.ok), no: Object.assign({}, prev.risp.no) };
+    document.querySelectorAll("#mlBody [data-ak]").forEach(el => { const v = el.type === "checkbox" ? el.checked : el.dataset.f === "giorni" ? Math.max(1, +el.value || 2) : el.value, ak = el.dataset.ak; if (ak.startsWith("risp:")) nuovo.risp[ak.slice(5)][el.dataset.f] = v; else nuovo[ak][el.dataset.f] = v; });
     Object.keys(nuovo).forEach(k => { if (nuovo[k].on && !prev[k].on) nuovo[k].da = new Date().toISOString(); });
     save("alma:mail-auto", nuovo); toast("Mail automatiche salvate");
   }
 };
 $("mlBody").oninput = e => { const id = e.target.id; if (id === "mlTo") mlDraft.to = e.target.value; else if (id === "mlSubj") mlDraft.subj = e.target.value; else if (id === "mlText") mlDraft.text = e.target.value; };
 $("mlBody").onchange = e => { if (e.target.id === "mlGuest") { mlDraft.to = e.target.value; $("mlTo").value = e.target.value; } };
+
+/* ---- Richieste di prenotazione dal modulo pubblico (richiesta.html) ---- */
+const wLink = room => { const u = new URL("richiesta.html", location.href); u.search = ""; u.hash = ""; u.searchParams.set("s", ical.url); u.searchParams.set("camera", room); if (anagData.nome) u.searchParams.set("n", anagData.nome); return u.toString(); };
+function renderWLinks(){
+  const el = $("wLinks"); if (!el) return;
+  if (!icOk()) { el.innerHTML = '<div class="empty">Collega prima lo script (Calendari iCal > Collegamento).</div>'; return; }
+  if (JSON.stringify(ical.stanze || []) !== JSON.stringify(ROOMS)) { ical.stanze = ROOMS.slice(); save("alma:ical", ical); }
+  el.innerHTML = ROOMS.map((r, i) => '<div class="bk"><div style="flex:1;min-width:0"><small>' + esc(r) + '</small><input readonly value="' + esc(wLink(r)) + '" style="width:100%"></div><button class="chip" data-wc="' + i + '">Copia</button><a class="chip" href="' + esc(wLink(r)) + '" target="_blank" rel="noopener">Apri</a></div>').join("");
+}
+$("wLinks").onclick = e => {
+  const cp = e.target.closest("[data-wc]"); if (!cp) return;
+  const inp = cp.parentElement.querySelector("input"); inp.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(inp.value) : Promise.reject()).then(() => toast("Link copiato")).catch(() => { try { document.execCommand("copy"); toast("Link copiato"); } catch (er) { toast("Selezionato: copialo a mano"); } });
+};
+async function wDecide(id, stato){
+  const r = prenot.find(b => b.id === id); if (!r) return;
+  if (!mlOk()) return toast("Collega prima lo script (Calendari iCal)");
+  if (!confirm((stato === "Confermata" ? "Confermare" : "Annullare") + " la richiesta di " + r.guest + "?\nViene inviata una mail all’ospite" + (r.mail ? "" : " (manca l’email: non verrà avvisato)") + " e una copia a te.")) return;
+  try {
+    const j = await mlPost({ azione: "decidi", id, stato });
+    if (!j.ok) throw new Error(j.errore || "");
+    const l = load("alma:richieste", []), x = l.find(z => z.id === id);
+    if (x) { x.stato = stato; try { localStorage.setItem("alma:richieste", JSON.stringify(l)); } catch (e) {} }
+    logMod(stato, r); icLive();
+    toast(j.avviso || (stato === "Confermata" ? "Richiesta confermata: mail inviate" : "Richiesta annullata: mail inviate"));
+  } catch (e) { toast("Operazione non riuscita: " + (e.message || "controlla lo script")); }
+}
 renderBadge();
 
 $("calPrev").onclick = () => { calOff -= 14; renderCal(); };
@@ -1217,6 +1263,7 @@ function show(name){
   if (key === "storico") renderHist();
   if (key === "ical") renderIc();
   if (key === "mail") renderMail();
+  if (key === "prenotazioni") renderWLinks();
   renderConf();
   $("back").hidden = !v.parent;
   if (!v.home) {
@@ -1339,7 +1386,7 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("INCOLLA")) {
     F.onSnapshot(col, s => s.docChanges().forEach(c => {
       if (c.type === "removed" || c.doc.metadata.hasPendingWrites) return;
       const k = "alma:" + c.doc.id, v = c.doc.data().v;
-      if (localStorage.getItem(k) !== v) { try { localStorage.setItem(k, v); } catch (e) {} const LIVE = { "alma:ical-eventi": "icLive", "alma:ical-stato": "icLive", "alma:mail-posta": "mailLive", "alma:mail-alert": "mailLive", "alma:mail-log": "mailLive", "alma:mail-letti": "mailLive", "alma:mail-auto": "mailLive" }; if (LIVE[k]) { if (window[LIVE[k]]) window[LIVE[k]](); } else $("syncBtn").hidden = false; }
+      if (localStorage.getItem(k) !== v) { try { localStorage.setItem(k, v); } catch (e) {} const LIVE = { "alma:ical-eventi": "icLive", "alma:ical-stato": "icLive", "alma:mail-posta": "mailLive", "alma:mail-alert": "mailLive", "alma:mail-log": "mailLive", "alma:mail-letti": "mailLive", "alma:mail-auto": "mailLive", "alma:richieste": "icLive" }; if (LIVE[k]) { if (window[LIVE[k]]) window[LIVE[k]](); } else $("syncBtn").hidden = false; }
     }));
   }
 

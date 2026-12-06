@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Richiesta di prenotazione</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1b1f27;--muted:#5d6675;--line:#d9dde4;--accent:#2456d6;--err:#c0392b;--ok:#1e7e46}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--text:#eef0f3;--muted:#a0a8b6;--line:#343a45;--accent:#6b93ff;--err:#ff7b6b;--ok:#5fd08a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-top:14px}
+h1{font-size:1.35rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0}
+label{display:block;font-weight:600;font-size:.92rem;margin-top:14px}
+input,select,textarea{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;font-weight:400;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:46px}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:.9rem;color:var(--muted)}
+.chk input{width:20px;min-height:20px;margin-top:3px;flex:none}
+button{margin-top:18px;width:100%;padding:13px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+.msg{margin-top:14px;font-size:.92rem}
+.msg.err{color:var(--err)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.note{font-size:.85rem;color:var(--muted);margin-top:14px}
+.done h2{color:var(--ok);margin:0 0 8px;font-size:1.2rem}
+.occ{font-size:.85rem;color:var(--muted);margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Richiesta di prenotazione</h1>
+    <p class="sub" id="sub"></p>
+  </header>
+
+  <section class="card" id="formCard" hidden>
+    <form id="f" novalidate autocomplete="on">
+      <div class="row">
+        <label>Arrivo<input id="ci" type="date" required></label>
+        <label>Partenza<input id="co" type="date" required></label>
+      </div>
+      <p class="occ" id="occ"></p>
+      <label>Ospiti
+        <select id="n"></select>
+      </label>
+      <label>Nome e cognome<input id="guest" autocomplete="name" maxlength="80" required></label>
+      <label>Email<input id="mail" type="email" inputmode="email" autocomplete="email" maxlength="120" required></label>
+      <label>Telefono (facoltativo)<input id="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="30"></label>
+      <label>Note (facoltative)<textarea id="note" rows="3" maxlength="500" placeholder="Orario di arrivo previsto, esigenze particolari…"></textarea></label>
+      <div class="hp" aria-hidden="true"><label>Non compilare questo campo<input id="sito" tabindex="-1" autocomplete="off"></label></div>
+      <label class="chk"><input id="consenso" type="checkbox" required><span>Acconsento al trattamento dei miei dati personali al solo scopo di rispondere a questa richiesta.</span></label>
+      <button id="go" type="submit">Invia la richiesta</button>
+      <p class="msg err" id="err" role="alert" hidden></p>
+      <p class="note">La richiesta non è una prenotazione confermata: ti risponderemo via email appena possibile.</p>
+    </form>
+  </section>
+
+  <section class="card done" id="doneCard" hidden>
+    <h2>Richiesta inviata</h2>
+    <p id="doneTxt"></p>
+    <p class="note">Riceverai la risposta all’indirizzo email indicato. Se non la trovi, controlla anche la posta indesiderata.</p>
+  </section>
+
+  <section class="card" id="badCard" hidden>
+    <p>Questo link non è valido. Chiedi al gestore di inviartene uno nuovo.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var S = q.get("s") || "", ROOM = (q.get("camera") || "").slice(0, 40), NOME = (q.get("n") || "").slice(0, 60);
+  var $ = function (id) { return document.getElementById(id); };
+  var loaded = Date.now(), occupati = [];
+  var okS = /^https:\/\/script\.google\.com\/\S+\/exec$/.test(S);
+  if (!okS || !ROOM) { $("badCard").hidden = false; return; }
+
+  $("sub").textContent = (NOME ? NOME + " · " : "") + ROOM;
+  document.title = "Richiesta di prenotazione · " + ROOM;
+  $("formCard").hidden = false;
+  for (var i = 1; i <= 10; i++) { var o = document.createElement("option"); o.value = i; o.textContent = i + (i === 1 ? " ospite" : " ospiti"); $("n").appendChild(o); }
+  $("n").value = "2";
+
+  var oggi = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  var plus = function (iso, n) { var p = iso.split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10); };
+  var fmt = function (d) { return d.split("-").reverse().join("/"); };
+  $("ci").min = oggi; $("co").min = plus(oggi, 1);
+
+  function err(m) { var e = $("err"); e.textContent = m || ""; e.hidden = !m; }
+  function sovrapposto(ci, co) { return occupati.some(function (x) { return ci < x.co && x.ci < co; }); }
+  function controlla() {
+    var ci = $("ci").value, co = $("co").value;
+    if (ci) $("co").min = plus(ci, 1);
+    if (ci && co && co <= ci) return "La partenza deve essere dopo l’arrivo.";
+    if (ci && co && sovrapposto(ci, co)) return "Queste date non sono disponibili: scegline altre.";
+    return "";
+  }
+  ["ci", "co"].forEach(function (id) { $(id).addEventListener("change", function () { err(controlla()); }); });
+
+  // date già occupate (solo intervalli, nessun dato personale)
+  fetch(S + "?action=disp&room=" + encodeURIComponent(ROOM)).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.ok) return;
+    occupati = j.occupati || [];
+    if (j.oggi) { $("ci").min = j.oggi; $("co").min = plus(j.oggi, 1); }
+    if (occupati.length) $("occ").textContent = "Date già occupate: " + occupati.slice(0, 8).map(function (x) { return fmt(x.ci) + " → " + fmt(x.co); }).join(" · ") + (occupati.length > 8 ? " …" : "");
+  }).catch(function () {});
+
+  $("f").addEventListener("submit", function (e) {
+    e.preventDefault(); err("");
+    var d = { azione: "richiesta", room: ROOM, ci: $("ci").value, co: $("co").value, n: +$("n").value, guest: $("guest").value.trim(), mail: $("mail").value.trim(),
+      tel: $("tel").value.trim(), note: $("note").value.trim(), consenso: $("consenso").checked, hp: $("sito").value, fm: Date.now() - loaded };
+    if (!d.ci || !d.co) return err("Scegli le date di arrivo e partenza.");
+    var c = controlla(); if (c) return err(c);
+    if (d.ci < oggi) return err("La data di arrivo è già passata.");
+    if (d.guest.length < 2) return err("Scrivi nome e cognome.");
+    if (!/^\S+@\S+\.\S+$/.test(d.mail)) return err("Controlla l’indirizzo email.");
+    if (!d.consenso) return err("Serve il consenso al trattamento dei dati.");
+    $("go").disabled = true; $("go").textContent = "Invio in corso…";
+    fetch(S, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(d) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) throw new Error(j.errore || "Invio non riuscito.");
+        $("formCard").hidden = true; $("doneCard").hidden = false;
+        $("doneTxt").textContent = ROOM + ", dal " + fmt(d.ci) + " al " + fmt(d.co) + " (" + d.n + (d.n === 1 ? " ospite" : " ospiti") + ").";
+        window.scrollTo(0, 0);
+      })
+      .catch(function (ex) {
+        err(ex && ex.message && ex.message !== "Failed to fetch" ? ex.message : "Non riusciamo a inviare la richiesta. Controlla la connessione e riprova.");
+        $("go").disabled = false; $("go").textContent = "Invia la richiesta";
+      });
+  });
+})();
+</script>
+</body>
+</html>

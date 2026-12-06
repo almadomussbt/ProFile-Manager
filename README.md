@@ -7,6 +7,7 @@ L'app è un unico file (`index.html`) e funziona direttamente nel browser.
 
 - `index.html`: l'app completa.
 - `alma-backup-apps-script.gs`: script da incollare su script.google.com. Riceve il backup giornaliero, lo manda per mail e lo salva su Google Drive.
+- `richiesta.html`: modulo pubblico con cui l'ospite chiede una prenotazione (un link per camera, generati in Prenotazioni).
 - `alma-server-apps-script.gs`: secondo script Google (calendari iCal, posta, avvisi e mail automatiche). Sostituisce il vecchio `alma-ical-apps-script.gs`. Istruzioni in testa al file.
 - `firebase.json`: serve solo se pubblichi con Firebase Hosting.
 - `README.md`: queste note.
@@ -40,7 +41,13 @@ Lo script `alma-server-apps-script.gs` gira sui server Google, anche con ALMA ch
 - legge la posta Gmail non letta con etichetta "ALMA" (filtro Gmail sui messaggi dei portali) o degli ospiti con prenotazione;
 - invia le mail automatiche attivate (conferma, promemoria, ringraziamento).
 Pubblica anche un calendario .ics per camera (da incollare sui portali), costruito al momento. Ogni portale riceve un link che esclude le sue stesse prenotazioni; i nomi degli ospiti non vengono mai inviati. Le prenotazioni dei portali non si modificano in ALMA.
-La chiave dell'account di servizio resta solo nelle Proprietà dello script: non va mai nel repository. Nemmeno i due codici.
+La chiave dell'account di servizio, il TOKEN e il CODICE_APP stanno solo nelle Proprietà dello script (Impostazioni progetto): non vanno mai nel codice né nel repository. Per aggiornare lo script basta incollare il nuovo codice sopra il vecchio.
+
+## Richieste di prenotazione dal modulo
+
+In Prenotazioni > "Link per richiedere una prenotazione" ci sono tre link (uno per camera). L'ospite compila `richiesta.html`; lo script salva la richiesta come "In attesa" (blocca subito le date, anche sui portali), ti manda una mail e un avviso in ALMA. In Prenotazioni scegli Conferma o Annulla: lo script scrive all'ospite e manda una copia a te.
+Controlli contro lo spam: campo trappola, tempo minimo di compilazione, massimo 3 richieste/ora per email e 40/ora in totale, date verificate sul server. Il modulo raccoglie il consenso al trattamento dei dati.
+Anche per le prenotazioni inserite in ALMA arriva l'avviso a te, e passando a Confermata/Annullata partono le mail a ospite e a te (si disattiva in Mail > Automatiche). I testi si modificano lì.
 
 ## Mail
 

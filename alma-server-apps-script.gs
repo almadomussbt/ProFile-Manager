@@ -8,6 +8,8 @@
  *    e la mostra nella scheda Mail di ALMA;
  *  - manda le mail automatiche agli ospiti (conferma, promemoria, ringraziamento) se attivate.
  * Inoltre invia le mail scritte da te nella scheda Mail e pubblica il calendario .ics di ogni camera.
+ * Riceve anche le richieste di prenotazione dal modulo pubblico (richiesta.html): le salva "In attesa",
+ * ti avvisa per mail e in ALMA, e quando le confermi o le annulli scrive a te e all'ospite.
  *
  * Installazione (una volta sola, circa 10 minuti):
  * 1) Console Firebase > Impostazioni progetto (ingranaggio) > Account di servizio >
@@ -126,9 +128,9 @@ function voce_(a, oggetto, tipo, chi, esito, id) {
   return { id: id || ("m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)), t: new Date().toISOString(), a: a, oggetto: String(oggetto).slice(0, 200), tipo: tipo, da: chi || "", esito: esito };
 }
 function aggiungiLog_(voci) { const l = leggi_("mail-log", []); voci.forEach(v => l.unshift(v)); scrivi_("mail-log", l.slice(0, 200)); }
-function invia_(a, oggetto, testo, tipo, chi, id) {
+function invia_(a, oggetto, testo, tipo, chi, id, replyTo) {
   let esito = "ok";
-  try { GmailApp.sendEmail(a, String(oggetto).slice(0, 200), String(testo), { name: NOME_MITTENTE, replyTo: EMAIL }); }
+  try { GmailApp.sendEmail(a, String(oggetto).slice(0, 200), String(testo), { name: NOME_MITTENTE, replyTo: replyTo || EMAIL }); }
   catch (err) { esito = "errore: " + String(err.message || err).slice(0, 120); }
   return voce_(a, oggetto, tipo, chi, esito, id);
 }
@@ -136,8 +138,23 @@ function invia_(a, oggetto, testo, tipo, chi, id) {
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, errore: "richiesta non valida" }); }
+  if (b.azione === "richiesta") { try { return richiesta_(b); } catch (err) { return json_({ ok: false, errore: "Errore del server: riprova più tardi." }); } }
   if (!ok_(b.codice, "CODICE_APP")) return json_({ ok: false, errore: "non autorizzato" });
   try {
+    if (b.azione === "decidi") {
+      const stato = b.stato === "Confermata" || b.stato === "Annullata" ? b.stato : "";
+      if (!stato) return json_({ ok: false, errore: "stato non valido" });
+      let r = null, cambiata = false;
+      conLock_(() => { const l = leggi_("richieste", []); r = l.find(x => x.id === String(b.id)); if (r && r.stato !== stato) { r.stato = stato; r.decisa = new Date().toISOString(); cambiata = true; scrivi_("richieste", l); } });
+      if (!r) return json_({ ok: false, errore: "richiesta non trovata" });
+      if (cambiata) {
+        const voci = decisione_(r, stato, b.chi, leggi_("mail-auto", {}));
+        conLock_(() => aggiungiLog_(voci));
+        const ko = voci.filter(v => v.esito !== "ok");
+        if (ko.length) return json_({ ok: true, avviso: "Stato aggiornato, ma una mail non è partita: " + ko[0].esito });
+      }
+      return json_({ ok: true });
+    }
     if (b.azione === "invia") {
       const a = String(b.a || "").trim();
       if (!/^\S+@\S+\.\S+$/.test(a)) return json_({ ok: false, errore: "destinatario non valido" });
@@ -168,6 +185,112 @@ function doPost(e) {
   return json_({ ok: false, errore: "azione sconosciuta" });
 }
 
+/* ---------- richieste di prenotazione dal modulo pubblico ---------- */
+const RISP_DEF = {
+  ok: { oggetto: "La tua prenotazione è confermata", testo: "Gentile {nome},\n\nla tua richiesta è stata confermata: {camera}, dal {arrivo} al {partenza} ({notti} notti, {ospiti} ospiti).\n\nPer qualsiasi esigenza rispondi pure a questa mail.\n\nA presto" },
+  no: { oggetto: "Richiesta di prenotazione non confermata", testo: "Gentile {nome},\n\npurtroppo non possiamo confermare la tua richiesta per {camera}, dal {arrivo} al {partenza}.\nPer altre date o informazioni rispondi pure a questa mail.\n\nUn cordiale saluto" }
+};
+const rispTpl_ = (cfg, stato) => { const k = stato === "Confermata" ? "ok" : "no"; return Object.assign({}, RISP_DEF[k], (cfg.risp || {})[k] || {}); };
+const fData_ = d => String(d).split("-").reverse().join("/");
+const MAILOK_ = m => /^\S+@\S+\.\S+$/.test(String(m || "").trim());
+
+function richiesteComePren_() {
+  return leggi_("richieste", []).map(r => ({ id: r.id, room: r.room, ci: r.ci, co: r.co, n: r.n, status: r.stato, guest: r.guest, mail: r.mail, chan: "Modulo web", src: "web" }));
+}
+// Prenotazioni "nostre": inserite in ALMA + richieste del modulo (esclusi i calendari dei portali)
+function nostre_() { return leggi_("prenotazioni", []).filter(b => b.src !== "ical" && b.src !== "web").concat(richiesteComePren_()); }
+
+function occupati_(pren, eventi, room) {
+  return pren.filter(b => b.room === room && b.status !== "Annullata" && b.ci && b.co).map(b => ({ ci: b.ci, co: b.co }))
+    .concat(eventi.filter(e => e.room === room).map(e => ({ ci: e.ci, co: e.co })));
+}
+const sovrappone_ = (occ, ci, co) => occ.some(o => ci < o.co && o.ci < co);
+
+function validaRichiesta_(b, oggi, stanze) {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  const d = { room: String(b.room || "").trim(), guest: String(b.guest || "").trim(), mail: String(b.mail || "").trim(), tel: String(b.tel || "").trim().slice(0, 30),
+    note: String(b.note || "").trim().slice(0, 500), ci: String(b.ci || ""), co: String(b.co || ""), n: parseInt(b.n, 10) };
+  if (b.hp) return { errore: "Richiesta non valida." };
+  if (!(+b.fm >= 3000)) return { errore: "Riprova tra qualche secondo." };
+  if (!d.room || d.room.length > 40 || (stanze.length && stanze.indexOf(d.room) < 0)) return { errore: "Camera non valida." };
+  if (d.guest.length < 2 || d.guest.length > 80) return { errore: "Scrivi nome e cognome." };
+  if (!MAILOK_(d.mail) || d.mail.length > 120) return { errore: "Email non valida." };
+  if (!iso.test(d.ci) || !iso.test(d.co)) return { errore: "Date non valide." };
+  if (d.ci < oggi) return { errore: "La data di arrivo è già passata." };
+  if (d.co <= d.ci) return { errore: "La partenza deve essere dopo l'arrivo." };
+  if (Math.round((Date.parse(d.co) - Date.parse(d.ci)) / 864e5) > 60) return { errore: "Per soggiorni oltre 60 notti scrivici direttamente." };
+  if (!(d.n >= 1 && d.n <= 10)) return { errore: "Numero di ospiti non valido." };
+  if (b.consenso !== true) return { errore: "Serve il consenso al trattamento dei dati." };
+  return { dati: d };
+}
+function limite_(chiave, max, sec) {
+  const c = CacheService.getScriptCache(), n = +c.get(chiave) || 0;
+  if (n >= max) return false;
+  c.put(chiave, String(n + 1), sec); return true;
+}
+function riepilogoPren_(b) {
+  const notti = Math.round((Date.parse(b.co) - Date.parse(b.ci)) / 864e5);
+  return "Ospite: " + b.guest + (b.mail ? " (" + b.mail + ")" : "") + (b.tel ? "\nTelefono: " + b.tel : "") + "\n" + b.room + ": " + fData_(b.ci) + " → " + fData_(b.co) + " (" + notti + " notti, " + (b.n || "?") + " ospiti)" + (b.note ? "\nNote: " + b.note : "");
+}
+
+function richiesta_(b) {
+  const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
+  const v = validaRichiesta_(b, oggi, leggi_("ical", {}).stanze || []);
+  if (v.errore) return json_({ ok: false, errore: v.errore });
+  const d = v.dati; let esito = "", rec = null;
+  conLock_(() => {
+    if (!limite_("rl_g", 40, 3600) || !limite_("rl_" + d.mail.toLowerCase(), 3, 3600)) { esito = "Troppe richieste ravvicinate: riprova più tardi."; return; }
+    if (sovrappone_(occupati_(nostre_(), leggi_("ical-eventi", []), d.room), d.ci, d.co)) { esito = "Le date richieste non sono disponibili."; return; }
+    const l = leggi_("richieste", []);
+    rec = { id: "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), stato: "In attesa", room: d.room, ci: d.ci, co: d.co, n: d.n, guest: d.guest, mail: d.mail, tel: d.tel, note: d.note };
+    l.push(rec); scrivi_("richieste", l);
+  });
+  if (!rec) return json_({ ok: false, errore: esito });
+  try {
+    const m = invia_(EMAIL, "ALMA: nuova richiesta di prenotazione (IN ATTESA) - " + rec.room,
+      "Nuova richiesta dal modulo, stato: IN ATTESA\n\n" + riepilogoPren_(rec) + "\n\nAprila in ALMA > Prenotazioni e scegli Conferma o Annulla. Puoi anche rispondere a questa mail per scrivere all'ospite.",
+      "richiesta", "modulo", "richiesta:" + rec.id, rec.mail);
+    conLock_(() => aggiungiLog_([m]));
+    alert_("richiesta", "Nuova richiesta di prenotazione", rec.guest + " · " + rec.room + " · " + fData_(rec.ci) + " → " + fData_(rec.co) + " · " + rec.n + " ospiti", rec.id);
+  } catch (err) {}
+  return json_({ ok: true });
+}
+
+// Mail all'ospite (se ha l'email) e copia a te quando una prenotazione viene confermata o annullata
+function decisione_(b, stato, chi, cfg) {
+  const t = rispTpl_(cfg, stato), voci = [], etich = stato === "Confermata" ? "CONFERMATA" : "ANNULLATA", ospite = MAILOK_(b.mail);
+  if (ospite) voci.push(invia_(b.mail.trim(), riempi_(t.oggetto, b), riempi_(t.testo, b), "decisione", chi || "ALMA", "decisione:" + b.id + ":" + stato));
+  voci.push(invia_(EMAIL, "ALMA: prenotazione " + etich + " - " + b.guest,
+    "La prenotazione è stata " + etich.toLowerCase() + ".\n\n" + riepilogoPren_(b) + "\n\n" + (ospite ? "L'ospite ha ricevuto la mail." : "L'ospite non ha un'email: non è stato avvisato."),
+    "avviso", chi || "ALMA", "avviso:" + b.id + ":" + stato, ospite ? b.mail.trim() : ""));
+  return voci;
+}
+
+// Prenotazioni inserite in ALMA: avviso a te per le nuove, mail a ospite e a te quando passano a Confermata/Annullata.
+// Il primo avvio registra solo lo stato attuale, senza inviare nulla.
+function decisioni_(cfg) {
+  const dec = !(cfg.decisioni && cfg.decisioni.on === false), notif = !(cfg.notifica && cfg.notifica.on === false);
+  const pren = leggi_("prenotazioni", []).filter(b => b.src !== "ical" && b.src !== "web");
+  const snap = leggi_("mail-stati", null), nuovo = {};
+  pren.forEach(b => nuovo[b.id] = b.status);
+  if (snap === null) { scrivi_("mail-stati", nuovo); return; }
+  const errori = [], righe = [];
+  conLock_(() => {
+    const voci = [];
+    pren.forEach(b => {
+      const prima = snap[b.id];
+      if (prima === undefined) { righe.push("• NUOVA in ALMA - " + b.room + ": " + fData_(b.ci) + " → " + fData_(b.co) + " (" + b.guest + ", " + b.status + ")"); return; }
+      if (prima !== b.status && dec && (b.status === "Confermata" || b.status === "Annullata") && MAILOK_(b.mail)) {
+        decisione_(b, b.status, "ALMA", cfg).forEach(v => { voci.push(v); if (v.esito !== "ok") errori.push({ id: v.id, testo: b.guest + ": " + v.esito }); });
+      }
+    });
+    if (righe.length && notif) voci.push(invia_(EMAIL, "ALMA: " + (righe.length > 1 ? righe.length + " nuove prenotazioni inserite" : "nuova prenotazione inserita"), righe.join("\n"), "avviso", "ALMA", "nuove:" + Date.now().toString(36)));
+    if (voci.length) aggiungiLog_(voci);
+    scrivi_("mail-stati", nuovo);
+  });
+  errori.forEach(e => alert_("errore", "Mail non inviata", e.testo, e.id));
+}
+
 /* ---------- mail automatiche agli ospiti ---------- */
 function automatici_() {
   const cfg = leggi_("mail-auto", {});
@@ -175,7 +298,7 @@ function automatici_() {
   const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd"), ora = +Utilities.formatDate(new Date(), FUSO, "H");
   const errori = [];
   conLock_(() => {
-    const dov = dovute_(cfg, leggi_("prenotazioni", []), leggi_("mail-log", []), oggi, ora).slice(0, 8);
+    const dov = dovute_(cfg, nostre_(), leggi_("mail-log", []), oggi, ora).slice(0, 8);
     const voci = dov.map(d => {
       const v = invia_(d.b.mail.trim(), riempi_(d.m.oggetto, d.b), riempi_(d.m.testo, d.b), d.tipo, "automatica", d.id);
       if (v.esito !== "ok") errori.push({ id: d.id, testo: d.b.guest + ": " + v.esito });
@@ -209,10 +332,10 @@ function controllo() {
   const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd"), extra = [];
   avvisiEventi_(imp, prima, eventi, errori, oggi, leggi_("mail-auto", {}));
 
-  const manuali = leggi_("prenotazioni", []).filter(b => b.src !== "ical");
-  const conflitti = trovaConflitti_(manuali, eventi);
+  const conflitti = trovaConflitti_(nostre_(), eventi);
   avvisa_(conflitti);
   try { aggiornaPosta_(); } catch (err) { extra.push({ room: "", canale: "Posta", errore: String(err.message || err) }); }
+  try { decisioni_(leggi_("mail-auto", {})); } catch (err) { extra.push({ room: "", canale: "Mail di stato", errore: String(err.message || err) }); }
   try { automatici_(); } catch (err) { extra.push({ room: "", canale: "Mail automatiche", errore: String(err.message || err) }); }
   const stato = { ts: new Date().toISOString(), errori: errori.concat(extra), conflitti: conflitti.map(c => c.testo) };
   scrivi_("ical-stato", stato);
@@ -256,11 +379,15 @@ function avvisa_(conflitti) {
 /* ---------- richieste web: feed .ics e controllo immediato ---------- */
 function doGet(e) {
   const p = e.parameter || {};
+  if (p.action === "disp") { // pubblico: solo date occupate, nessun dato personale
+    const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
+    const occ = occupati_(nostre_(), leggi_("ical-eventi", []), String(p.room || "")).filter(o => o.co >= oggi).sort((a, b) => a.ci.localeCompare(b.ci));
+    return json_({ ok: true, oggi: oggi, occupati: occ });
+  }
   if (p.action === "feed") {
     if (!ok_(p.tok, "TOKEN")) return ContentService.createTextOutput("non autorizzato");
-    const manuali = leggi_("prenotazioni", []).filter(b => b.src !== "ical");
     const ora = Utilities.formatDate(new Date(), "UTC", "yyyyMMdd'T'HHmmss'Z'");
-    return ContentService.createTextOutput(creaIcs_(unisci_(manuali, leggi_("ical-eventi", [])), p.room || "", p.excl || "", ora))
+    return ContentService.createTextOutput(creaIcs_(unisci_(nostre_(), leggi_("ical-eventi", [])), p.room || "", p.excl || "", ora))
       .setMimeType(ContentService.MimeType.ICAL);
   }
   if (!ok_(p.app, "CODICE_APP")) return json_({ ok: false, errore: "non autorizzato" });
@@ -283,7 +410,7 @@ const giornoDopo_ = iso => giornoPiu_(iso, 1);
 function riempi_(t, b) {
   const f = d => String(d).split("-").reverse().join("/"), notti = Math.round((Date.parse(b.co) - Date.parse(b.ci)) / 864e5);
   return String(t || "").replace(/\{nome\}/g, b.guest || "").replace(/\{camera\}/g, b.room || "").replace(/\{arrivo\}/g, f(b.ci))
-    .replace(/\{partenza\}/g, f(b.co)).replace(/\{notti\}/g, String(notti));
+    .replace(/\{partenza\}/g, f(b.co)).replace(/\{notti\}/g, String(notti)).replace(/\{ospiti\}/g, String(b.n || ""));
 }
 
 // Quali mail automatiche vanno inviate adesso (solo prenotazioni nostre, confermate, con email dell'ospite).
@@ -294,7 +421,7 @@ function dovute_(cfg, pren, log, oggi, ora) {
   const aggiungi = (id, tipo, b, m) => { if (!fatti[id]) out.push({ id: id, tipo: tipo, b: b, m: m }); };
   pren.forEach(b => {
     if (b.src === "ical" || b.status !== "Confermata" || !b.ci || !b.co || !/^\S+@\S+\.\S+$/.test(String(b.mail || "").trim())) return;
-    if (c && c.on && b.co >= oggi && /^[0-9a-z]{8}$/.test(b.id) && parseInt(b.id, 36) >= Date.parse(c.da || "")) aggiungi("conferma:" + b.id, "conferma", b, c);
+    if (c && c.on && b.co >= oggi && /^[0-9a-z]{8}$/.test(b.id) && parseInt(b.id, 36) >= Date.parse(c.da || "") && !fatti["decisione:" + b.id + ":Confermata"]) aggiungi("conferma:" + b.id, "conferma", b, c);
     if (p && p.on && ora >= 9 && b.ci === giornoPiu_(oggi, +p.giorni || 2)) aggiungi("promemoria:" + b.id + ":" + b.ci, "promemoria", b, p);
     if (g && g.on && ora >= 12 && b.co === oggi) aggiungi("grazie:" + b.id + ":" + b.co, "grazie", b, g);
   });
