@@ -129,9 +129,13 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
 .tag.off{background:var(--line);color:var(--muted)}
 .toast{position:fixed;width:max-content;max-width:90vw;text-align:center;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 .toast.show{opacity:1}
+.cp{font-size:.9rem}
+.cp.ok{color:#1e7e46}
+.cp.no{color:#c0392b}
 .card.conf{border:2px solid #c0392b}
 .card.conf b{color:#c0392b}
 .card.conf p{margin:6px 0 0}
+svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-width:0;flex:none;background:#fff;border-radius:8px}
 .badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#c0392b;color:#fff;font-size:.75rem;font-weight:700;font-style:normal;display:inline-flex;align-items:center;justify-content:center;margin-left:auto}
 .item.alert{color:#c0392b;font-weight:700}
 .dotred{width:9px;height:9px;border-radius:50%;background:#c0392b;flex:none}
@@ -216,6 +220,7 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
     <a class="item" href="#mail" data-view="mail" id="mailItem">Mail<i class="badge" id="mailBadge" hidden></i></a>
     <a class="item" href="#storico" data-view="storico">Storico</a>
     <a class="item" href="#ical" data-view="ical">Calendari iCal</a>
+    <a class="item" href="#coupon" data-view="coupon">Coupon</a>
   </div>
 </nav>
 
@@ -323,6 +328,8 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
         <label>Camera<select id="bkRoom"></select></label>
         <label>Stato<select id="bkStatus"><option>Confermata</option><option>In attesa</option><option>Annullata</option></select></label>
         <label>Note<input id="bkNote"></label>
+        <label>Codice coupon (facoltativo)<input id="bkCoupon" autocapitalize="characters" autocomplete="off" placeholder="ALMA-XXXXXX"></label>
+        <p class="cp" id="bkCpMsg" hidden style="grid-column:1/-1;margin:0"></p>
         <div class="row" style="grid-column:1/-1"><button class="btn" id="bkOk">OK</button><button class="btn ghost" id="bkCancel">Annulla</button></div>
       </div>
       <div id="bkList"></div>
@@ -334,6 +341,41 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
         <p>Le prenotazioni eliminate restano qui e si possono ripristinare.</p>
         <div id="bkTrash"></div>
       </div>
+    </section>
+  </div>
+  <div id="cpView" class="stack" hidden>
+    <section class="card">
+      <div class="crumb">Gestore</div>
+      <h1>Coupon</h1>
+      <p>Crea coupon con codice e QR code: percentuale, sconto in euro o soggiorno gratuito, per le camere che scegli. L’ospite li usa dal modulo di richiesta prenotazione di ALMA: scrive il codice oppure inquadra il QR.</p>
+      <p id="cpNote"></p>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="cpNew" aria-expanded="false"><b>Nuovo coupon</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="cpNew" hidden>
+        <div class="fields">
+          <label>Nome interno<input id="cpNome" placeholder="Es. Estate 2027"></label>
+          <label>Tipo<select id="cpTipo"><option value="percentuale">Percentuale di sconto</option><option value="euro">Sconto in euro</option><option value="gratis">Soggiorno gratuito</option></select></label>
+          <label id="cpValL">Percentuale (%)<input id="cpVal" type="number" min="1" max="100" step="1" inputmode="decimal"></label>
+          <label id="cpNottiL" hidden>Notti gratuite (vuoto = tutte)<input id="cpNotti" type="number" min="1" step="1" inputmode="numeric"></label>
+          <label>Quanti coupon<input id="cpQta" type="number" min="1" max="200" value="1" inputmode="numeric"></label>
+          <label id="cpModL" hidden>Modalità<select id="cpMod"><option value="uno">Un solo codice, utilizzabile più volte</option><option value="molti">Codici diversi, un solo uso ciascuno</option></select></label>
+          <label id="cpCodeL">Codice (facoltativo)<input id="cpCodice" autocapitalize="characters" placeholder="Lo genera ALMA se vuoto"></label>
+          <label>Valido fino al (facoltativo)<input id="cpScade" type="date"></label>
+        </div>
+        <p style="margin-top:10px"><b>Camere valide</b></p>
+        <div class="chips" id="cpRooms"></div>
+        <button class="btn" id="cpAdd" style="margin-top:8px">Crea coupon</button>
+      </div>
+    </section>
+    <section class="card"><b>Coupon creati</b><div id="cpList" style="margin-top:8px"></div></section>
+    <section class="card">
+      <b>Verifica un coupon</b>
+      <p>Scrivi o scansiona il codice: vedi se è valido, per quali camere e chi lo ha usato.</p>
+      <div class="fields"><label>Codice<input id="cpVer" autocapitalize="characters" placeholder="ALMA-XXXXXX"></label></div>
+      <div class="chips" style="margin-top:8px"><button class="btn" id="cpVerBtn">Verifica</button><button class="chip" id="cpScan" hidden>Scansiona QR</button></div>
+      <video id="cpVideo" hidden playsinline muted style="width:100%;border-radius:12px;margin-top:8px"></video>
+      <div id="cpVerOut" style="margin-top:8px"></div>
     </section>
   </div>
   <div id="mailView" class="stack" hidden>
@@ -354,11 +396,12 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
     <section class="card">
       <button class="acc-head sm" data-acc="icSetup" aria-expanded="false"><b>Collegamento (una volta sola)</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="icSetup" hidden>
-        <p>Apri il file <b>alma-server-apps-script.gs</b> e segui i passaggi scritti in cima (circa 10 minuti). Alla fine incolla qui l’indirizzo che termina con /exec e i due codici. Il codice app non va mai dato ai portali: serve a inviare mail e leggere la posta.</p>
+        <p>Apri il file <b>alma-server-apps-script.gs</b> e segui i passaggi scritti in cima (circa 10 minuti). Alla fine incolla qui l’indirizzo che termina con /exec e i due codici. Se Airbnb rifiuta i link, usa anche il file <b>cloudflare-worker-ical.js</b> e incolla qui l’indirizzo pubblico che ti dà. Il codice app non va mai dato ai portali: serve a inviare mail e leggere la posta.</p>
         <div class="fields">
           <label>Indirizzo dello script<input id="icUrl" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
           <label>Codice calendari (TOKEN)<input id="icTok"></label>
           <label>Codice app (CODICE_APP)<input id="icApp" type="password" autocomplete="off"></label>
+          <label>Indirizzo pubblico dei calendari (facoltativo)<input id="icPub" inputmode="url" placeholder="https://alma-cal.nome.workers.dev"></label>
         </div>
         <button class="btn" id="icSave">Salva</button>
       </div>
@@ -368,6 +411,11 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
       <p id="icInfo"></p>
       <button class="btn" id="icSync">Controlla ora</button>
       <p style="margin-top:8px">Il controllo gira sui server Google ogni 5 minuti, anche con ALMA chiusa. Se due prenotazioni si sovrappongono compare un avviso rosso in ALMA e ricevi una mail. I portali leggono il tuo calendario secondo i loro tempi.</p>
+    </section>
+    <section class="card">
+      <b>Camere uguali sullo stesso annuncio</b>
+      <p>Se due camere identiche stanno sotto lo stesso annuncio di un portale (come Camera 2 e 3 su Airbnb), crea un gruppo: il calendario del gruppo blocca le date solo quando sono occupate <b>tutte</b> le camere, e le prenotazioni che arrivano dal portale vengono assegnate da ALMA alla prima camera libera.</p>
+      <div id="icGroups"></div>
     </section>
     <section class="card">
       <div class="chips" id="icTabs"></div>
@@ -510,7 +558,8 @@ const VIEWS = {
   "gestore":   { crumb: "Gestore",title: "Gestore", home: true, url: "" },
   "account":   { crumb: "Account",title: "Gestione account",  text: "Qui si gestiranno i dati dell’account.",         url: "" },
   "storico":   { crumb: "Gestore",title: "Storico", text: "", parent: "gestore", url: "" },
-  "ical":      { crumb: "Gestore",title: "Calendari iCal", text: "", parent: "gestore", url: "" }
+  "ical":      { crumb: "Gestore",title: "Calendari iCal", text: "", parent: "gestore", url: "" },
+  "coupon":    { crumb: "Gestore",title: "Coupon", text: "", parent: "gestore", url: "" }
 };
 const $ = id => document.getElementById(id);
 const drawer = $("drawer"), overlay = $("overlay"), burger = $("burger");
@@ -604,7 +653,7 @@ function renderBk(){
   const rows = prenot.filter(b => filtro === "Tutte" || b.chan === filtro).sort((a, b) => a.ci.localeCompare(b.ci));
   $("bkList").innerHTML = rows.length ? rows.map(b => {
     const id = esc(b.id), st = b.status === "Confermata" ? "" : b.status === "In attesa" ? "warn" : "off";
-    return '<div class="bk"><div><b>' + esc(b.guest) + '</b><small>' + fmt(b.ci) + ' → ' + fmt(b.co) + ' · ' + nights(b.ci, b.co) + ' notti · ' + esc(b.n || "?") + ' ospiti' + (b.room ? ' · ' + esc(b.room) : '') + '</small>' + (b.mail ? '<small>' + esc(b.mail) + '</small>' : '') + (b.note ? '<small>' + esc(b.note) + '</small>' : '') + blk(b) + '</div><div class="row"><span class="tag">' + esc(b.chan) + '</span><span class="tag ' + st + '">' + esc(b.status) + '</span>' + (b.src === "web" ? wBtn(b) : '<button class="chip" data-e="' + id + '">Modifica</button><button class="chip" data-x="' + id + '">' + (pend === b.id ? "Conferma?" : "Elimina") + '</button>') + '</div></div>';
+    return '<div class="bk"><div><b>' + esc(b.guest) + '</b><small>' + fmt(b.ci) + ' → ' + fmt(b.co) + ' · ' + nights(b.ci, b.co) + ' notti · ' + esc(b.n || "?") + ' ospiti' + (b.room ? ' · ' + esc(b.room) : '') + '</small>' + (b.mail ? '<small>' + esc(b.mail) + '</small>' : '') + ((b.note || (b.coupon && b.src !== "web")) ? '<small>' + esc([b.note, b.coupon && b.src !== "web" ? "Coupon " + b.coupon.codice + (b.stima ? " (€" + b.stima.finale + ")" : "") : ""].filter(Boolean).join(" · ")) + '</small>' : '') + blk(b) + '</div><div class="row"><span class="tag">' + esc(b.chan) + '</span><span class="tag ' + st + '">' + esc(b.status) + '</span>' + (b.src === "web" ? wBtn(b) : '<button class="chip" data-e="' + id + '">Modifica</button><button class="chip" data-x="' + id + '">' + (pend === b.id ? "Conferma?" : "Elimina") + '</button>') + '</div></div>';
   }).join("") : '<div class="empty">Nessuna prenotazione.</div>';
   renderCal(); renderTrash();
 }
@@ -634,6 +683,7 @@ function openForm(b){
   $("bkMail").value = v.mail || ""; $("bkGuest").value = v.guest; $("bkChan").value = v.chan; $("bkIn").value = v.ci; $("bkOut").value = v.co;
   $("bkRoom").innerHTML = ROOMS.map(r => '<option>' + esc(r) + '</option>').join(""); if (v.room && !ROOMS.includes(v.room)) $("bkRoom").add(new Option(v.room));
   $("bkN").value = v.n; $("bkRoom").value = v.room; $("bkStatus").value = v.status; $("bkNote").value = v.note;
+  $("bkCoupon").value = v.coupon ? v.coupon.codice : ""; bkCpUpdate();
   $("bkTitle").textContent = b ? "Modifica prenotazione" : "Nuova prenotazione";
   $("bkForm").hidden = false; $("bkGuest").focus();
 }
@@ -652,7 +702,7 @@ $("lnAdd").onclick = () => {
 $("bkFilter").onclick = e => { const b = e.target.closest("[data-c]"); if (b) { filtro = b.dataset.c; renderFilter(); renderBk(); } };
 $("bkNew").onclick = () => openForm();
 $("bkCancel").onclick = () => { $("bkForm").hidden = true; };
-$("bkOk").onclick = () => {
+$("bkOk").onclick = async () => {
   const b = { id: editId || Date.now().toString(36), guest: $("bkGuest").value.trim(), mail: $("bkMail").value.trim(), chan: $("bkChan").value, ci: $("bkIn").value, co: $("bkOut").value, n: $("bkN").value, room: $("bkRoom").value, status: $("bkStatus").value, note: $("bkNote").value.trim(), bl: (prenot.find(x => x.id === editId) || {}).bl || [], src: (prenot.find(x => x.id === editId) || {}).src || "", uid: (prenot.find(x => x.id === editId) || {}).uid || "" };
   if (!b.guest || !b.ci || !b.co) return toast("Servono ospite, check-in e check-out");
   if (b.co <= b.ci) return toast("Il check-out deve seguire il check-in");
@@ -660,6 +710,25 @@ $("bkOk").onclick = () => {
   const clash = b.status !== "Annullata" && prenot.find(x => x.id !== b.id && x.room === b.room && x.status !== "Annullata" && x.ci < b.co && b.ci < x.co);
   if (clash) return toast(b.room + " già occupata: " + clash.guest + ", " + fmt(clash.ci) + " → " + fmt(clash.co));
   const prev = prenot.find(x => x.id === editId);
+  // coupon: l'uso si registra sullo script (conteggio unico, anche per le richieste dal modulo)
+  const code = $("bkCoupon").value.trim(), had = !!(prev && prev.coupon && prev.status !== "Annullata");
+  if (code || (prev && prev.coupon)) {
+    if (!mlOk()) return toast("Per usare i coupon collega prima lo script (Calendari iCal)");
+    if (code) {
+      const v = cpValida(code, b.room, b.id); if (!v.ok) return toast("Coupon: " + v.motivo.charAt(0).toLowerCase() + v.motivo.slice(1));
+      b.coupon = { codice: v.c.codice, tipo: v.c.tipo, valore: v.c.valore, maxNotti: v.c.maxNotti || 0 };
+      if (b.status !== "Annullata") {
+        $("bkOk").disabled = true;
+        try {
+          const j = await mlPost({ azione: "coupon-usa", coupon: v.c.codice, id: b.id, room: b.room, chan: b.chan, ci: b.ci, co: b.co });
+          if (!j.ok) { $("bkOk").disabled = false; return toast("Coupon non utilizzabile: " + (j.errore || "riprova")); }
+          b.coupon = j.coupon; b.stima = j.stima;
+        } catch (e) { $("bkOk").disabled = false; return toast("Coupon non verificato: controlla la connessione e lo script"); }
+        $("bkOk").disabled = false;
+      }
+    }
+    if (had && (!code || NORM(prev.coupon.codice) !== NORM(b.coupon && b.coupon.codice) || b.status === "Annullata")) mlPost({ azione: "coupon-libera", coupon: prev.coupon.codice, id: b.id }).catch(() => {});
+  }
   const az = !prev ? "Creata" : (b.status === "Annullata" && prev.status !== "Annullata") ? "Annullata" : "Modificata";
   prenot = editId ? prenot.map(x => x.id === editId ? b : x) : [...prenot, b];
   logMod(az, b); save("alma:prenotazioni", prenot); $("bkForm").hidden = true; renderBk();
@@ -679,7 +748,7 @@ $("bkList").onclick = e => {
   else if (x) {
     const gg = prenot.find(z => z.id === x.dataset.x);
     if (gg && gg.src === "ical") { pend = null; return toast("Prenotazione di " + gg.chan + ": si cancella sul portale"); }
-    if (pend === x.dataset.x) { const g = prenot.find(b => b.id === pend); cestino.push({ ...g, delAt: today() }); prenot = prenot.filter(b => b.id !== pend); pend = null; save("alma:prenotazioni", prenot); save("alma:cestino", cestino); logMod("Eliminata", g); }
+    if (pend === x.dataset.x) { const g = prenot.find(b => b.id === pend); cestino.push({ ...g, delAt: today() }); prenot = prenot.filter(b => b.id !== pend); pend = null; save("alma:prenotazioni", prenot); save("alma:cestino", cestino); logMod("Eliminata", g); if (g.coupon && g.status !== "Annullata" && mlOk()) mlPost({ azione: "coupon-libera", coupon: g.coupon.codice, id: g.id }).catch(() => {}); }
     else pend = x.dataset.x;
     renderBk();
   }
@@ -944,6 +1013,11 @@ $("bkTrash").onclick = e => {
     const { delAt, ...p } = b;
     prenot.push(p); cestino = cestino.filter(z => z !== b);
     save("alma:prenotazioni", prenot); save("alma:cestino", cestino); logMod("Ripristinata", b); renderBk();
+    if (p.coupon && p.status !== "Annullata") { // il coupon torna conteggiato; se non è più utilizzabile viene tolto
+      (mlOk() ? mlPost({ azione: "coupon-usa", coupon: p.coupon.codice, id: p.id, room: p.room, chan: p.chan, ci: p.ci, co: p.co }) : Promise.resolve({ ok: false, errore: "script non collegato" }))
+        .then(j => { if (!j.ok) { delete p.coupon; delete p.stima; save("alma:prenotazioni", prenot); renderBk(); toast("Prenotazione ripristinata senza coupon: " + (j.errore || "non più utilizzabile").toLowerCase()); } else { p.coupon = j.coupon; p.stima = j.stima; save("alma:prenotazioni", prenot); renderBk(); } })
+        .catch(() => toast("Coupon non riverificato: controlla lo script"));
+    }
   } else if (x) {
     const id = x.dataset.rx;
     if (pendT === id) { const b = cestino.find(z => z.id === id); cestino = cestino.filter(z => z.id !== id); save("alma:cestino", cestino); logMod("Eliminata per sempre", b); pendT = null; }
@@ -1000,7 +1074,7 @@ $("bkFile").onchange = () => {
 function icEvToPren(e){ return { id: "ic_" + String(e.room + "_" + e.canale + "_" + e.uid).replace(/[^A-Za-z0-9]+/g, "_"), guest: e.canale + " (iCal)", mail: "", chan: e.canale, ci: e.ci, co: e.co, n: "", room: e.room, status: "Confermata", note: e.titolo || "", bl: [], src: "ical", uid: e.uid }; }
 function icBuild(manual){
   const ev = load("alma:ical-eventi", []);
-  const web = load("alma:richieste", []).map(r => ({ id: r.id, guest: r.guest, mail: r.mail || "", chan: "Modulo web", ci: r.ci, co: r.co, n: String(r.n || ""), room: r.room, status: r.stato, note: [r.tel ? "Tel. " + r.tel : "", r.note || ""].filter(Boolean).join(" · "), bl: [], src: "web" }));
+  const web = load("alma:richieste", []).map(r => ({ id: r.id, guest: r.guest, mail: r.mail || "", chan: "Modulo web", ci: r.ci, co: r.co, n: String(r.n || ""), room: r.room, status: r.stato, note: [r.tel ? "Tel. " + r.tel : "", r.coupon ? "Coupon " + r.coupon.codice + (r.stima ? " (€" + r.stima.finale + ")" : "") : "", r.note || ""].filter(Boolean).join(" · "), bl: [], src: "web" }));
   const base = manual.concat(web);
   return base.concat(ev.filter(e => !base.some(b => b.status !== "Annullata" && b.room === e.room && b.ci === e.ci && b.co === e.co)).map(icEvToPren));
 }
@@ -1015,11 +1089,12 @@ function renderConf(){
   const d = x => esc(x.guest) + " (" + esc(x.chan) + ", " + fmt(x.ci) + " → " + fmt(x.co) + ")";
   el.innerHTML = "<b>Attenzione: doppia prenotazione</b>" + c.map(([a, b]) => "<p>" + esc(a.room) + ": " + d(a) + " e " + d(b) + "</p>").join("") + "<p>Cancella o sposta una delle due dal portale interessato.</p>";
 }
-let ical = load("alma:ical", { url: "", tok: "", app: "", imp: {} }), icRoom = ROOMS[0], icBusy = false;
+let ical = load("alma:ical", { url: "", tok: "", app: "", imp: {}, gruppi: {} }), icRoom = ROOMS[0], icBusy = false;
 if (!ical.imp) ical.imp = {};
+if (!ical.gruppi) ical.gruppi = {};
 const icOk = () => /^https:\/\/script\.google\.com\//.test(ical.url) && !!ical.tok;
-/* Airbnb accetta solo link che finiscono con .ics: l'ultimo parametro (ignorato dallo script) serve a questo */
-const feedUrl = (room, excl) => ical.url + "?action=feed&room=" + encodeURIComponent(room) + "&tok=" + encodeURIComponent(ical.tok) + (excl ? "&excl=" + encodeURIComponent(excl) : "") + "&f=" + room.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".ics";
+/* Airbnb accetta solo link che finiscono con .ics. Con l'indirizzo pubblico (Cloudflare) il link è diretto; senza, l'ultimo parametro (ignorato dallo script) serve a questo */
+const feedUrl = (room, excl) => ical.pub ? ical.pub + "/" + encodeURIComponent(ical.tok) + "/" + encodeURIComponent(excl || "-") + "/" + encodeURIComponent(room) + ".ics" : ical.url + "?action=feed&room=" + encodeURIComponent(room) + "&tok=" + encodeURIComponent(ical.tok) + (excl ? "&excl=" + encodeURIComponent(excl) : "") + "&f=" + room.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".ics";
 const icStamp = t => t ? new Date(t).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "mai";
 function icInfo(){
   const e = $("icInfo"); if (!e) return;
@@ -1046,17 +1121,45 @@ async function icSync(){
   finally { icBusy = false; $("icSync").disabled = false; }
 }
 function renderIc(){
-  $("icUrl").value = ical.url; $("icTok").value = ical.tok; $("icApp").value = ical.app || ""; icInfo();
-  $("icTabs").innerHTML = ROOMS.map(r => '<button class="chip' + (r === icRoom ? " on" : "") + '" data-ir="' + esc(r) + '">' + esc(r) + '</button>').join("");
-  const imp = ical.imp[icRoom] || [], pn = portali.map(p => p.n);
-  const righe = [["Tutti i canali", ""], ...pn.map(n => ["Da incollare su " + n, n])];
-  $("icBody").innerHTML = '<b>Calendario di ' + esc(icRoom) + ' da dare ai portali</b><p>Su ogni portale incolla il link che porta il suo nome: così non gli rimandi le sue stesse prenotazioni.</p>'
+  $("icUrl").value = ical.url; $("icTok").value = ical.tok; $("icApp").value = ical.app || ""; $("icPub").value = ical.pub || ""; icInfo();
+  const gruppi = Object.keys(ical.gruppi), tabs = ROOMS.concat(gruppi);
+  if (!tabs.includes(icRoom)) icRoom = ROOMS[0];
+  $("icTabs").innerHTML = tabs.map(r => '<button class="chip' + (r === icRoom ? " on" : "") + '" data-ir="' + esc(r) + '">' + esc(r) + '</button>').join("");
+  const imp = ical.imp[icRoom] || [], pn = portali.map(p => p.n), isG = !!ical.gruppi[icRoom], inG = gruppi.find(g => ical.gruppi[g].includes(icRoom));
+  const righe = isG ? [["Calendario del gruppo (da incollare sull’annuncio condiviso)", ""]] : [["Tutti i canali", ""], ...pn.map(n => ["Da incollare su " + n, n])];
+  renderGroups();
+  $("icBody").innerHTML = (inG ? '<p><b>' + esc(icRoom) + '</b> fa parte del gruppo «' + esc(inG) + '»: sul portale che ha l’annuncio condiviso usa il link del gruppo, non quello della singola camera.</p>' : "")
+    + '<b>Calendario di ' + esc(icRoom) + ' da dare ai portali</b><p>' + (isG ? "Blocca solo le notti in cui tutte le camere del gruppo (" + esc(ical.gruppi[icRoom].join(", ")) + ") sono occupate." : "Su ogni portale incolla il link che porta il suo nome: così non gli rimandi le sue stesse prenotazioni.") + '</p>'
     + (icOk() ? righe.map(([l, x], i) => '<div class="bk"><div style="flex:1;min-width:0"><small>' + esc(l) + '</small><input readonly value="' + esc(feedUrl(icRoom, x)) + '" style="width:100%"></div><button class="chip" data-cp="' + i + '">Copia</button></div>').join("") : '<div class="empty">Completa prima il collegamento.</div>')
-    + '<b style="display:block;margin-top:14px">Calendari dei portali da leggere</b><p>Incolla qui il link iCal che ti dà il portale per ' + esc(icRoom) + '.</p>'
+    + '<b style="display:block;margin-top:14px">Calendari dei portali da leggere</b><p>Incolla qui il link iCal che ti dà il portale per ' + esc(icRoom) + '.' + (isG ? " Le prenotazioni che arrivano vengono assegnate da ALMA a una camera libera del gruppo." : "") + '</p>'
     + (imp.length ? imp.map((c, i) => '<div class="bk"><div style="min-width:0"><small>' + esc(c.n) + '</small><b style="word-break:break-all;font-weight:500">' + esc(c.u) + '</b></div><button class="chip" data-id="' + i + '">Rimuovi</button></div>').join("") : '<div class="empty">Nessun calendario collegato.</div>')
     + '<div class="fields" style="margin-top:10px"><label>Portale<select id="icCan">' + (pn.length ? pn.map(n => '<option>' + esc(n) + '</option>').join("") : '<option value="">Aggiungi prima i portali in Prenotazioni</option>') + '</select></label>'
     + '<label>Link iCal<input id="icLnk" inputmode="url" placeholder="https://…ics"></label></div><button class="btn" id="icAdd">Collega</button>';
 }
+
+function renderGroups(){
+  const el = $("icGroups"); if (!el) return;
+  const gs = Object.keys(ical.gruppi);
+  el.innerHTML = (gs.length ? gs.map(g => '<div class="bk"><div style="min-width:0"><b>' + esc(g) + '</b><small>' + esc(ical.gruppi[g].join(", ")) + '</small></div><button class="chip" data-gdel="' + esc(g) + '">Elimina</button></div>').join("") : '<div class="empty">Nessun gruppo.</div>')
+    + '<div class="fields" style="margin-top:10px"><label>Nome del gruppo<input id="icGName" placeholder="Camere 2 e 3"></label></div><div class="chips" style="margin-top:8px">'
+    + ROOMS.map(r => '<label class="chip" style="cursor:pointer"><input type="checkbox" data-gm="' + esc(r) + '" style="width:auto;min-height:0;margin-right:6px">' + esc(r) + '</label>').join("")
+    + '</div><button class="btn" id="icGAdd" style="margin-top:8px">Crea gruppo</button>';
+}
+$("icGroups").onclick = e => {
+  const del = e.target.closest("[data-gdel]");
+  if (del) {
+    const g = del.dataset.gdel; if (!confirm("Eliminare il gruppo «" + g + "»? Verranno tolti anche i calendari dei portali collegati al gruppo.")) return;
+    delete ical.gruppi[g]; delete ical.imp[g]; save("alma:ical", ical); renderIc(); if (icOk()) icSync(); return;
+  }
+  if (!e.target.closest("#icGAdd")) return;
+  const nome = $("icGName").value.trim(), membri = [...document.querySelectorAll("#icGroups [data-gm]")].filter(c => c.checked).map(c => c.dataset.gm);
+  if (!nome) return toast("Scrivi il nome del gruppo");
+  if (ROOMS.includes(nome) || ical.gruppi[nome]) return toast("Esiste già una camera o un gruppo con questo nome");
+  if (membri.length < 2) return toast("Scegli almeno due camere");
+  const gia = membri.find(m => Object.values(ical.gruppi).some(l => l.includes(m)));
+  if (gia) return toast(gia + " è già in un altro gruppo");
+  ical.gruppi[nome] = membri; icRoom = nome; save("alma:ical", ical); renderIc(); toast("Gruppo creato");
+};
 $("icTabs").onclick = e => { const b = e.target.closest("[data-ir]"); if (b) { icRoom = b.dataset.ir; renderIc(); } };
 $("icBody").onclick = e => {
   const cp = e.target.closest("[data-cp]"), rm = e.target.closest("[data-id]");
@@ -1078,7 +1181,9 @@ $("icSave").onclick = () => {
   if (!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(u)) return toast("L’indirizzo deve finire con /exec");
   if (!t || !a) return toast("Servono entrambi i codici");
   if (t === a) return toast("I due codici devono essere diversi");
-  ical.url = u; ical.tok = t; ical.app = a; save("alma:ical", ical); toast("Salvato"); renderIc();
+  const pub = $("icPub").value.trim().replace(/\/+$/, "");
+  if (pub && !/^https:\/\/\S+$/.test(pub)) return toast("L’indirizzo pubblico deve iniziare con https://");
+  ical.url = u; ical.tok = t; ical.app = a; ical.pub = pub; save("alma:ical", ical); toast("Salvato"); renderIc();
 };
 $("icSync").onclick = () => icSync();
 renderConf();
@@ -1086,12 +1191,12 @@ renderConf();
 /* ---- Mail ---- */
 /* Posta in arrivo, avvisi e registro degli invii li scrive il server (Apps Script) su Firestore; qui si leggono e si invia. */
 const AUTO_DEF = {
-  conferma: { on: false, da: "", oggetto: "Conferma della tua prenotazione", testo: "Gentile {nome},\n\nconfermiamo la tua prenotazione: {camera}, dal {arrivo} al {partenza} ({notti} notti).\n\nPer qualsiasi esigenza rispondi pure a questa mail.\n\nA presto" },
+  conferma: { on: false, da: "", oggetto: "Conferma della tua prenotazione", testo: "Gentile {nome},\n\nconfermiamo la tua prenotazione: {camera}, dal {arrivo} al {partenza} ({notti} notti).{coupon}\n\nPer qualsiasi esigenza rispondi pure a questa mail.\n\nA presto" },
   promemoria: { on: false, da: "", giorni: 2, oggetto: "Ti aspettiamo il {arrivo}", testo: "Gentile {nome},\n\nti ricordiamo l’arrivo previsto il {arrivo} ({camera}).\nSe hai bisogno di indicazioni o vuoi comunicarci l’orario di arrivo, rispondi a questa mail.\n\nA presto" },
   grazie: { on: false, da: "", oggetto: "Grazie per il soggiorno", testo: "Gentile {nome},\n\ngrazie per aver scelto di soggiornare da noi. Speriamo di rivederti presto!\n\nUn caro saluto" }
 };
 const RISP_DEF = {
-  ok: { oggetto: "La tua prenotazione è confermata", testo: "Gentile {nome},\n\nla tua richiesta è stata confermata: {camera}, dal {arrivo} al {partenza} ({notti} notti, {ospiti} ospiti).\n\nPer qualsiasi esigenza rispondi pure a questa mail.\n\nA presto" },
+  ok: { oggetto: "La tua prenotazione è confermata", testo: "Gentile {nome},\n\nla tua richiesta è stata confermata: {camera}, dal {arrivo} al {partenza} ({notti} notti, {ospiti} ospiti).{coupon}\n\nPer qualsiasi esigenza rispondi pure a questa mail.\n\nA presto" },
   no: { oggetto: "Richiesta di prenotazione non confermata", testo: "Gentile {nome},\n\npurtroppo non possiamo confermare la tua richiesta per {camera}, dal {arrivo} al {partenza}.\nPer altre date o informazioni rispondi pure a questa mail.\n\nUn cordiale saluto" }
 };
 const AUTO_INFO = { conferma: ["Conferma prenotazione", "Parte entro 5 minuti dopo che inserisci una prenotazione con l’email dell’ospite."], promemoria: ["Promemoria di arrivo", "Parte alcuni giorni prima dell’arrivo, dalle 9 del mattino."], grazie: ["Ringraziamento", "Parte il giorno della partenza, dalle 12."] };
@@ -1156,7 +1261,7 @@ function renderMail(){
       '<div class="bk"><div><small>' + mlWhen(v.t) + ' · ' + esc(ML_TIPO[v.tipo] || v.tipo) + (v.da && v.tipo !== "automatica" && v.da !== "automatica" ? " · " + esc(v.da) : "") + '</small><b>' + esc(v.oggetto) + '</b><small>A: ' + esc(v.a) + '</small></div><span class="tag' + (v.esito === "ok" ? " off" : "") + '">' + (v.esito === "ok" ? "Inviata" : "Errore") + '</span></div>').join(""),
     auto: () => {
       const au = mlAuto();
-      return '<p>Le mail partono dal server (anche con ALMA chiusa) solo per le prenotazioni inserite da te, confermate e con l’email dell’ospite. Segnaposto: {nome} {camera} {arrivo} {partenza} {notti} {ospiti}.</p>'
+      return '<p>Le mail partono dal server (anche con ALMA chiusa) solo per le prenotazioni inserite da te, confermate e con l’email dell’ospite. Segnaposto: {nome} {camera} {arrivo} {partenza} {notti} {ospiti} {coupon}.</p>'
         + '<div class="bk" style="display:block"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:auto;min-height:0" data-ak="notifica" data-f="on"' + (au.notifica.on ? " checked" : "") + '><b>Avvisami per mail</b></label><small>Ricevi una mail quando arriva una nuova prenotazione da un portale o ne viene tolta una. Con l’app Gmail sul telefono ricevi anche la notifica.</small></div>'
         + '<div class="bk" style="display:block"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:auto;min-height:0" data-ak="decisioni" data-f="on"' + (au.decisioni.on ? " checked" : "") + '><b>Avvisa l’ospite quando confermo o annullo</b></label><small>Per le richieste dal modulo la mail parte sempre. Per le prenotazioni inserite in ALMA con l’email dell’ospite parte quando lo stato diventa Confermata o Annullata. A te arriva una copia.</small></div>'
         + [["ok", "Richiesta confermata"], ["no", "Richiesta annullata"]].map(([k, t]) => '<div class="bk" style="display:block"><b>' + t + '</b><label>Oggetto<input data-ak="risp:' + k + '" data-f="oggetto" value="' + esc(au.risp[k].oggetto) + '"></label><label>Testo<textarea rows="6" data-ak="risp:' + k + '" data-f="testo">' + esc(au.risp[k].testo) + '</textarea></label></div>').join("")
@@ -1211,8 +1316,229 @@ $("mlBody").onclick = e => {
 $("mlBody").oninput = e => { const id = e.target.id; if (id === "mlTo") mlDraft.to = e.target.value; else if (id === "mlSubj") mlDraft.subj = e.target.value; else if (id === "mlText") mlDraft.text = e.target.value; };
 $("mlBody").onchange = e => { if (e.target.id === "mlGuest") { mlDraft.to = e.target.value; $("mlTo").value = e.target.value; } };
 
+/* ---- Generatore di QR code (modalità byte, correzione M o L, versioni 1-10) ---- */
+const QR = (() => {
+  const ECC = { M: { fmt: 0, cw: [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], bl: [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5] },
+                L: { fmt: 1, cw: [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18], bl: [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4] } };
+  const raw = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+  const dataCw = (v, e) => Math.floor(raw(v) / 8) - e.cw[v] * e.bl[v];
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const divisor = deg => { const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1; for (let i = 0; i < deg; i++) { for (let j = 0; j < r.length; j++) { r[j] = mul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; };
+  const remainder = (data, div) => { const r = div.map(() => 0); data.forEach(b => { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= mul(c, f); }); }); return r; };
+  const bit = (x, i) => ((x >>> i) & 1) !== 0;
+
+  function build(text) {
+    const bytes = Array.from(new TextEncoder().encode(text));
+    let v = 0, e = null;
+    for (const k of ["M", "L"]) { for (let ver = 1; ver <= 10 && !v; ver++) { if (4 + (ver <= 9 ? 8 : 16) + 8 * bytes.length <= dataCw(ver, ECC[k]) * 8) { v = ver; e = ECC[k]; } } if (v) break; }
+    if (!v) throw new Error("Testo troppo lungo per il QR");
+    const bits = []; const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, v <= 9 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    const cap = dataCw(v, e) * 8; put(0, Math.min(4, cap - bits.length)); while (bits.length % 8) bits.push(0);
+    for (let p = 0xEC; bits.length < cap; p ^= 0xEC ^ 0x11) put(p, 8);
+    const data = []; for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; data.push(b); }
+
+    // blocchi + correzione errori, interleaved
+    const nb = e.bl[v], el = e.cw[v], rc = Math.floor(raw(v) / 8), ns = nb - rc % nb, sl = Math.floor(rc / nb), div = divisor(el), blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) { const d = data.slice(k, k + sl - el + (i < ns ? 0 : 1)); k += d.length; const ecc = remainder(d, div); if (i < ns) d.push(0); blocks.push(d.concat(ecc)); }
+    const out = []; for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== sl - el || j >= ns) out.push(b[i]); });
+
+    const size = v * 4 + 17, m = Array.from({ length: size }, () => new Array(size).fill(false)), fn = Array.from({ length: size }, () => new Array(size).fill(false));
+    const setF = (x, y, d) => { m[y][x] = d; fn[y][x] = true; };
+    for (let i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+    const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy; if (x >= 0 && x < size && y >= 0 && y < size) setF(x, y, d !== 2 && d !== 4); } };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    const pos = []; if (v > 1) { const n = Math.floor(v / 7) + 2, step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2; pos.push(6); const t = []; for (let p = size - 7, c = 1; c < n; p -= step, c++) t.unshift(p); pos.push(...t); }
+    pos.forEach((px, i) => pos.forEach((py, j) => { if ((i === 0 && j === 0) || (i === 0 && j === pos.length - 1) || (i === pos.length - 1 && j === 0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setF(px + dx, py + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
+    const drawFmt = mask => {
+      const d = (e.fmt << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const bs = ((d << 10) | r) ^ 0x5412;
+      for (let i = 0; i <= 5; i++) setF(8, i, bit(bs, i)); setF(8, 7, bit(bs, 6)); setF(8, 8, bit(bs, 7)); setF(7, 8, bit(bs, 8));
+      for (let i = 9; i < 15; i++) setF(14 - i, 8, bit(bs, i));
+      for (let i = 0; i < 8; i++) setF(size - 1 - i, 8, bit(bs, i)); for (let i = 8; i < 15; i++) setF(8, size - 15 + i, bit(bs, i));
+      setF(8, size - 8, true);
+    };
+    drawFmt(0);
+    if (v >= 7) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const bs = (v << 12) | r; for (let i = 0; i < 18; i++) { const a = size - 11 + i % 3, b = Math.floor(i / 3), c = bit(bs, i); setF(a, b, c); setF(b, a, c); } }
+    // dati a zig-zag
+    for (let i = 0, right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5; for (let vert = 0; vert < size; vert++) for (let j = 0; j < 2; j++) { const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert; if (!fn[y][x] && i < out.length * 8) { m[y][x] = bit(out[i >>> 3], 7 - (i & 7)); i++; } } }
+    const mask = k => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { let inv; switch (k) { case 0: inv = (x + y) % 2 === 0; break; case 1: inv = y % 2 === 0; break; case 2: inv = x % 3 === 0; break; case 3: inv = (x + y) % 3 === 0; break; case 4: inv = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0; break; case 5: inv = x * y % 2 + x * y % 3 === 0; break; case 6: inv = (x * y % 2 + x * y % 3) % 2 === 0; break; default: inv = ((x + y) % 2 + x * y % 3) % 2 === 0; } if (!fn[y][x] && inv) m[y][x] = !m[y][x]; } };
+    const penalty = () => {
+      let p = 0; const lines = [];
+      for (let y = 0; y < size; y++) lines.push(m[y].map(c => c ? 1 : 0).join(""));
+      for (let x = 0; x < size; x++) lines.push(m.map(r => r[x] ? 1 : 0).join(""));
+      lines.forEach(s => { (s.match(/0{5,}|1{5,}/g) || []).forEach(r => { p += 3 + r.length - 5; }); p += 40 * ((s.match(/(?=10111010000)/g) || []).length + (s.match(/(?=00001011101)/g) || []).length); });
+      for (let y = 0; y < size - 1; y++) for (let x = 0; x < size - 1; x++) if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) p += 3;
+      const dark = m.reduce((a, r) => a + r.filter(Boolean).length, 0), tot = size * size; p += (Math.ceil(Math.abs(dark * 20 - tot * 10) / tot) - 1) * 10;
+      return p;
+    };
+    let best = 0, bp = Infinity;
+    for (let k = 0; k < 8; k++) { mask(k); drawFmt(k); const p = penalty(); if (p < bp) { bp = p; best = k; } mask(k); }
+    mask(best); drawFmt(best);
+    return m;
+  }
+  const svg = (text, px) => { const m = build(text), n = m.length + 8; let d = ""; m.forEach((r, y) => r.forEach((c, x) => { if (c) d += "M" + (x + 4) + " " + (y + 4) + "h1v1h-1z"; }));
+    return '<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + " " + n + '" width="' + (px || 220) + '" height="' + (px || 220) + '" shape-rendering="crispEdges"><rect width="' + n + '" height="' + n + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>'; };
+  return { build, svg };
+})();
+
+
+/* ---- Coupon ---- */
+const NORM = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const CP_ALF = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+let coupons = load("alma:coupon", []), cpOpen = {}, cpQrId = null;
+const saveCp = () => save("alma:coupon", coupons);
+const cpUsiMap = () => load("alma:coupon-usi", {});
+const cpUsati = c => (cpUsiMap()[NORM(c.codice)] || []).length;
+function cpGenera(){
+  const esiste = c => coupons.some(x => NORM(x.codice) === NORM(c));
+  for (let t = 0; t < 50; t++) {
+    const b = new Uint32Array(6); crypto.getRandomValues(b);
+    const code = "ALMA-" + [...b].map(n => CP_ALF[n % CP_ALF.length]).join("");
+    if (!esiste(code)) return code;
+  }
+  return "ALMA-" + Date.now().toString(36).toUpperCase();
+}
+function cpDesc(c){ return c.tipo === "percentuale" ? c.valore + "% di sconto" : c.tipo === "euro" ? "€" + c.valore + " di sconto" : (c.maxNotti ? c.maxNotti + (+c.maxNotti === 1 ? " notte gratuita" : " notti gratuite") : "Soggiorno gratuito"); }
+function cpStato(c){
+  if (c.attivo === false) return "Disattivato";
+  if (c.scade && c.scade < today()) return "Scaduto";
+  if (cpUsati(c) >= (+c.usi || 1)) return "Esaurito";
+  return "Attivo";
+}
+function cpLink(code){
+  if (!icOk()) return "";
+  const u = new URL("richiesta.html", location.href); u.search = ""; u.hash = "";
+  u.searchParams.set("s", scriptId()); u.searchParams.set("c", code);
+  return u.toString();
+}
+
+function cpValida(code, room, excludeId){
+  const k = NORM(code), c = k ? load("alma:coupon", []).find(x => NORM(x.codice) === k) : null;
+  if (!c) return { ok: false, motivo: "Codice non valido" };
+  if (c.attivo === false) return { ok: false, motivo: "Coupon non attivo", c };
+  if (c.scade && c.scade < today()) return { ok: false, motivo: "Coupon scaduto", c };
+  if (room && c.camere && c.camere.length && !c.camere.includes(room)) return { ok: false, motivo: "Coupon non valido per questa camera", c };
+  if ((cpUsiMap()[k] || []).filter(i => i !== excludeId).length >= (+c.usi || 1)) return { ok: false, motivo: "Coupon esaurito", c };
+  return { ok: true, c };
+}
+function cpStima(c, prezzo, notti){
+  if (!(prezzo > 0) || !(notti > 0)) return null;
+  const r = x => Math.round(x * 100) / 100, tot = r(prezzo * notti);
+  let sc = c.tipo === "percentuale" ? tot * (+c.valore || 0) / 100 : c.tipo === "euro" ? Math.min(+c.valore || 0, tot) : prezzo * Math.min(+c.maxNotti || notti, notti);
+  sc = r(Math.min(sc, tot)); return { notti, totale: tot, sconto: sc, finale: r(tot - sc) };
+}
+function bkCpUpdate(){
+  const e = $("bkCpMsg"), code = $("bkCoupon").value.trim();
+  if (!code) { e.hidden = true; return; }
+  const room = $("bkRoom").value, v = cpValida(code, room, editId);
+  e.hidden = false;
+  if (!v.ok) { e.className = "cp no"; e.textContent = v.motivo + "."; return; }
+  const pr = (camere[room] || { prezzi: {} }).prezzi || {}, price = +pr[$("bkChan").value] > 0 ? +pr[$("bkChan").value] : (+pr.Sito > 0 ? +pr.Sito : 0);
+  const st = $("bkIn").value && $("bkOut").value && $("bkOut").value > $("bkIn").value ? cpStima(v.c, price, nights($("bkIn").value, $("bkOut").value)) : null;
+  e.className = "cp ok"; e.textContent = "Coupon valido: " + cpDesc(v.c) + "." + (st ? " Importo indicativo €" + st.finale + (st.sconto > 0 ? " invece di €" + st.totale : "") + "." : "");
+}
+["bkCoupon"].forEach(id => $(id).addEventListener("input", bkCpUpdate));
+["bkRoom", "bkChan", "bkIn", "bkOut"].forEach(id => $(id).addEventListener("change", bkCpUpdate));
+function cpLive(){ if (!$("cpView").hidden) renderCoupon(); }
+function renderCoupon(){
+  coupons = load("alma:coupon", []);
+  $("cpNote").textContent = icOk() ? "" : "Per generare link e QR collega prima lo script (Calendari iCal > Collegamento).";
+  if (!$("cpRooms").children.length) $("cpRooms").innerHTML = ROOMS.map(r => '<label class="chip" style="cursor:pointer"><input type="checkbox" data-cr="' + esc(r) + '" checked style="width:auto;min-height:0;margin-right:6px">' + esc(r) + '</label>').join("");
+  cpFormaggio();
+  const grp = {}; coupons.forEach(c => { (grp[c.campagna || c.id] = grp[c.campagna || c.id] || []).push(c); });
+  const ids = Object.keys(grp).sort((a, b) => (grp[b][0].creato || "").localeCompare(grp[a][0].creato || ""));
+  $("cpList").innerHTML = ids.length ? ids.map(g => {
+    const l = grp[g], open = g in cpOpen ? cpOpen[g] : l.length <= 5, c0 = l[0];
+    const usati = l.reduce((a, c) => a + cpUsati(c), 0), tot = l.reduce((a, c) => a + (+c.usi || 1), 0);
+    return '<div class="bk" style="display:block"><button class="mlrow" data-cg="' + esc(g) + '"><b>' + esc(c0.nome || "Coupon") + (l.length > 1 ? " · " + l.length + " codici" : "") + '</b><small>' + esc(cpDesc(c0)) + " · " + esc((c0.camere && c0.camere.length ? c0.camere.join(", ") : "tutte le camere")) + " · usati " + usati + "/" + tot + (c0.scade ? " · fino al " + fmt(c0.scade) : "") + '</small></button>'
+      + (open ? '<div style="margin-top:8px">' + (l.length > 1 ? '<div class="chips"><button class="chip" data-ccopy="' + esc(g) + '">Copia elenco codici e link</button></div>' : "") + l.map(c => {
+          const st = cpStato(c), qr = cpQrId === c.id, lk = cpLink(c.codice);
+          return '<div style="border-top:1px solid var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-family:monospace;font-size:1.02rem">' + esc(c.codice) + '</b><span class="tag' + (st === "Attivo" ? "" : " off") + '">' + st + ' · ' + cpUsati(c) + '/' + (+c.usi || 1) + '</span></div>'
+            + '<div class="chips" style="margin-top:6px"><button class="chip" data-cqr="' + esc(c.id) + '">' + (qr ? "Nascondi QR" : "QR e link") + '</button><button class="chip" data-ctog="' + esc(c.id) + '">' + (c.attivo === false ? "Attiva" : "Disattiva") + '</button><button class="chip" data-cdel="' + esc(c.id) + '">Elimina</button></div>'
+            + (qr ? (lk ? '<div style="margin-top:8px;text-align:center">' + QR.svg(lk, 200) + '</div><div class="bk" style="margin-top:6px"><div style="flex:1;min-width:0"><small>Link diretto</small><input readonly value="' + esc(lk) + '" style="width:100%"></div><button class="chip" data-clk="' + esc(c.id) + '">Copia</button></div><div class="chips"><button class="chip" data-cpng="' + esc(c.id) + '">Scarica QR (PNG)</button></div>' : '<div class="empty">Collega prima lo script per avere link e QR.</div>') : "") + '</div>';
+        }).join("") + '</div>' : "") + '</div>';
+  }).join("") : '<div class="empty">Nessun coupon. Creane uno qui sopra.</div>';
+}
+function cpFormaggio(){ // mostra/nasconde i campi del modulo in base al tipo e alla quantità
+  const t = $("cpTipo").value, q = +$("cpQta").value || 1;
+  $("cpValL").hidden = t === "gratis"; $("cpNottiL").hidden = t !== "gratis";
+  $("cpValL").firstChild.textContent = t === "euro" ? "Sconto (€)" : "Percentuale (%)";
+  $("cpModL").hidden = q < 2; $("cpCodeL").hidden = q > 1 && $("cpMod").value === "molti";
+}
+["cpTipo", "cpQta", "cpMod"].forEach(id => { $(id).addEventListener("input", cpFormaggio); $(id).addEventListener("change", cpFormaggio); });
+$("cpAdd").onclick = () => {
+  const tipo = $("cpTipo").value, val = +$("cpVal").value, qta = Math.max(1, Math.min(200, Math.floor(+$("cpQta").value || 1)));
+  const camere = [...document.querySelectorAll("#cpRooms [data-cr]")].filter(c => c.checked).map(c => c.dataset.cr);
+  if (tipo === "percentuale" && !(val >= 1 && val <= 100)) return toast("La percentuale deve essere tra 1 e 100");
+  if (tipo === "euro" && !(val > 0)) return toast("Scrivi l’importo dello sconto");
+  if (!camere.length) return toast("Scegli almeno una camera");
+  const scade = $("cpScade").value; if (scade && scade < today()) return toast("La data di scadenza è già passata");
+  const molti = qta > 1 && $("cpMod").value === "molti", custom = NORM($("cpCodice").value);
+  if (!molti && custom && coupons.some(c => NORM(c.codice) === custom)) return toast("Esiste già un coupon con questo codice");
+  if (!molti && custom && custom.length < 4) return toast("Il codice deve avere almeno 4 caratteri");
+  const camp = Date.now().toString(36), nome = $("cpNome").value.trim() || "Coupon", ora = new Date().toISOString(), nuovi = [];
+  const base = { campagna: camp, nome, tipo, valore: tipo === "gratis" ? 0 : val, maxNotti: tipo === "gratis" ? Math.max(0, Math.floor(+$("cpNotti").value || 0)) : 0, camere: camere.length === ROOMS.length ? [] : camere, scade, attivo: true, creato: ora };
+  if (molti) for (let i = 0; i < qta; i++) { const c = Object.assign({ id: camp + "_" + i, codice: cpGenera(), usi: 1 }, base); coupons.push(c); nuovi.push(c); }
+  else { const c = Object.assign({ id: camp + "_0", codice: custom ? ($("cpCodice").value.trim().toUpperCase()) : cpGenera(), usi: qta }, base); coupons.push(c); nuovi.push(c); }
+  saveCp(); cpOpen[camp] = nuovi.length <= 5; if (nuovi.length === 1) cpQrId = nuovi[0].id;
+  logEv("Coupon", "Creato " + (molti ? nuovi.length + " codici" : nuovi[0].codice) + ": " + nome + " (" + cpDesc(base) + ")");
+  $("cpNome").value = ""; $("cpCodice").value = ""; $("cpVal").value = ""; $("cpNotti").value = ""; $("cpQta").value = "1"; $("cpScade").value = "";
+  renderCoupon(); toast(molti ? nuovi.length + " coupon creati" : "Coupon creato: " + nuovi[0].codice);
+};
+const cpCopia = (txt, msg) => (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast(msg)).catch(() => toast("Copia non riuscita: seleziona il testo a mano"));
+function cpPng(c){
+  const lk = cpLink(c.codice); if (!lk) return;
+  const m = QR.build(lk), px = 10, q = 4, n = m.length + q * 2, cv = document.createElement("canvas");
+  cv.width = n * px; cv.height = n * px + 56; const g = cv.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = "#000";
+  m.forEach((r, y) => r.forEach((d, x) => { if (d) g.fillRect((x + q) * px, (y + q) * px, px, px); }));
+  g.font = "bold 28px monospace"; g.textAlign = "center"; g.fillText(c.codice, cv.width / 2, n * px + 34);
+  cv.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "coupon-" + c.codice + ".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+}
+$("cpList").onclick = e => {
+  const q = s => e.target.closest(s), find = id => coupons.find(c => c.id === id);
+  if (q("[data-cg]")) { const g = q("[data-cg]").dataset.cg, l = coupons.filter(c => (c.campagna || c.id) === g); cpOpen[g] = !(g in cpOpen ? cpOpen[g] : l.length <= 5); renderCoupon(); }
+  else if (q("[data-cqr]")) { const id = q("[data-cqr]").dataset.cqr; cpQrId = cpQrId === id ? null : id; renderCoupon(); }
+  else if (q("[data-clk]")) cpCopia(cpLink(find(q("[data-clk]").dataset.clk).codice), "Link copiato");
+  else if (q("[data-cpng]")) cpPng(find(q("[data-cpng]").dataset.cpng));
+  else if (q("[data-ctog]")) { const c = find(q("[data-ctog]").dataset.ctog); c.attivo = c.attivo === false; saveCp(); logEv("Coupon", (c.attivo ? "Attivato " : "Disattivato ") + c.codice); renderCoupon(); }
+  else if (q("[data-cdel]")) { const c = find(q("[data-cdel]").dataset.cdel); if (!confirm("Eliminare il coupon " + c.codice + "?" + (cpUsati(c) ? " È già stato usato " + cpUsati(c) + " volta/e: le richieste esistenti restano valide." : ""))) return; coupons = coupons.filter(x => x.id !== c.id); saveCp(); logEv("Coupon", "Eliminato " + c.codice); renderCoupon(); }
+  else if (q("[data-ccopy]")) { const l = coupons.filter(c => (c.campagna || c.id) === q("[data-ccopy]").dataset.ccopy); cpCopia(l.map(c => c.codice + "\t" + cpLink(c.codice)).join("\n"), l.length + " codici copiati"); }
+};
+function cpVerifica(codice){
+  const k = NORM(codice), out = $("cpVerOut"), c = k ? load("alma:coupon", []).find(x => NORM(x.codice) === k) : null;
+  if (!k) { out.innerHTML = ""; return; }
+  if (!c) { out.innerHTML = '<p class="mlnew"><b>Codice non valido</b>: non esiste nessun coupon con questo codice.</p>'; return; }
+  const st = cpStato(c), usati = cpUsati(c), ok = st === "Attivo";
+  const rich = load("alma:richieste", []).filter(r => r.coupon && NORM(r.coupon.codice) === k);
+  out.innerHTML = '<p><b style="color:' + (ok ? "var(--ok,#1e7e46)" : "#c0392b") + '">' + (ok ? "Valido" : "Non utilizzabile: " + st.toLowerCase()) + '</b> · <b style="font-family:monospace">' + esc(c.codice) + '</b></p>'
+    + '<p>' + esc(cpDesc(c)) + '<br>Camere: ' + esc(c.camere && c.camere.length ? c.camere.join(", ") : "tutte") + '<br>Usi: ' + usati + ' su ' + (+c.usi || 1) + (c.scade ? '<br>Valido fino al ' + fmt(c.scade) : "") + '<br>Creato come «' + esc(c.nome || "Coupon") + '»</p>'
+    + (rich.length ? '<b>Usato da</b>' + rich.map(r => '<div class="bk"><div><b>' + esc(r.guest) + '</b><small>' + esc(r.room) + ' · ' + fmt(r.ci) + ' → ' + fmt(r.co) + '</small></div><span class="tag' + (r.stato === "Annullata" ? " off" : "") + '">' + esc(r.stato) + '</span></div>').join("") : '<p><small>Nessuna richiesta lo ha ancora usato.</small></p>');
+}
+$("cpVerBtn").onclick = () => cpVerifica($("cpVer").value);
+$("cpVer").addEventListener("keydown", e => { if (e.key === "Enter") cpVerifica($("cpVer").value); });
+/* scansione QR con la fotocamera (dove il browser supporta BarcodeDetector) */
+let cpStream = null;
+function cpStop(){ if (cpStream) { cpStream.getTracks().forEach(t => t.stop()); cpStream = null; } $("cpVideo").hidden = true; }
+if ("BarcodeDetector" in window && navigator.mediaDevices) $("cpScan").hidden = false;
+$("cpScan").onclick = async () => {
+  if (cpStream) return cpStop();
+  try {
+    const det = new BarcodeDetector({ formats: ["qr_code"] }), v = $("cpVideo");
+    cpStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    v.srcObject = cpStream; v.hidden = false; await v.play();
+    const giro = async () => {
+      if (!cpStream) return;
+      try { const r = await det.detect(v); if (r.length) { let t = r[0].rawValue; try { t = new URL(t).searchParams.get("c") || t; } catch (e) {} cpStop(); $("cpVer").value = t; cpVerifica(t); return; } } catch (e) {}
+      setTimeout(giro, 300);
+    };
+    giro();
+  } catch (e) { cpStop(); toast("Fotocamera non disponibile: scrivi il codice a mano"); }
+};
+
 /* ---- Richieste di prenotazione dal modulo pubblico (richiesta.html) ---- */
-const wLink = room => { const u = new URL("richiesta.html", location.href); u.search = ""; u.hash = ""; u.searchParams.set("s", ical.url); u.searchParams.set("camera", room); if (anagData.nome) u.searchParams.set("n", anagData.nome); return u.toString(); };
+const scriptId = () => { const m = /\/macros\/s\/([\w-]+)\/exec$/.exec(ical.url); return m ? m[1] : ical.url; };
+const wLink = room => { const u = new URL("richiesta.html", location.href); u.search = ""; u.hash = ""; u.searchParams.set("s", scriptId()); u.searchParams.set("camera", room); if (anagData.nome) u.searchParams.set("n", anagData.nome); return u.toString(); };
 function renderWLinks(){
   const el = $("wLinks"); if (!el) return;
   if (!icOk()) { el.innerHTML = '<div class="empty">Collega prima lo script (Calendari iCal > Collegamento).</div>'; return; }
@@ -1257,13 +1583,15 @@ function show(name){
   $("storView").hidden = key !== "storico";
   $("icView").hidden = key !== "ical";
   $("mailView").hidden = key !== "mail";
-  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account" || key === "storico" || key === "ical" || key === "mail";
+  $("cpView").hidden = key !== "coupon";
+  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account" || key === "storico" || key === "ical" || key === "mail" || key === "coupon";
   if (key === "camere") { fillCam(); renderCam(); }
   if (key === "contabilita") renderCont();
   if (key === "account") renderAcc();
   if (key === "storico") renderHist();
   if (key === "ical") renderIc();
   if (key === "mail") renderMail();
+  if (key === "coupon") renderCoupon();
   if (key === "prenotazioni") renderWLinks();
   renderConf();
   $("back").hidden = !v.parent;
@@ -1387,7 +1715,7 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("INCOLLA")) {
     F.onSnapshot(col, s => s.docChanges().forEach(c => {
       if (c.type === "removed" || c.doc.metadata.hasPendingWrites) return;
       const k = "alma:" + c.doc.id, v = c.doc.data().v;
-      if (localStorage.getItem(k) !== v) { try { localStorage.setItem(k, v); } catch (e) {} const LIVE = { "alma:ical-eventi": "icLive", "alma:ical-stato": "icLive", "alma:mail-posta": "mailLive", "alma:mail-alert": "mailLive", "alma:mail-log": "mailLive", "alma:mail-letti": "mailLive", "alma:mail-auto": "mailLive", "alma:richieste": "icLive" }; if (LIVE[k]) { if (window[LIVE[k]]) window[LIVE[k]](); } else $("syncBtn").hidden = false; }
+      if (localStorage.getItem(k) !== v) { try { localStorage.setItem(k, v); } catch (e) {} const LIVE = { "alma:ical-eventi": "icLive", "alma:ical-stato": "icLive", "alma:mail-posta": "mailLive", "alma:mail-alert": "mailLive", "alma:mail-log": "mailLive", "alma:mail-letti": "mailLive", "alma:mail-auto": "mailLive", "alma:richieste": "icLive", "alma:coupon": "cpLive", "alma:coupon-usi": "cpLive" }; if (LIVE[k]) { if (window[LIVE[k]]) window[LIVE[k]](); } else $("syncBtn").hidden = false; }
     }));
   }
 

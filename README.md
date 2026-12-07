@@ -8,6 +8,7 @@ L'app è un unico file (`index.html`) e funziona direttamente nel browser.
 - `index.html`: l'app completa.
 - `alma-backup-apps-script.gs`: script da incollare su script.google.com. Riceve il backup giornaliero, lo manda per mail e lo salva su Google Drive.
 - `richiesta.html`: modulo pubblico con cui l'ospite chiede una prenotazione (un link per camera, generati in Prenotazioni).
+- `cloudflare-worker-ical.js`: (facoltativo) proxy gratuito che dà ai portali un indirizzo diretto che finisce con .ics, se Airbnb rifiuta i link di Google. Istruzioni in testa al file.
 - `alma-server-apps-script.gs`: secondo script Google (calendari iCal, posta, avvisi e mail automatiche). Sostituisce il vecchio `alma-ical-apps-script.gs`. Istruzioni in testa al file.
 - `firebase.json`: serve solo se pubblichi con Firebase Hosting.
 - `README.md`: queste note.
@@ -42,6 +43,15 @@ Lo script `alma-server-apps-script.gs` gira sui server Google, anche con ALMA ch
 - invia le mail automatiche attivate (conferma, promemoria, ringraziamento).
 Pubblica anche un calendario .ics per camera (da incollare sui portali), costruito al momento. Ogni portale riceve un link che esclude le sue stesse prenotazioni; i nomi degli ospiti non vengono mai inviati. Le prenotazioni dei portali non si modificano in ALMA.
 La chiave dell'account di servizio, il TOKEN e il CODICE_APP stanno solo nelle Proprietà dello script (Impostazioni progetto): non vanno mai nel codice né nel repository. Per aggiornare lo script basta incollare il nuovo codice sopra il vecchio.
+
+### Camere uguali sullo stesso annuncio
+
+In Calendari iCal > "Camere uguali sullo stesso annuncio" si crea un gruppo (es. Camere 2 e 3). Il calendario del gruppo blocca una notte solo quando tutte le camere del gruppo sono occupate; le prenotazioni importate dal portale per il gruppo vengono assegnate alla prima camera libera (e spostate se quella camera si occupa).
+
+## Coupon
+
+Gestore > Coupon: percentuale, sconto in euro o soggiorno gratuito (con limite di notti opzionale), per le camere scelte, con scadenza opzionale. "Quanti coupon": un solo codice utilizzabile N volte, oppure N codici diversi monouso. Ogni coupon ha codice, link diretto e QR code (scaricabile in PNG). Il link apre il modulo di richiesta con il coupon già inserito; se il coupon vale per più camere l'ospite sceglie la camera.
+L'uso viene conteggiato alla richiesta e liberato se la richiesta viene annullata. L'importo indicativo compare solo se per la camera è impostato il prezzo "Interno (sito)" in Camere. Verifica: nella stessa scheda (codice scritto o QR scansionato) e, da remoto, dal modulo dell'ospite. Il coupon si può usare anche nelle prenotazioni inserite a mano (campo "Codice coupon" nel modulo): l'uso si registra sullo script, si libera se la prenotazione viene annullata o eliminata e si riprende se viene ripristinata; l'importo indicativo usa il prezzo del canale della prenotazione (se manca, quello "Sito"). I dati: `coupon` (creati da ALMA) e `coupon-usi` (scritto solo dallo script).
 
 ## Richieste di prenotazione dal modulo
 

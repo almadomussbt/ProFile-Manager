@@ -51,6 +51,15 @@ function autorizza() {
   accessToken_();
 }
 
+// Controlla le proprietà dello script senza mostrarne i valori: esegui "verifica" e leggi il registro (Esecuzioni / Log)
+function verifica() {
+  ["CHIAVE", "TOKEN", "CODICE_APP"].forEach(n => {
+    const v = seg_(n);
+    Logger.log(n + ": " + (v ? "impostata (" + v.length + " caratteri" + (v !== v.trim() ? ", ATTENZIONE: spazi all'inizio o alla fine" : "") + (/^["']|["']$/.test(v) ? ", ATTENZIONE: virgolette all'inizio o alla fine" : "") + ")" : "MANCANTE"));
+  });
+  Logger.log(seg_("TOKEN") && seg_("TOKEN") === seg_("CODICE_APP") ? "ATTENZIONE: TOKEN e CODICE_APP sono uguali, devono essere diversi" : "TOKEN e CODICE_APP: diversi, ok");
+}
+
 function attivaControllo() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "controllo").forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger("controllo").timeBased().everyMinutes(5).create();
@@ -141,11 +150,36 @@ function doPost(e) {
   if (b.azione === "richiesta") { try { return richiesta_(b); } catch (err) { return json_({ ok: false, errore: "Errore del server: riprova più tardi." }); } }
   if (!ok_(b.codice, "CODICE_APP")) return json_({ ok: false, errore: "non autorizzato" });
   try {
+    if (b.azione === "coupon-usa" || b.azione === "coupon-libera") { // prenotazioni inserite a mano in ALMA
+      const id = String(b.id || ""), k = NORM_(b.coupon), oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
+      if (!id || !k) return json_({ ok: false, errore: "dati mancanti" });
+      let out = { ok: true };
+      conLock_(() => {
+        const usi = leggi_("coupon-usi", {}), altri = (usi[k] || []).filter(x => x !== id);
+        if (b.azione === "coupon-libera") { usi[k] = altri; scrivi_("coupon-usi", usi); return; }
+        const copia = Object.assign({}, usi); copia[k] = altri; // la stessa prenotazione non conta contro il limite
+        const v = validaCoupon_(leggi_("coupon", []), copia, b.coupon, String(b.room || ""), oggi);
+        if (!v.ok) { out = { ok: false, errore: v.motivo }; return; }
+        usi[k] = altri.concat(id); scrivi_("coupon-usi", usi);
+        out = { ok: true, coupon: { codice: v.c.codice, tipo: v.c.tipo, valore: v.c.valore, maxNotti: v.c.maxNotti || 0 }, descrizione: descCoupon_(v.c),
+          stima: /^\d{4}-\d{2}-\d{2}$/.test(b.ci || "") && /^\d{4}-\d{2}-\d{2}$/.test(b.co || "") && b.co > b.ci ? stimaCoupon_(v.c, prezzoCamera_(String(b.room || ""), String(b.chan || "")), nottiTra_(b.ci, b.co)) : null };
+      });
+      return json_(out);
+    }
     if (b.azione === "decidi") {
       const stato = b.stato === "Confermata" || b.stato === "Annullata" ? b.stato : "";
       if (!stato) return json_({ ok: false, errore: "stato non valido" });
       let r = null, cambiata = false;
-      conLock_(() => { const l = leggi_("richieste", []); r = l.find(x => x.id === String(b.id)); if (r && r.stato !== stato) { r.stato = stato; r.decisa = new Date().toISOString(); cambiata = true; scrivi_("richieste", l); } });
+      conLock_(() => {
+        const l = leggi_("richieste", []); r = l.find(x => x.id === String(b.id));
+        if (r && r.stato !== stato) {
+          r.stato = stato; r.decisa = new Date().toISOString(); cambiata = true; scrivi_("richieste", l);
+          if (r.coupon) { // annullata: l'uso torna disponibile; confermata: l'uso è conteggiato
+            const usi = leggi_("coupon-usi", {}), k = NORM_(r.coupon.codice), senza = (usi[k] || []).filter(x => x !== r.id);
+            usi[k] = stato === "Annullata" ? senza : senza.concat(r.id); scrivi_("coupon-usi", usi);
+          }
+        }
+      });
       if (!r) return json_({ ok: false, errore: "richiesta non trovata" });
       if (cambiata) {
         const voci = decisione_(r, stato, b.chi, leggi_("mail-auto", {}));
@@ -185,9 +219,52 @@ function doPost(e) {
   return json_({ ok: false, errore: "azione sconosciuta" });
 }
 
+/* ---------- coupon ---------- */
+// I coupon li crea ALMA (documento "coupon"); lo script tiene solo il conteggio degli usi ("coupon-usi": codice -> id delle richieste).
+const NORM_ = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function descCoupon_(c) {
+  if (c.tipo === "percentuale") return c.valore + "% di sconto";
+  if (c.tipo === "euro") return "€" + c.valore + " di sconto";
+  return c.maxNotti ? c.maxNotti + (+c.maxNotti === 1 ? " notte gratuita" : " notti gratuite") : "Soggiorno gratuito";
+}
+function validaCoupon_(lista, usi, codice, room, oggi) {
+  const k = NORM_(codice), c = k ? lista.find(x => NORM_(x.codice) === k) : null;
+  if (!c) return { ok: false, motivo: "Codice non valido" };
+  if (c.attivo === false) return { ok: false, motivo: "Coupon non attivo", c: c };
+  if (c.scade && c.scade < oggi) return { ok: false, motivo: "Coupon scaduto", c: c };
+  if (room && c.camere && c.camere.length && c.camere.indexOf(room) < 0) return { ok: false, motivo: "Coupon non valido per questa camera", c: c };
+  if (((usi || {})[k] || []).length >= (+c.usi || 1)) return { ok: false, motivo: "Coupon esaurito", c: c };
+  return { ok: true, c: c };
+}
+// Importo indicativo con il prezzo a notte "Sito" della camera (se impostato in ALMA)
+function stimaCoupon_(c, prezzo, notti) {
+  if (!(prezzo > 0) || !(notti > 0)) return null;
+  const r = x => Math.round(x * 100) / 100, totale = r(prezzo * notti);
+  let sconto = 0;
+  if (c.tipo === "percentuale") sconto = totale * (+c.valore || 0) / 100;
+  else if (c.tipo === "euro") sconto = Math.min(+c.valore || 0, totale);
+  else sconto = prezzo * Math.min(+c.maxNotti || notti, notti);
+  sconto = r(Math.min(sconto, totale));
+  return { notti: notti, prezzoNotte: prezzo, totale: totale, sconto: sconto, finale: r(totale - sconto) };
+}
+// prezzo a notte della camera per il canale (se manca, quello "Sito")
+const prezzoCamera_ = (room, chan) => { const c = (leggi_("camere", {})[room] || {}).prezzi || {}; return +c[chan] > 0 ? +c[chan] : (+c.Sito > 0 ? +c.Sito : 0); };
+const prezzoSito_ = room => prezzoCamera_(room, "Sito");
+const nottiTra_ = (ci, co) => Math.round((Date.parse(co) - Date.parse(ci)) / 864e5);
+function coupon_(p) { // pubblico: verifica un codice (nessun dato personale, nessun effetto)
+  const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
+  if (!limite_("rl_cp", 300, 3600)) return json_({ ok: true, valido: false, motivo: "Troppi tentativi, riprova più tardi" });
+  const v = validaCoupon_(leggi_("coupon", []), leggi_("coupon-usi", {}), p.c, p.room || "", oggi);
+  if (!v.c) return json_({ ok: true, valido: false, motivo: v.motivo });
+  const stanze = leggi_("ical", {}).stanze || [], c = v.c;
+  let stima = null;
+  if (v.ok && p.room && /^\d{4}-\d{2}-\d{2}$/.test(p.ci || "") && /^\d{4}-\d{2}-\d{2}$/.test(p.co || "") && p.co > p.ci) stima = stimaCoupon_(c, prezzoSito_(p.room), nottiTra_(p.ci, p.co));
+  return json_({ ok: true, valido: v.ok, motivo: v.motivo || "", descrizione: descCoupon_(c), tipo: c.tipo, valore: c.valore, camere: c.camere && c.camere.length ? c.camere : stanze, stima: stima });
+}
+
 /* ---------- richieste di prenotazione dal modulo pubblico ---------- */
 const RISP_DEF = {
-  ok: { oggetto: "La tua prenotazione è confermata", testo: "Gentile {nome},\n\nla tua richiesta è stata confermata: {camera}, dal {arrivo} al {partenza} ({notti} notti, {ospiti} ospiti).\n\nPer qualsiasi esigenza rispondi pure a questa mail.\n\nA presto" },
+  ok: { oggetto: "La tua prenotazione è confermata", testo: "Gentile {nome},\n\nla tua richiesta è stata confermata: {camera}, dal {arrivo} al {partenza} ({notti} notti, {ospiti} ospiti).{coupon}\n\nPer qualsiasi esigenza rispondi pure a questa mail.\n\nA presto" },
   no: { oggetto: "Richiesta di prenotazione non confermata", testo: "Gentile {nome},\n\npurtroppo non possiamo confermare la tua richiesta per {camera}, dal {arrivo} al {partenza}.\nPer altre date o informazioni rispondi pure a questa mail.\n\nUn cordiale saluto" }
 };
 const rispTpl_ = (cfg, stato) => { const k = stato === "Confermata" ? "ok" : "no"; return Object.assign({}, RISP_DEF[k], (cfg.risp || {})[k] || {}); };
@@ -209,7 +286,7 @@ const sovrappone_ = (occ, ci, co) => occ.some(o => ci < o.co && o.ci < co);
 function validaRichiesta_(b, oggi, stanze) {
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   const d = { room: String(b.room || "").trim(), guest: String(b.guest || "").trim(), mail: String(b.mail || "").trim(), tel: String(b.tel || "").trim().slice(0, 30),
-    note: String(b.note || "").trim().slice(0, 500), ci: String(b.ci || ""), co: String(b.co || ""), n: parseInt(b.n, 10) };
+    note: String(b.note || "").trim().slice(0, 500), ci: String(b.ci || ""), co: String(b.co || ""), n: parseInt(b.n, 10), coupon: String(b.coupon || "").trim().slice(0, 30) };
   if (b.hp) return { errore: "Richiesta non valida." };
   if (!(+b.fm >= 3000)) return { errore: "Riprova tra qualche secondo." };
   if (!d.room || d.room.length > 40 || (stanze.length && stanze.indexOf(d.room) < 0)) return { errore: "Camera non valida." };
@@ -230,7 +307,8 @@ function limite_(chiave, max, sec) {
 }
 function riepilogoPren_(b) {
   const notti = Math.round((Date.parse(b.co) - Date.parse(b.ci)) / 864e5);
-  return "Ospite: " + b.guest + (b.mail ? " (" + b.mail + ")" : "") + (b.tel ? "\nTelefono: " + b.tel : "") + "\n" + b.room + ": " + fData_(b.ci) + " → " + fData_(b.co) + " (" + notti + " notti, " + (b.n || "?") + " ospiti)" + (b.note ? "\nNote: " + b.note : "");
+  return "Ospite: " + b.guest + (b.mail ? " (" + b.mail + ")" : "") + (b.tel ? "\nTelefono: " + b.tel : "") + "\n" + b.room + ": " + fData_(b.ci) + " → " + fData_(b.co) + " (" + notti + " notti, " + (b.n || "?") + " ospiti)" + (b.note ? "\nNote: " + b.note : "")
+    + (b.coupon ? "\nCoupon: " + descCoupon_(b.coupon) + " (" + b.coupon.codice + ")" + (b.stima ? "\nImporto indicativo: €" + b.stima.finale + " (totale €" + b.stima.totale + ", sconto €" + b.stima.sconto + ")" : "") : "");
 }
 
 function richiesta_(b) {
@@ -242,7 +320,19 @@ function richiesta_(b) {
     if (!limite_("rl_g", 40, 3600) || !limite_("rl_" + d.mail.toLowerCase(), 3, 3600)) { esito = "Troppe richieste ravvicinate: riprova più tardi."; return; }
     if (sovrappone_(occupati_(nostre_(), leggi_("ical-eventi", []), d.room), d.ci, d.co)) { esito = "Le date richieste non sono disponibili."; return; }
     const l = leggi_("richieste", []);
+    let cp = null, usi = null;
+    if (d.coupon) {
+      usi = leggi_("coupon-usi", {});
+      const v = validaCoupon_(leggi_("coupon", []), usi, d.coupon, d.room, oggi);
+      if (!v.ok) { esito = "Coupon non valido: " + v.motivo.charAt(0).toLowerCase() + v.motivo.slice(1) + ". Toglilo o correggi il codice."; return; }
+      cp = v.c;
+    }
     rec = { id: "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), stato: "In attesa", room: d.room, ci: d.ci, co: d.co, n: d.n, guest: d.guest, mail: d.mail, tel: d.tel, note: d.note };
+    if (cp) {
+      rec.coupon = { codice: cp.codice, tipo: cp.tipo, valore: cp.valore, maxNotti: cp.maxNotti || 0 };
+      rec.stima = stimaCoupon_(cp, prezzoSito_(d.room), nottiTra_(d.ci, d.co));
+      const k = NORM_(cp.codice); usi[k] = (usi[k] || []).concat(rec.id); scrivi_("coupon-usi", usi);
+    }
     l.push(rec); scrivi_("richieste", l);
   });
   if (!rec) return json_({ ok: false, errore: esito });
@@ -251,9 +341,9 @@ function richiesta_(b) {
       "Nuova richiesta dal modulo, stato: IN ATTESA\n\n" + riepilogoPren_(rec) + "\n\nAprila in ALMA > Prenotazioni e scegli Conferma o Annulla. Puoi anche rispondere a questa mail per scrivere all'ospite.",
       "richiesta", "modulo", "richiesta:" + rec.id, rec.mail);
     conLock_(() => aggiungiLog_([m]));
-    alert_("richiesta", "Nuova richiesta di prenotazione", rec.guest + " · " + rec.room + " · " + fData_(rec.ci) + " → " + fData_(rec.co) + " · " + rec.n + " ospiti", rec.id);
+    alert_("richiesta", "Nuova richiesta di prenotazione", rec.guest + " · " + rec.room + " · " + fData_(rec.ci) + " → " + fData_(rec.co) + " · " + rec.n + " ospiti" + (rec.coupon ? " · Coupon " + rec.coupon.codice : ""), rec.id);
   } catch (err) {}
-  return json_({ ok: true });
+  return json_({ ok: true, coupon: rec.coupon ? descCoupon_(rec.coupon) : "", stima: rec.stima || null });
 }
 
 // Mail all'ospite (se ha l'email) e copia a te quando una prenotazione viene confermata o annullata
@@ -323,9 +413,10 @@ function controllo() {
       leggiIcs_(r.getContentText(), fmtGiorno_).forEach(ev => eventi.push({ room: room, canale: c.n, uid: ev.uid || (ev.ci + "_" + ev.co), ci: ev.ci, co: ev.co, titolo: ev.titolo || "" }));
     } catch (err) {
       errori.push({ room: room, canale: c.n, errore: String(err.message || err) });
-      prima.filter(e => e.room === room && e.canale === c.n).forEach(e => eventi.push(e)); // se il portale non risponde tengo l'ultimo stato noto
+      prima.filter(e => (e.da || e.room) === room && e.canale === c.n).forEach(e => eventi.push(e)); // se il portale non risponde tengo l'ultimo stato noto
     }
   }));
+  assegnaGruppi_(eventi, prima, cfg.gruppi || {}, nostre_());
   eventi.sort((a, b) => (a.room + a.canale + a.ci + a.uid).localeCompare(b.room + b.canale + b.ci + b.uid));
   if (JSON.stringify(eventi) !== JSON.stringify(prima)) scrivi_("ical-eventi", eventi);
 
@@ -350,7 +441,7 @@ function avvisiEventi_(imp, prima, eventi, errori, oggi, cfg) {
   const coppie = [];
   Object.keys(imp).forEach(r => (imp[r] || []).forEach(c => coppie.push(r + "|" + c.n)));
   const giaNote = coppie.filter(c => noti.indexOf(c) >= 0);
-  const k = e => e.room + "|" + e.canale + "|" + e.uid, p = e => e.room + "|" + e.canale;
+  const k = e => e.room + "|" + e.canale + "|" + e.uid, p = e => (e.da || e.room) + "|" + e.canale;
   const prec = {}, ora = {};
   prima.forEach(e => prec[k(e)] = 1); eventi.forEach(e => ora[k(e)] = 1);
   const righe = [], f = d => d.split("-").reverse().join("/");
@@ -379,6 +470,7 @@ function avvisa_(conflitti) {
 /* ---------- richieste web: feed .ics e controllo immediato ---------- */
 function doGet(e) {
   const p = e.parameter || {};
+  if (p.action === "coupon") return coupon_(p); // pubblico: verifica di un codice
   if (p.action === "disp") { // pubblico: solo date occupate, nessun dato personale
     const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
     const occ = occupati_(nostre_(), leggi_("ical-eventi", []), String(p.room || "")).filter(o => o.co >= oggi).sort((a, b) => a.ci.localeCompare(b.ci));
@@ -386,8 +478,9 @@ function doGet(e) {
   }
   if (p.action === "feed") {
     if (!ok_(p.tok, "TOKEN")) return ContentService.createTextOutput("non autorizzato");
-    const ora = Utilities.formatDate(new Date(), "UTC", "yyyyMMdd'T'HHmmss'Z'");
-    return ContentService.createTextOutput(creaIcs_(unisci_(nostre_(), leggi_("ical-eventi", [])), p.room || "", p.excl || "", ora))
+    const ora = Utilities.formatDate(new Date(), "UTC", "yyyyMMdd'T'HHmmss'Z'"), ieri = giornoPiu_(Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd"), -1);
+    const membri = (leggi_("ical", {}).gruppi || {})[p.room || ""], tutte = unisci_(nostre_(), leggi_("ical-eventi", []));
+    return ContentService.createTextOutput(membri ? creaIcsGruppo_(tutte, membri, p.room, ora, ieri) : creaIcs_(tutte, p.room || "", p.excl || "", ora, ieri))
       .setMimeType(ContentService.MimeType.ICAL);
   }
   if (!ok_(p.app, "CODICE_APP")) return json_({ ok: false, errore: "non autorizzato" });
@@ -410,7 +503,8 @@ const giornoDopo_ = iso => giornoPiu_(iso, 1);
 function riempi_(t, b) {
   const f = d => String(d).split("-").reverse().join("/"), notti = Math.round((Date.parse(b.co) - Date.parse(b.ci)) / 864e5);
   return String(t || "").replace(/\{nome\}/g, b.guest || "").replace(/\{camera\}/g, b.room || "").replace(/\{arrivo\}/g, f(b.ci))
-    .replace(/\{partenza\}/g, f(b.co)).replace(/\{notti\}/g, String(notti)).replace(/\{ospiti\}/g, String(b.n || ""));
+    .replace(/\{partenza\}/g, f(b.co)).replace(/\{notti\}/g, String(notti)).replace(/\{ospiti\}/g, String(b.n || ""))
+    .replace(/\{coupon\}/g, b.coupon ? "\nCoupon applicato: " + descCoupon_(b.coupon) + " (" + b.coupon.codice + ")." : "");
 }
 
 // Quali mail automatiche vanno inviate adesso (solo prenotazioni nostre, confermate, con email dell'ospite).
@@ -452,15 +546,50 @@ function trovaConflitti_(manuali, eventi) {
 
 // Un evento per ogni prenotazione non annullata della camera. Niente nomi ospiti: ai portali basta "Non disponibile".
 // "excl": non rimanda a un portale le sue stesse prenotazioni.
-function creaIcs_(pren, room, excl, ora) {
+// "vuoto": giorno passato usato come segnaposto se la camera non ha prenotazioni (alcuni portali rifiutano un calendario senza eventi)
+function creaIcs_(pren, room, excl, ora, vuoto) {
   const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ALMA ProFile Manager//IT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:ALMA " + room];
   pren.filter(b => b.room === room && b.status !== "Annullata" && b.ci && b.co &&
       (!excl || String(b.chan).toLowerCase() !== String(excl).toLowerCase()))
     .forEach(b => L.push("BEGIN:VEVENT", "UID:" + b.id + "@alma-domus", "DTSTAMP:" + ora,
       "DTSTART;VALUE=DATE:" + b.ci.replace(/-/g, ""), "DTEND;VALUE=DATE:" + b.co.replace(/-/g, ""),
       "SUMMARY:Non disponibile", "TRANSP:OPAQUE", "END:VEVENT"));
+  if (vuoto && L.indexOf("BEGIN:VEVENT") < 0)
+    L.push("BEGIN:VEVENT", "UID:segnaposto-" + room.replace(/[^A-Za-z0-9]+/g, "") + "@alma-domus", "DTSTAMP:" + ora,
+      "DTSTART;VALUE=DATE:" + vuoto.replace(/-/g, ""), "DTEND;VALUE=DATE:" + giornoDopo_(vuoto).replace(/-/g, ""),
+      "SUMMARY:Calendario ALMA (nessuna prenotazione)", "TRANSP:TRANSPARENT", "END:VEVENT");
   L.push("END:VCALENDAR");
   return L.join("\r\n") + "\r\n";
+}
+
+// Camere uguali sullo stesso annuncio (es. "Camere 2 e 3"): il calendario del gruppo blocca una notte
+// solo quando TUTTE le camere del gruppo sono occupate (da chiunque, portale compreso).
+function creaIcsGruppo_(pren, membri, nome, ora, vuoto) {
+  const att = pren.filter(b => membri.indexOf(b.room) >= 0 && b.status !== "Annullata" && b.ci && b.co);
+  const per = membri.map(m => { const set = {}; att.filter(b => b.room === m).forEach(b => { for (let d = b.ci, n = 0; d < b.co && n < 800; d = giornoDopo_(d), n++) set[d] = 1; }); return set; });
+  const piene = Object.keys(per[0] || {}).filter(d => per.every(x => x[d])).sort(), ev = [];
+  piene.forEach(d => { const l = ev[ev.length - 1]; if (l && l.co === d) l.co = giornoDopo_(d); else ev.push({ ci: d, co: giornoDopo_(d) }); });
+  return creaIcs_(ev.map(e => ({ id: "gruppo-" + String(nome).replace(/[^A-Za-z0-9]+/g, "") + "-" + e.ci, room: nome, ci: e.ci, co: e.co, status: "Confermata", chan: "" })), nome, "", ora, vuoto);
+}
+
+// Le prenotazioni di un annuncio condiviso (es. Airbnb "Camere 2 e 3") vengono assegnate a una camera del gruppo:
+// resta quella già assegnata se è ancora libera, altrimenti la prima libera. Se non ce n'è una libera finisce
+// nella prima (e compare l'avviso di sovrapposizione).
+function assegnaGruppi_(eventi, prima, gruppi, fissi) {
+  const occ = fissi.filter(b => b.status !== "Annullata" && b.ci && b.co).map(b => ({ room: b.room, ci: b.ci, co: b.co }));
+  const libera = (m, e) => !occ.some(o => o.room === m && e.ci < o.co && o.ci < e.co);
+  const gr = eventi.filter(e => gruppi[e.room]);
+  eventi.filter(e => !gruppi[e.room]).forEach(e => occ.push({ room: e.room, ci: e.ci, co: e.co }));
+  const nuovi = [];
+  gr.forEach(e => {
+    const pr = prima.find(x => x.da === e.room && x.canale === e.canale && x.uid === e.uid);
+    if (pr && gruppi[e.room].indexOf(pr.room) >= 0 && libera(pr.room, e)) { e.da = e.room; e.room = pr.room; occ.push({ room: pr.room, ci: e.ci, co: e.co }); }
+    else nuovi.push(e);
+  });
+  nuovi.sort((a, b) => a.ci.localeCompare(b.ci)).forEach(e => {
+    const g = e.room, m = gruppi[g].find(x => libera(x, e)) || gruppi[g][0];
+    e.da = g; e.room = m; occ.push({ room: m, ci: e.ci, co: e.co });
+  });
 }
 
 function dataIcs_(v, fmt) {

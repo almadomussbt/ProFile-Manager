@@ -29,6 +29,9 @@ button:disabled{opacity:.6;cursor:default}
 .note{font-size:.85rem;color:var(--muted);margin-top:14px}
 .done h2{color:var(--ok);margin:0 0 8px;font-size:1.2rem}
 .occ{font-size:.85rem;color:var(--muted);margin-top:10px}
+.cp{font-size:.9rem;margin-top:8px}
+.cp.ok{color:var(--ok)}
+.cp.no{color:var(--err)}
 </style>
 </head>
 <body>
@@ -40,6 +43,7 @@ button:disabled{opacity:.6;cursor:default}
 
   <section class="card" id="formCard" hidden>
     <form id="f" novalidate autocomplete="on">
+      <div id="roomWrap" hidden><label>Camera<select id="room"></select></label></div>
       <div class="row">
         <label>Arrivo<input id="ci" type="date" required></label>
         <label>Partenza<input id="co" type="date" required></label>
@@ -52,6 +56,8 @@ button:disabled{opacity:.6;cursor:default}
       <label>Email<input id="mail" type="email" inputmode="email" autocomplete="email" maxlength="120" required></label>
       <label>Telefono (facoltativo)<input id="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="30"></label>
       <label>Note (facoltative)<textarea id="note" rows="3" maxlength="500" placeholder="Orario di arrivo previsto, esigenze particolari…"></textarea></label>
+      <label>Codice coupon (facoltativo)<input id="coupon" autocomplete="off" autocapitalize="characters" maxlength="30" placeholder="ALMA-XXXXXX"></label>
+      <p class="cp" id="cpMsg" role="status" hidden></p>
       <div class="hp" aria-hidden="true"><label>Non compilare questo campo<input id="sito" tabindex="-1" autocomplete="off"></label></div>
       <label class="chk"><input id="consenso" type="checkbox" required><span>Acconsento al trattamento dei miei dati personali al solo scopo di rispondere a questa richiesta.</span></label>
       <button id="go" type="submit">Invia la richiesta</button>
@@ -63,33 +69,38 @@ button:disabled{opacity:.6;cursor:default}
   <section class="card done" id="doneCard" hidden>
     <h2>Richiesta inviata</h2>
     <p id="doneTxt"></p>
+    <p id="doneCp" hidden></p>
     <p class="note">Riceverai la risposta all’indirizzo email indicato. Se non la trovi, controlla anche la posta indesiderata.</p>
   </section>
 
   <section class="card" id="badCard" hidden>
-    <p>Questo link non è valido. Chiedi al gestore di inviartene uno nuovo.</p>
+    <p id="badTxt">Questo link non è valido. Chiedi al gestore di inviartene uno nuovo.</p>
   </section>
 </main>
 
 <script>
 (function () {
   var q = new URLSearchParams(location.search);
-  var S = q.get("s") || "", ROOM = (q.get("camera") || "").slice(0, 40), NOME = (q.get("n") || "").slice(0, 60);
+  var sRaw = q.get("s") || "", ROOM = (q.get("camera") || "").slice(0, 40), NOME = (q.get("n") || "").slice(0, 60), CODE = (q.get("c") || "").slice(0, 30);
+  var S = /^[\w-]{20,}$/.test(sRaw) ? "https://script.google.com/macros/s/" + sRaw + "/exec" : sRaw; // "s" può essere solo l'ID dello script o l'indirizzo intero
   var $ = function (id) { return document.getElementById(id); };
-  var loaded = Date.now(), occupati = [];
+  var loaded = Date.now(), occupati = [], cpTimer = null, cpOk = null;
   var okS = /^https:\/\/script\.google\.com\/\S+\/exec$/.test(S);
-  if (!okS || !ROOM) { $("badCard").hidden = false; return; }
+  function bad(m) { if (m) $("badTxt").textContent = m; $("badCard").hidden = false; $("formCard").hidden = true; }
+  if (!okS || (!ROOM && !CODE)) { bad(); return; }
 
-  $("sub").textContent = (NOME ? NOME + " · " : "") + ROOM;
-  document.title = "Richiesta di prenotazione · " + ROOM;
-  $("formCard").hidden = false;
+  document.title = "Richiesta di prenotazione";
   for (var i = 1; i <= 10; i++) { var o = document.createElement("option"); o.value = i; o.textContent = i + (i === 1 ? " ospite" : " ospiti"); $("n").appendChild(o); }
   $("n").value = "2";
+  $("coupon").value = CODE;
 
   var oggi = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   var plus = function (iso, n) { var p = iso.split("-").map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10); };
   var fmt = function (d) { return d.split("-").reverse().join("/"); };
+  var eur = function (x) { return "€" + (Math.round(x * 100) / 100).toString().replace(".", ","); };
   $("ci").min = oggi; $("co").min = plus(oggi, 1);
+  var room = function () { return ROOM || $("room").value; };
+  function setTitle() { $("sub").textContent = (NOME ? NOME + " · " : "") + (room() || ""); if (room()) document.title = "Richiesta di prenotazione · " + room(); }
 
   function err(m) { var e = $("err"); e.textContent = m || ""; e.hidden = !m; }
   function sovrapposto(ci, co) { return occupati.some(function (x) { return ci < x.co && x.ci < co; }); }
@@ -100,25 +111,59 @@ button:disabled{opacity:.6;cursor:default}
     if (ci && co && sovrapposto(ci, co)) return "Queste date non sono disponibili: scegline altre.";
     return "";
   }
-  ["ci", "co"].forEach(function (id) { $(id).addEventListener("change", function () { err(controlla()); }); });
+  function disp() {
+    occupati = []; $("occ").textContent = "";
+    if (!room()) return;
+    fetch(S + "?action=disp&room=" + encodeURIComponent(room())).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) return;
+      occupati = j.occupati || [];
+      if (j.oggi) { $("ci").min = j.oggi; $("co").min = plus(j.oggi, 1); }
+      if (occupati.length) $("occ").textContent = "Date già occupate: " + occupati.slice(0, 8).map(function (x) { return fmt(x.ci) + " → " + fmt(x.co); }).join(" · ") + (occupati.length > 8 ? " …" : "");
+    }).catch(function () {});
+  }
+  // verifica in diretta del coupon (nessun effetto: l'uso si registra solo all'invio)
+  function cpShow(ok, t) { var e = $("cpMsg"); e.hidden = !t; e.textContent = t || ""; e.className = "cp " + (ok === true ? "ok" : ok === false ? "no" : ""); }
+  function verificaCoupon(first) {
+    var c = $("coupon").value.trim(); cpOk = null;
+    if (!c) { cpShow(null, ""); return; }
+    var u = S + "?action=coupon&c=" + encodeURIComponent(c) + (room() ? "&room=" + encodeURIComponent(room()) : "") + ($("ci").value && $("co").value ? "&ci=" + $("ci").value + "&co=" + $("co").value : "");
+    fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) return cpShow(null, "");
+      if (first && !ROOM) {
+        if (!j.valido && !j.descrizione) return bad("Questo coupon non è valido" + (j.motivo ? " (" + j.motivo.charAt(0).toLowerCase() + j.motivo.slice(1) + ")" : "") + ".");
+        fillRooms(j.camere || []);
+      }
+      cpOk = !!j.valido;
+      if (!j.valido) return cpShow(false, (j.motivo || "Codice non valido") + ".");
+      var t = "Coupon valido: " + j.descrizione + ".";
+      if (j.stima) t += " Importo indicativo " + eur(j.stima.finale) + (j.stima.sconto > 0 ? " invece di " + eur(j.stima.totale) : "") + ".";
+      cpShow(true, t);
+    }).catch(function () {});
+  }
+  function fillRooms(list) {
+    $("room").innerHTML = ""; list.forEach(function (r) { var o = document.createElement("option"); o.value = r; o.textContent = r; $("room").appendChild(o); });
+    $("roomWrap").hidden = false; $("formCard").hidden = false; setTitle(); disp();
+  }
+  function ritarda() { clearTimeout(cpTimer); cpTimer = setTimeout(function () { verificaCoupon(false); }, 500); }
 
-  // date già occupate (solo intervalli, nessun dato personale)
-  fetch(S + "?action=disp&room=" + encodeURIComponent(ROOM)).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j || !j.ok) return;
-    occupati = j.occupati || [];
-    if (j.oggi) { $("ci").min = j.oggi; $("co").min = plus(j.oggi, 1); }
-    if (occupati.length) $("occ").textContent = "Date già occupate: " + occupati.slice(0, 8).map(function (x) { return fmt(x.ci) + " → " + fmt(x.co); }).join(" · ") + (occupati.length > 8 ? " …" : "");
-  }).catch(function () {});
+  ["ci", "co"].forEach(function (id) { $(id).addEventListener("change", function () { err(controlla()); verificaCoupon(false); }); });
+  $("coupon").addEventListener("input", ritarda);
+  $("room").addEventListener("change", function () { setTitle(); disp(); err(controlla()); verificaCoupon(false); });
+
+  if (ROOM) { $("formCard").hidden = false; setTitle(); disp(); if (CODE) verificaCoupon(false); }
+  else verificaCoupon(true); // link da QR: la camera si sceglie tra quelle valide per il coupon
 
   $("f").addEventListener("submit", function (e) {
     e.preventDefault(); err("");
-    var d = { azione: "richiesta", room: ROOM, ci: $("ci").value, co: $("co").value, n: +$("n").value, guest: $("guest").value.trim(), mail: $("mail").value.trim(),
-      tel: $("tel").value.trim(), note: $("note").value.trim(), consenso: $("consenso").checked, hp: $("sito").value, fm: Date.now() - loaded };
+    var d = { azione: "richiesta", room: room(), ci: $("ci").value, co: $("co").value, n: +$("n").value, guest: $("guest").value.trim(), mail: $("mail").value.trim(),
+      tel: $("tel").value.trim(), note: $("note").value.trim(), coupon: $("coupon").value.trim(), consenso: $("consenso").checked, hp: $("sito").value, fm: Date.now() - loaded };
+    if (!d.room) return err("Scegli la camera.");
     if (!d.ci || !d.co) return err("Scegli le date di arrivo e partenza.");
     var c = controlla(); if (c) return err(c);
     if (d.ci < oggi) return err("La data di arrivo è già passata.");
     if (d.guest.length < 2) return err("Scrivi nome e cognome.");
     if (!/^\S+@\S+\.\S+$/.test(d.mail)) return err("Controlla l’indirizzo email.");
+    if (d.coupon && cpOk === false) return err("Il coupon non è valido: correggi il codice o toglilo per continuare.");
     if (!d.consenso) return err("Serve il consenso al trattamento dei dati.");
     $("go").disabled = true; $("go").textContent = "Invio in corso…";
     fetch(S, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(d) })
@@ -126,7 +171,8 @@ button:disabled{opacity:.6;cursor:default}
       .then(function (j) {
         if (!j.ok) throw new Error(j.errore || "Invio non riuscito.");
         $("formCard").hidden = true; $("doneCard").hidden = false;
-        $("doneTxt").textContent = ROOM + ", dal " + fmt(d.ci) + " al " + fmt(d.co) + " (" + d.n + (d.n === 1 ? " ospite" : " ospiti") + ").";
+        $("doneTxt").textContent = d.room + ", dal " + fmt(d.ci) + " al " + fmt(d.co) + " (" + d.n + (d.n === 1 ? " ospite" : " ospiti") + ").";
+        if (j.coupon) { var t = "Coupon applicato: " + j.coupon + "."; if (j.stima) t += " Importo indicativo " + eur(j.stima.finale) + (j.stima.sconto > 0 ? " invece di " + eur(j.stima.totale) : "") + ", salvo conferma."; $("doneCp").textContent = t; $("doneCp").hidden = false; }
         window.scrollTo(0, 0);
       })
       .catch(function (ex) {
