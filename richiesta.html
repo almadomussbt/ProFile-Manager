@@ -43,7 +43,7 @@ button:disabled{opacity:.6;cursor:default}
 
   <section class="card" id="formCard" hidden>
     <form id="f" novalidate autocomplete="on">
-      <div id="roomWrap" hidden><label>Camera<select id="room"></select></label></div>
+      <div id="roomWrap" hidden><label>Appartamento<select id="room"></select></label></div>
       <div class="row">
         <label>Arrivo<input id="ci" type="date" required></label>
         <label>Partenza<input id="co" type="date" required></label>
@@ -152,13 +152,13 @@ button:disabled{opacity:.6;cursor:default}
   $("room").addEventListener("change", function () { setTitle(); disp(); err(controlla()); verificaCoupon(false); });
 
   if (ROOM) { $("formCard").hidden = false; setTitle(); disp(); if (CODE) verificaCoupon(false); }
-  else verificaCoupon(true); // link da QR: la camera si sceglie tra quelle valide per il coupon
+  else verificaCoupon(true); // link da QR: l’appartamento si sceglie tra quelli validi per il coupon
 
   $("f").addEventListener("submit", function (e) {
     e.preventDefault(); err("");
     var d = { azione: "richiesta", room: room(), ci: $("ci").value, co: $("co").value, n: +$("n").value, guest: $("guest").value.trim(), mail: $("mail").value.trim(),
       tel: $("tel").value.trim(), note: $("note").value.trim(), coupon: $("coupon").value.trim(), consenso: $("consenso").checked, hp: $("sito").value, fm: Date.now() - loaded };
-    if (!d.room) return err("Scegli la camera.");
+    if (!d.room) return err("Scegli l’appartamento.");
     if (!d.ci || !d.co) return err("Scegli le date di arrivo e partenza.");
     var c = controlla(); if (c) return err(c);
     if (d.ci < oggi) return err("La data di arrivo è già passata.");

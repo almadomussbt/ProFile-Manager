@@ -220,8 +220,8 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <div class="subcap">Prenotazioni e calendari</div>
     <a class="item" href="#prenotazioni" data-view="prenotazioni">Prenotazioni</a>
     <a class="item" href="#ical" data-view="ical">Calendari iCal</a>
-    <div class="subcap">Camere e attività</div>
-    <a class="item" href="#camere" data-view="camere">Camere</a>
+    <div class="subcap">Appartamenti e attività</div>
+    <a class="item" href="#camere" data-view="camere">Appartamenti</a>
     <a class="item" href="#storico" data-view="storico">Storico</a>
     <div class="subcap">Prezzi e promozioni</div>
     <a class="item" href="#prezzi" data-view="prezzi">Prezzi automatici</a>
@@ -304,20 +304,20 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
       </div>
     </section>
     <section class="card">
-      <button class="acc-head sm" data-acc="accDisp" aria-expanded="false"><b>Disponibilità camere</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="acc-head sm" data-acc="accDisp" aria-expanded="false"><b>Disponibilità appartamenti</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="accDisp" hidden>
       <div class="row" style="justify-content:space-between;align-items:center">
         <p id="calRange"></p>
         <div class="row"><button class="chip" id="calPrev" aria-label="Indietro">‹</button><button class="chip" id="calNext" aria-label="Avanti">›</button></div>
       </div>
       <div class="cal" id="cal"></div>
-      <p style="margin-top:10px">Colore pieno: confermata. Colore chiaro: in attesa. Tocca una casella libera per aggiungere una prenotazione, una occupata per modificarla. Poi blocca la camera anche sui portali: lo segui nell’elenco.</p>
+      <p style="margin-top:10px">Colore pieno: confermata. Colore chiaro: in attesa. Tocca una casella libera per aggiungere una prenotazione, una occupata per modificarla. Poi blocca l’appartamento anche sui portali: lo segui nell’elenco.</p>
       </div>
     </section>
     <section class="card">
       <button class="acc-head sm" data-acc="accLink" aria-expanded="false"><b>Link per richiedere una prenotazione</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="accLink" hidden>
-        <p>Un link per camera da mandare agli ospiti o mettere sul tuo sito. L’ospite compila il modulo e tu ricevi la richiesta “In attesa”: decidi tu se confermarla o annullarla, e l’ospite viene avvisato per mail.</p>
+        <p>Un link per appartamento da mandare agli ospiti o mettere sul tuo sito. L’ospite compila il modulo e tu ricevi la richiesta “In attesa”: decidi tu se confermarla o annullarla, e l’ospite viene avvisato per mail.</p>
         <div id="wLinks"></div>
       </div>
     </section>
@@ -333,7 +333,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
         <label>Check-in<input id="bkIn" type="date"></label>
         <label>Check-out<input id="bkOut" type="date"></label>
         <label>N. ospiti<input id="bkN" type="number" min="1" inputmode="numeric"></label>
-        <label>Camera<select id="bkRoom"></select></label>
+        <label>Appartamento<select id="bkRoom"></select></label>
         <label>Stato<select id="bkStatus"><option>Confermata</option><option>In attesa</option><option>Annullata</option></select></label>
         <label>Note<input id="bkNote"></label>
         <label>Codice coupon (facoltativo)<input id="bkCoupon" autocapitalize="characters" autocomplete="off" placeholder="ALMA-XXXXXX"></label>
@@ -355,7 +355,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <section class="card">
       <div class="crumb">Gestore</div>
       <h1>Coupon</h1>
-      <p>Crea coupon con codice e QR code: percentuale, sconto in euro o soggiorno gratuito, per le camere che scegli. L’ospite li usa dal modulo di richiesta prenotazione di ALMA: scrive il codice oppure inquadra il QR.</p>
+      <p>Crea coupon con codice e QR code: percentuale, sconto in euro o soggiorno gratuito, per gli appartamenti che scegli. L’ospite li usa dal modulo di richiesta prenotazione di ALMA: scrive il codice oppure inquadra il QR.</p>
       <p id="cpNote"></p>
     </section>
     <section class="card">
@@ -371,7 +371,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
           <label id="cpCodeL">Codice (facoltativo)<input id="cpCodice" autocapitalize="characters" placeholder="Lo genera ALMA se vuoto"></label>
           <label>Valido fino al (facoltativo)<input id="cpScade" type="date"></label>
         </div>
-        <p style="margin-top:10px"><b>Camere valide</b></p>
+        <p style="margin-top:10px"><b>Appartamenti validi</b></p>
         <div class="chips" id="cpRooms"></div>
         <button class="btn" id="cpAdd" style="margin-top:8px">Crea coupon</button>
       </div>
@@ -379,7 +379,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <section class="card"><b>Coupon creati</b><div id="cpList" style="margin-top:8px"></div></section>
     <section class="card">
       <b>Verifica un coupon</b>
-      <p>Scrivi o scansiona il codice: vedi se è valido, per quali camere e chi lo ha usato.</p>
+      <p>Scrivi o scansiona il codice: vedi se è valido, per quali appartamenti e chi lo ha usato.</p>
       <div class="fields"><label>Codice<input id="cpVer" autocapitalize="characters" placeholder="ALMA-XXXXXX"></label></div>
       <div class="chips" style="margin-top:8px"><button class="btn" id="cpVerBtn">Verifica</button><button class="chip" id="cpScan" hidden>Scansiona QR</button></div>
       <video id="cpVideo" hidden playsinline muted style="width:100%;border-radius:12px;margin-top:8px"></video>
@@ -388,7 +388,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
   </div>
   <div id="pzView" class="stack" hidden>
     <section class="card">
-      <p>ALMA calcola il prezzo a notte di ogni camera in base al periodo e alla media dei competitor, applica le regole di ogni portale e manda le variazioni al channel manager, che le pubblica su Airbnb, Booking ecc.</p>
+      <p>ALMA calcola il prezzo a notte di ogni appartamento in base al periodo e alla media dei competitor, applica le regole di ogni portale e manda le variazioni al channel manager, che le pubblica su Airbnb, Booking ecc.</p>
       <div class="chips" id="pzModo"></div>
       <p id="pzModoTxt"></p>
       <div class="row" style="margin-top:14px">
@@ -398,7 +398,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
       <div id="pzStato"></div>
     </section>
     <section class="card">
-      <button class="acc-head sm" data-acc="accPzCam" aria-expanded="false"><b>Camere: prezzo base e regole dei portali</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="acc-head sm" data-acc="accPzCam" aria-expanded="false"><b>Appartamenti: prezzo base e regole dei portali</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="accPzCam" hidden>
         <div class="chips" id="pzTabs"></div>
         <div class="fields">
@@ -412,7 +412,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
         <div class="chips" id="pzUg"></div>
         <p id="pzUgTxt"></p>
         <div id="pzRighe"></div>
-        <div class="row" style="margin-top:14px"><button class="btn" id="pzCamOk">Salva camera</button></div>
+        <div class="row" style="margin-top:14px"><button class="btn" id="pzCamOk">Salva appartamento</button></div>
         <p style="margin-top:14px"><b>Copia queste impostazioni su</b></p>
         <div class="chips" id="pzCopia"></div>
       </div>
@@ -429,7 +429,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
           <label>Tipo<select id="ppModo"><option value="pct">Percentuale sul prezzo base</option><option value="fisso">Prezzo fisso a notte</option></select></label>
           <label>Valore (% oppure €)<input id="ppVal" type="number" step="0.5" inputmode="decimal"></label>
         </div>
-        <p>Camere (nessuna scelta = tutte)</p>
+        <p>Appartamenti (nessuna scelta = tutti)</p>
         <div class="chips" id="ppCam"></div>
         <div class="row" style="margin-top:14px"><button class="btn ghost" id="ppAdd">Aggiungi periodo</button></div>
         <div class="fields" style="margin-top:22px">
@@ -493,7 +493,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <section class="card">
       <button class="acc-head sm" data-acc="accPzAnte" aria-expanded="false"><b>Anteprima dei prezzi</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="accPzAnte" hidden>
-        <div class="fields"><label>Camera<select id="paRoom"></select></label><label>Portale<select id="paCh"></select></label></div>
+        <div class="fields"><label>Appartamento<select id="paRoom"></select></label><label>Portale<select id="paCh"></select></label></div>
         <div id="pzAnte"></div>
         <div class="row" style="margin-top:14px"><button class="chip" id="paPiu">Mostra altri giorni</button><button class="btn ghost" id="paCsv">Scarica tutti i prezzi (CSV)</button></div>
       </div>
@@ -520,7 +520,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <section class="card">
       <div class="crumb">Gestore</div>
       <h1>Calendari iCal</h1>
-      <p>Sincronizza le camere con Booking, Airbnb e gli altri portali: ALMA pubblica un calendario per ogni camera e legge quelli dei portali, così una prenotazione blocca le date ovunque.</p>
+      <p>Sincronizza gli appartamenti con Booking, Airbnb e gli altri portali: ALMA pubblica un calendario per ogni appartamento e legge quelli dei portali, così una prenotazione blocca le date ovunque.</p>
     </section>
     <section class="card">
       <button class="acc-head sm" data-acc="icSetup" aria-expanded="false"><b>Collegamento (una volta sola)</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
@@ -542,8 +542,8 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
       <p style="margin-top:8px">Il controllo gira sui server Google ogni 5 minuti, anche con ALMA chiusa. Se due prenotazioni si sovrappongono compare un avviso rosso in ALMA e ricevi una mail. I portali leggono il tuo calendario secondo i loro tempi.</p>
     </section>
     <section class="card">
-      <b>Camere uguali sullo stesso annuncio</b>
-      <p>Se due camere identiche stanno sotto lo stesso annuncio di un portale (come Camera 2 e 3 su Airbnb), crea un gruppo: il calendario del gruppo blocca le date solo quando sono occupate <b>tutte</b> le camere, e le prenotazioni che arrivano dal portale vengono assegnate da ALMA alla prima camera libera.</p>
+      <b>Appartamenti uguali sullo stesso annuncio</b>
+      <p>Se due appartamenti identici stanno sotto lo stesso annuncio di un portale (come Appartamento 2 e 3 su Airbnb), crea un gruppo: il calendario del gruppo blocca le date solo quando sono occupati <b>tutti</b> gli appartamenti, e le prenotazioni che arrivano dal portale vengono assegnate da ALMA alla primo appartamento libero.</p>
       <div id="icGroups"></div>
     </section>
     <section class="card">
@@ -554,7 +554,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
   <div id="storView" class="stack" hidden>
     <section class="card">
       <h1 style="margin:0 0 6px">Storico</h1>
-      <p>Tutte le azioni in un unico elenco: prenotazioni, camere, pulizie, note. Usa i filtri per restringere.</p>
+      <p>Tutte le azioni in un unico elenco: prenotazioni, appartamenti, pulizie, note. Usa i filtri per restringere.</p>
       <div id="bkHistCtl"></div>
     </section>
     <section class="card">
@@ -564,13 +564,13 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
   <div id="camView" class="stack" hidden>
     <section class="card">
       <div class="crumb">Gestore</div>
-      <h1>Camere</h1>
-      <p>Scegli la camera: prezzi, pulizie e note valgono per quella camera. Le azioni sono nello Storico.</p>
+      <h1>Appartamenti</h1>
+      <p>Scegli l’appartamento: prezzi, pulizie e note valgono per quell’appartamento. Le azioni sono nello Storico.</p>
       <div class="chips" id="camTabs"></div>
     </section>
     <section class="card">
-      <button class="acc-head sm" data-acc="accNomi" aria-expanded="false"><b>Nomi degli appartamenti</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="accbody" id="accNomi" hidden>
+      <button class="acc-head sm" data-acc="accNomi" aria-expanded="true"><b>Nomi degli appartamenti</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accNomi">
         <p>Cambia il nome con cui compaiono prenotazioni, prezzi, calendari, coupon e modulo di richiesta. I link dei calendari già inseriti su Airbnb e Booking, e i link del modulo, continuano a funzionare. Su un altro telefono o computer, dopo la modifica, ricarica ALMA.</p>
         <div id="nmRighe"></div>
         <div class="row"><button class="chip" id="nmNum">Usa «Appartamento 1, 2, 3»</button></div>
@@ -608,7 +608,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <section class="card">
       <button class="acc-head sm" data-acc="accStorico" aria-expanded="false"><b>Annota nello storico</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="accStorico" hidden>
-      <p>Prenotazioni e annullamenti si registrano da soli. Qui annoti il resto: finisce nello <a href="#storico" id="lgOpen" style="text-decoration:underline">Storico</a> con la camera e il tuo nome.</p>
+      <p>Prenotazioni e annullamenti si registrano da soli. Qui annoti il resto: finisce nello <a href="#storico" id="lgOpen" style="text-decoration:underline">Storico</a> con l’appartamento e il tuo nome.</p>
       <div class="fields">
         <label>Data<input id="lgDate" type="date"></label>
         <label>Tipo<select id="lgType"><option>Richiesta</option><option>Pulizia</option><option>Manutenzione</option><option>Altro</option></select></label>
@@ -620,7 +620,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <section class="card">
       <button class="acc-head sm" data-acc="accNote" aria-expanded="false"><b>Note</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="accNote" hidden>
-      <label style="margin-top:12px">Appunti sulla camera<textarea id="camNote" rows="5"></textarea></label>
+      <label style="margin-top:12px">Appunti sull’appartamento<textarea id="camNote" rows="5"></textarea></label>
       <button class="btn" id="camNoteOk" style="margin-top:14px">Salva note</button>
       </div>
     </section>
@@ -729,12 +729,12 @@ function toast(msg){
 }
 /* Schede del Gestore: aggiungi qui ogni nuova scheda {id, title, desc}.
    Compaiono in automatico nella home del Gestore e hanno il pulsante «Torna al Gestore». */
-const SCHEDE = [{ id: "prenotazioni", title: "Prenotazioni", desc: "Dal sito e dai portali" }, { id: "camere", title: "Camere", desc: "Prezzi, pulizie, storico, note" }, { id: "contabilita", title: "Contabilità", desc: "Resoconti, fatture, ricevute, strumenti" }, { id: "mail", title: "Mail", desc: "Posta, avvisi e invii automatici" }, { id: "prezzi", title: "Prezzi automatici", desc: "Periodi, competitor e portali" }];
+const SCHEDE = [{ id: "prenotazioni", title: "Prenotazioni", desc: "Dal sito e dai portali" }, { id: "camere", title: "Appartamenti", desc: "Prezzi, pulizie, storico, note" }, { id: "contabilita", title: "Contabilità", desc: "Resoconti, fatture, ricevute, strumenti" }, { id: "mail", title: "Mail", desc: "Posta, avvisi e invii automatici" }, { id: "prezzi", title: "Prezzi automatici", desc: "Periodi, competitor e portali" }];
 SCHEDE.forEach(s => { VIEWS[s.id] = { crumb: "Gestore", title: s.title, text: s.text || "Scheda in costruzione.", parent: "gestore", url: s.url || "" }; });
 /* Schede che hanno già la loro vista in VIEWS: qui servono solo per il riquadro nella home. */
 const SCHEDE_EXTRA = [{ id: "ical", title: "Calendari iCal", desc: "Sincronizza Booking, Airbnb e altri portali" }, { id: "storico", title: "Storico", desc: "Tutte le azioni in un elenco" }, { id: "coupon", title: "Coupon", desc: "Codici sconto con QR code" }];
 /* Argomenti della home e del menu. Una scheda che non è in nessun gruppo compare comunque, sotto «Altre schede». */
-const GRUPPI = [{ t: "Prenotazioni e calendari", ids: ["prenotazioni", "ical"] }, { t: "Camere e attività", ids: ["camere", "storico"] }, { t: "Prezzi e promozioni", ids: ["prezzi", "coupon"] }, { t: "Conti e comunicazione", ids: ["contabilita", "mail"] }];
+const GRUPPI = [{ t: "Prenotazioni e calendari", ids: ["prenotazioni", "ical"] }, { t: "Appartamenti e attività", ids: ["camere", "storico"] }, { t: "Prezzi e promozioni", ids: ["prezzi", "coupon"] }, { t: "Conti e comunicazione", ids: ["contabilita", "mail"] }];
 
 const ANAG = [["nome","Nome della struttura"],["titolare","Titolare / referente"],["indirizzo","Indirizzo"],["cap","CAP"],["citta","Città"],["provincia","Provincia"],["telefono","Telefono"],["email","Email"],["sito","Sito web"],["piva","Partita IVA / Codice fiscale"],["cin","CIN"],["checkin","Orario check-in"],["checkout","Orario check-out"]];
 const ANAG_KEY = "alma:anagrafica";
@@ -808,9 +808,9 @@ function blk(b){
   if (b.src === "ical" || b.src === "web") return "";
   const done = b.bl || [], id = esc(b.id);
   const ch = (n, on, t) => '<button class="chip' + (on ? ' on' : '') + '" data-bi="' + id + '" data-bn="' + esc(n) + '">' + t + '</button>';
-  if (b.status === "Annullata") return done.length ? '<small>Camera da sbloccare sui portali:</small><div class="chips">' + done.map(n => ch(n, false, 'Sblocca ' + esc(n))).join("") + '</div>' : "";
+  if (b.status === "Annullata") return done.length ? '<small>Appartamento da sbloccare sui portali:</small><div class="chips">' + done.map(n => ch(n, false, 'Sblocca ' + esc(n))).join("") + '</div>' : "";
   const todo = portali.map(p => p.n).filter(n => n !== b.chan);
-  return todo.length ? '<small>Camera da bloccare sugli altri portali (tocca quando fatto):</small><div class="chips">' + todo.map(n => ch(n, done.includes(n), (done.includes(n) ? '✓ ' : '') + esc(n))).join("") + '</div>' : "";
+  return todo.length ? '<small>Appartamento da bloccare sugli altri portali (tocca quando fatto):</small><div class="chips">' + todo.map(n => ch(n, done.includes(n), (done.includes(n) ? '✓ ' : '') + esc(n))).join("") + '</div>' : "";
 }
 function renderCal(){
   const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() + calOff);
@@ -1092,7 +1092,7 @@ const logEv = (a, x, r, t, u) => {
   storia = storia.slice(0, 1500); save("alma:storico", storia);
 };
 const logMod = (a, b) => logEv(a, b.guest + " · " + b.room + " · " + fmt(b.ci) + " → " + fmt(b.co), b.room);
-/* una tantum: porta nello storico unico le note che stavano nelle singole camere */
+/* una tantum: porta nello storico unico le note che stavano nelle singogli appartamenti */
 {
   let mig = false;
   Object.entries(camere).forEach(([r, c]) => {
@@ -1118,7 +1118,7 @@ function renderHistCtl(){
     + '<div class="fields"><label>Cerca<input type="search" data-hs value="' + esc(H.s) + '" placeholder="ospite, testo…"></label>'
     + '<label>Azione<select data-hf="az">' + opt(acts, H.az, "Tutte") + '</select></label>'
     + '<label>Account<select data-hf="u">' + opt(names, H.u, "Tutti") + '</select></label>'
-    + '<label>Camera<select data-hf="r">' + opt(rooms, H.r, "Tutte") + '</select></label>'
+    + '<label>Appartamento<select data-hf="r">' + opt(rooms, H.r, "Tutte") + '</select></label>'
     + '<label>Dal<input type="date" data-hf="da" value="' + esc(H.da) + '"></label>'
     + '<label>Al<input type="date" data-hf="a" value="' + esc(H.a) + '"></label>'
     + '<label>Righe per volta<select data-hf="n">' + [10, 20, 30].map(n => '<option' + (H.n === n ? " selected" : "") + '>' + n + '</option>').join("") + '</select></label></div>'
@@ -1274,10 +1274,10 @@ function renderIc(){
   const imp = ical.imp[icRoom] || [], pn = portali.map(p => p.n), isG = !!ical.gruppi[icRoom], inG = gruppi.find(g => ical.gruppi[g].includes(icRoom));
   const righe = isG ? [["Calendario del gruppo (da incollare sull’annuncio condiviso)", ""]] : [["Tutti i canali", ""], ...pn.map(n => ["Da incollare su " + n, n])];
   renderGroups();
-  $("icBody").innerHTML = (inG ? '<p><b>' + esc(icRoom) + '</b> fa parte del gruppo «' + esc(inG) + '»: sul portale che ha l’annuncio condiviso usa il link del gruppo, non quello della singola camera.</p>' : "")
-    + '<b>Calendario di ' + esc(icRoom) + ' da dare ai portali</b><p>' + (isG ? "Blocca solo le notti in cui tutte le camere del gruppo (" + esc(ical.gruppi[icRoom].join(", ")) + ") sono occupate." : "Su ogni portale incolla il link che porta il suo nome: così non gli rimandi le sue stesse prenotazioni.") + '</p>'
+  $("icBody").innerHTML = (inG ? '<p><b>' + esc(icRoom) + '</b> fa parte del gruppo «' + esc(inG) + '»: sul portale che ha l’annuncio condiviso usa il link del gruppo, non quello della singol’appartamento.</p>' : "")
+    + '<b>Calendario di ' + esc(icRoom) + ' da dare ai portali</b><p>' + (isG ? "Blocca solo le notti in cui tutti gli appartamenti del gruppo (" + esc(ical.gruppi[icRoom].join(", ")) + ") sono occupate." : "Su ogni portale incolla il link che porta il suo nome: così non gli rimandi le sue stesse prenotazioni.") + '</p>'
     + (icOk() ? righe.map(([l, x], i) => '<div class="bk"><div style="flex:1;min-width:0"><small>' + esc(l) + '</small><input readonly value="' + esc(feedUrl(icRoom, x)) + '" style="width:100%"></div><button class="chip" data-cp="' + i + '">Copia</button></div>').join("") : '<div class="empty">Completa prima il collegamento.</div>')
-    + '<b style="display:block;margin-top:14px">Calendari dei portali da leggere</b><p>Incolla qui il link iCal che ti dà il portale per ' + esc(icRoom) + '.' + (isG ? " Le prenotazioni che arrivano vengono assegnate da ALMA a una camera libera del gruppo." : "") + '</p>'
+    + '<b style="display:block;margin-top:14px">Calendari dei portali da leggere</b><p>Incolla qui il link iCal che ti dà il portale per ' + esc(icRoom) + '.' + (isG ? " Le prenotazioni che arrivano vengono assegnate da ALMA a un appartamento libero del gruppo." : "") + '</p>'
     + (imp.length ? imp.map((c, i) => '<div class="bk"><div style="min-width:0"><small>' + esc(c.n) + '</small><b style="word-break:break-all;font-weight:500">' + esc(c.u) + '</b></div><button class="chip" data-id="' + i + '">Rimuovi</button></div>').join("") : '<div class="empty">Nessun calendario collegato.</div>')
     + '<div class="fields" style="margin-top:10px"><label>Portale<select id="icCan">' + (pn.length ? pn.map(n => '<option>' + esc(n) + '</option>').join("") : '<option value="">Aggiungi prima i portali in Prenotazioni</option>') + '</select></label>'
     + '<label>Link iCal<input id="icLnk" inputmode="url" placeholder="https://…ics"></label></div><button class="btn" id="icAdd">Collega</button>';
@@ -1287,7 +1287,7 @@ function renderGroups(){
   const el = $("icGroups"); if (!el) return;
   const gs = Object.keys(ical.gruppi);
   el.innerHTML = (gs.length ? gs.map(g => '<div class="bk"><div style="min-width:0"><b>' + esc(g) + '</b><small>' + esc(ical.gruppi[g].join(", ")) + '</small></div><button class="chip" data-gdel="' + esc(g) + '">Elimina</button></div>').join("") : '<div class="empty">Nessun gruppo.</div>')
-    + '<div class="fields" style="margin-top:10px"><label>Nome del gruppo<input id="icGName" placeholder="Camere 2 e 3"></label></div><div class="chips" style="margin-top:8px">'
+    + '<div class="fields" style="margin-top:10px"><label>Nome del gruppo<input id="icGName" placeholder="Appartamenti 2 e 3"></label></div><div class="chips" style="margin-top:8px">'
     + ROOMS.map(r => '<label class="chip" style="cursor:pointer"><input type="checkbox" data-gm="' + esc(r) + '" style="width:auto;min-height:0;margin-right:6px">' + esc(r) + '</label>').join("")
     + '</div><button class="btn" id="icGAdd" style="margin-top:8px">Crea gruppo</button>';
 }
@@ -1300,8 +1300,8 @@ $("icGroups").onclick = e => {
   if (!e.target.closest("#icGAdd")) return;
   const nome = $("icGName").value.trim(), membri = [...document.querySelectorAll("#icGroups [data-gm]")].filter(c => c.checked).map(c => c.dataset.gm);
   if (!nome) return toast("Scrivi il nome del gruppo");
-  if (ROOMS.includes(nome) || ical.gruppi[nome]) return toast("Esiste già una camera o un gruppo con questo nome");
-  if (membri.length < 2) return toast("Scegli almeno due camere");
+  if (ROOMS.includes(nome) || ical.gruppi[nome]) return toast("Esiste già un appartamento o un gruppo con questo nome");
+  if (membri.length < 2) return toast("Scegli almeno due appartamenti");
   const gia = membri.find(m => Object.values(ical.gruppi).some(l => l.includes(m)));
   if (gia) return toast(gia + " è già in un altro gruppo");
   ical.gruppi[nome] = membri; icRoom = nome; save("alma:ical", ical); renderIc(); toast("Gruppo creato");
@@ -1563,7 +1563,7 @@ function cpValida(code, room, excludeId){
   if (!c) return { ok: false, motivo: "Codice non valido" };
   if (c.attivo === false) return { ok: false, motivo: "Coupon non attivo", c };
   if (c.scade && c.scade < today()) return { ok: false, motivo: "Coupon scaduto", c };
-  if (room && c.camere && c.camere.length && !c.camere.includes(room)) return { ok: false, motivo: "Coupon non valido per questa camera", c };
+  if (room && c.camere && c.camere.length && !c.camere.includes(room)) return { ok: false, motivo: "Coupon non valido per questo appartamento", c };
   if ((cpUsiMap()[k] || []).filter(i => i !== excludeId).length >= (+c.usi || 1)) return { ok: false, motivo: "Coupon esaurito", c };
   return { ok: true, c };
 }
@@ -1718,7 +1718,7 @@ function pzRiga(cam, canale, uguali){
   const c = cam.canali || {};
   return (uguali ? c[PZ_COMUNE] : (c[canale] || c[PZ_COMUNE])) || {};
 }
-/* Un giorno, una camera: prezzo per ogni portale. Ordine: periodo -> weekend -> competitor -> portale (% e soglie) */
+/* Un giorno, un appartamento: prezzo per ogni portale. Ordine: periodo -> weekend -> competitor -> portale (% e soglie) */
 function pzGiorno(cfg, comp, room, g, canali){
   const cam = (cfg.camere || {})[room] || {}, base = pzNum(cam.base);
   if (!(base > 0)) return null;
@@ -1800,7 +1800,7 @@ function pzRenderPer(){
 }
 function pzRenderComp(){
   $("pzModoComp").value = pz.modoComp === "variazione" ? "variazione" : "livello";
-  $("pzModoCompTxt").textContent = pz.modoComp === "variazione" ? "Per ogni struttura ALMA misura di quanto il prezzo di un giorno sale o scende rispetto al suo prezzo medio, poi fa la media tra le strutture. Non conta se i competitor costano più o meno di te, conta solo la variazione. Servono almeno 2 rilevazioni per struttura." : "ALMA usa la media dei prezzi dei competitor per ogni giorno, con l’adeguamento in % che scegli per ogni camera.";
+  $("pzModoCompTxt").textContent = pz.modoComp === "variazione" ? "Per ogni struttura ALMA misura di quanto il prezzo di un giorno sale o scende rispetto al suo prezzo medio, poi fa la media tra le strutture. Non conta se i competitor costano più o meno di te, conta solo la variazione. Servono almeno 2 rilevazioni per struttura." : "ALMA usa la media dei prezzi dei competitor per ogni giorno, con l’adeguamento in % che scegli per ogni appartamento.";
   const l = pzComp.elenco.map((c, i) => [c, i]).sort((a, b) => a[0].da.localeCompare(b[0].da));
   $("pzCompL").innerHTML = l.length ? l.map(([c, i]) => '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>' + esc(c.nome || "Senza nome") + '</b> · ' + pzEur(c.prezzo) + '<br><small>' + fmt(c.da) + ' – ' + fmt(c.a || c.da) + '</small></span><button class="chip" data-cd="' + i + '">Elimina</button></div>').join("") : "<p>Nessun competitor inserito: ALMA usa i prezzi dei periodi.</p>";
 }
@@ -1808,7 +1808,7 @@ function pzRenderCol(){
   const cs = canali(), cm = pz.cm; $("pzTipo").value = cm.tipo || "";
   let h = "";
   if (cm.tipo === "smoobu") {
-    h += '<p>Smoobu accetta un solo prezzo per camera e lo pubblica sui portali collegati: ALMA gli manda quello del portale di riferimento. Le differenze tra portali vanno impostate dentro Smoobu. Le chiavi (SMOOBU_KEY e SMOOBU_SECRET) si inseriscono nelle Proprietà dello script, mai qui.</p>';
+    h += '<p>Smoobu accetta un solo prezzo per appartamento e lo pubblica sui portali collegati: ALMA gli manda quello del portale di riferimento. Le differenze tra portali vanno impostate dentro Smoobu. Le chiavi (SMOOBU_KEY e SMOOBU_SECRET) si inseriscono nelle Proprietà dello script, mai qui.</p>';
     h += '<div class="fields"><label>Portale di riferimento<select id="pzRif">' + cs.map(c => '<option' + (c === cm.canaleRif ? " selected" : "") + '>' + esc(c) + '</option>').join("") + '</select></label></div><div class="fields">' + ROOMS.map(r => '<label>ID appartamento Smoobu per ' + esc(r) + '<input data-sm="' + esc(r) + '" type="number" inputmode="numeric" value="' + (cm.map[r] || "") + '" placeholder="Vuoto = non inviare"></label>').join("") + '</div>';
   } else if (cm.tipo === "webhook") {
     h += '<p>ALMA manda un messaggio JSON con i prezzi di ogni portale spuntato qui sotto all’indirizzo salvato nelle Proprietà dello script (PREZZI_WEBHOOK, con PREZZI_WEBHOOK_TOKEN facoltativo). Chi lo riceve, per esempio uno scenario Make, aggiorna il channel manager.</p><p>Portali da aggiornare</p><div class="chips" id="pzInv">' + cs.map(c => '<button class="chip' + (pz.invia[c] !== false ? ' on' : '') + '" data-iv="' + esc(c) + '">' + esc(c) + '</button>').join("") + '</div>';
@@ -1823,7 +1823,7 @@ function pzRenderAnte(){
   $("paCh").innerHTML = cs.map(c => '<option' + (c === pzAn.ch ? " selected" : "") + '>' + esc(c) + '</option>').join("");
   const calc = pzCalcola(Object.assign({}, pz, { giorni: pzN }), pzComp, today(), cs)[pzAn.room];
   pzRenderLista();
-  $("pzAnte").innerHTML = calc ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.88rem"><tr style="text-align:left;color:var(--muted)"><th>Data</th><th>Periodo</th><th>' + (pz.modoComp === "variazione" ? "Mercato" : "Competitor") + '</th><th>Prezzo</th></tr>' + calc.map(d => { const x = d.prezzi[pzAn.ch]; return '<tr style="border-top:1px solid var(--line)"><td>' + pzGg(d.g) + '</td><td>' + esc([d.periodo, d.tipo].filter(Boolean).join(" · ") || "—") + '</td><td>' + (pz.modoComp === "variazione" ? (d.idx === null ? "—" : (d.idx > 0 ? "+" : "") + String(d.idx).replace(".", ",") + "% (" + d.n + ")") : (d.comp === null ? "—" : pzEur(d.comp) + " (" + d.n + ")")) + '</td><td><b>' + pzEur(x.p) + '</b>' + (x.lim ? ' <small>' + (x.lim === "min" ? "al minimo" : "al massimo") + '</small>' : "") + '</td></tr>'; }).join("") + '</table></div>' : "<p>Imposta il prezzo base di una camera per vedere l’anteprima.</p>";
+  $("pzAnte").innerHTML = calc ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.88rem"><tr style="text-align:left;color:var(--muted)"><th>Data</th><th>Periodo</th><th>' + (pz.modoComp === "variazione" ? "Mercato" : "Competitor") + '</th><th>Prezzo</th></tr>' + calc.map(d => { const x = d.prezzi[pzAn.ch]; return '<tr style="border-top:1px solid var(--line)"><td>' + pzGg(d.g) + '</td><td>' + esc([d.periodo, d.tipo].filter(Boolean).join(" · ") || "—") + '</td><td>' + (pz.modoComp === "variazione" ? (d.idx === null ? "—" : (d.idx > 0 ? "+" : "") + String(d.idx).replace(".", ",") + "% (" + d.n + ")") : (d.comp === null ? "—" : pzEur(d.comp) + " (" + d.n + ")")) + '</td><td><b>' + pzEur(x.p) + '</b>' + (x.lim ? ' <small>' + (x.lim === "min" ? "al minimo" : "al massimo") + '</small>' : "") + '</td></tr>'; }).join("") + '</table></div>' : "<p>Imposta il prezzo base di un appartamento per vedere l’anteprima.</p>";
 }
 let pzLCh = "";
 const pzGgBreve = g => new Date(g + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" });
@@ -1833,7 +1833,7 @@ function pzRenderLista(){
   const cs = canali(); if (!cs.includes(pzLCh)) pzLCh = cs[0];
   $("plCh").innerHTML = cs.map(c => '<option' + (c === pzLCh ? " selected" : "") + '>' + esc(c) + '</option>').join("");
   const calc = pzCalcola(pz, pzComp, today(), cs), rooms = Object.keys(calc);
-  if (!rooms.length) { $("plInfo").textContent = "Imposta il prezzo base di almeno una camera."; $("plList").innerHTML = ""; return; }
+  if (!rooms.length) { $("plInfo").textContent = "Imposta il prezzo base di almeno un appartamento."; $("plList").innerHTML = ""; return; }
   const fine = calc[rooms[0]][calc[rooms[0]].length - 1].g;
   $("plInfo").textContent = "Prezzi da impostare su " + pzLCh + ", dal " + pzGgBreve(today()) + " al " + pzGgBreve(fine) + ". Giorni consecutivi con lo stesso prezzo sono raggruppati: in Extranet e in Airbnb si imposta un intervallo di date alla volta.";
   $("plList").innerHTML = rooms.map(r => '<p style="margin-top:14px"><b>' + esc(r) + '</b></p>' + pzTratti(calc[r], pzLCh).map(t => '<p>' + esc(pzTrattoTxt(t)) + '</p>').join("")).join("");
@@ -1870,7 +1870,7 @@ $("pzProva").onclick = () => pzEsegui(true);
 $("pzInvia").onclick = () => pzEsegui(false);
 $("pzTabs").onclick = e => { const b = e.target.closest("[data-r]"); if (b) { pzLeggiCam(); pzRoom = b.dataset.r; pzRenderCam(); } };
 $("pzUg").onclick = e => { const b = e.target.closest("[data-u]"); if (b) { pzLeggiCam(); pz.uguali = b.dataset.u === "true"; pzRenderCam(); } };
-$("pzCamOk").onclick = () => { pzLeggiCam(); if (!(+pzCam(pzRoom).base > 0)) { toast("Inserisci il prezzo base"); return; } pzSalva(); pzRenderAnte(); toast("Camera salvata"); };
+$("pzCamOk").onclick = () => { pzLeggiCam(); if (!(+pzCam(pzRoom).base > 0)) { toast("Inserisci il prezzo base"); return; } pzSalva(); pzRenderAnte(); toast("Appartamento salvato"); };
 $("pzCopia").onclick = e => { const b = e.target.closest("[data-cp]"); if (!b) return; pzLeggiCam(); pz.camere[b.dataset.cp] = JSON.parse(JSON.stringify(pzCam(pzRoom))); pzSalva(); toast("Copiato su " + b.dataset.cp); };
 $("ppCam").onclick = e => { const b = e.target.closest("[data-pc]"); if (!b) return; const r = b.dataset.pc; ppRooms = ppRooms.includes(r) ? ppRooms.filter(x => x !== r) : ppRooms.concat(r); pzRenderPer(); };
 $("ppAdd").onclick = () => {
@@ -1919,14 +1919,14 @@ $("plCopia").onclick = async () => {
   const txt = pzLCh + "\n" + Object.keys(calc).map(r => r + "\n" + pzTratti(calc[r], pzLCh).map(pzTrattoTxt).join("\n")).join("\n\n");
   try { await navigator.clipboard.writeText(txt); toast("Lista copiata"); } catch (e) { toast("Copia non riuscita: usa il CSV"); } };
 $("plCsv").onclick = () => {
-  const cs = canali(), calc = pzCalcola(pz, pzComp, today(), cs), r = ["camera;portale;dal;al;prezzo"], dmy = g => g.slice(8) + "/" + g.slice(5, 7) + "/" + g.slice(0, 4);
+  const cs = canali(), calc = pzCalcola(pz, pzComp, today(), cs), r = ["appartamento;portale;dal;al;prezzo"], dmy = g => g.slice(8) + "/" + g.slice(5, 7) + "/" + g.slice(0, 4);
   Object.keys(calc).forEach(room => cs.forEach(c => pzTratti(calc[room], c).forEach(t => r.push([room, c, dmy(t.da), dmy(t.a), String(t.p).replace(".", ",")].join(";")))));
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + r.join("\n")], { type: "text/csv" })); a.download = "lista-prezzi-alma-domus.csv"; a.click(); };
 $("paRoom").onchange = () => { pzAn.room = $("paRoom").value; pzRenderAnte(); };
 $("paCh").onchange = () => { pzAn.ch = $("paCh").value; pzRenderAnte(); };
 $("paPiu").onclick = () => { pzN = Math.min(400, pzN + 30); pzRenderAnte(); };
 $("paCsv").onclick = () => {
-  const cs = canali(), calc = pzCalcola(pz, pzComp, today(), cs), r = ["camera;data;portale;prezzo"];
+  const cs = canali(), calc = pzCalcola(pz, pzComp, today(), cs), r = ["appartamento;data;portale;prezzo"];
   Object.keys(calc).forEach(room => calc[room].forEach(d => cs.forEach(c => r.push([room, d.g, c, String(d.prezzi[c].p).replace(".", ",")].join(";")))));
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + r.join("\n")], { type: "text/csv" })); a.download = "prezzi-alma-domus.csv"; a.click(); };
 $("pzReset").onclick = async () => { const r = await pzServer({ azione: "prezzi-reset" }); if (r) toast("Al prossimo invio ALMA rimanda tutti i prezzi"); };
@@ -1940,7 +1940,7 @@ function renderCoupon(){
   $("cpList").innerHTML = ids.length ? ids.map(g => {
     const l = grp[g], open = g in cpOpen ? cpOpen[g] : l.length <= 5, c0 = l[0];
     const usati = l.reduce((a, c) => a + cpUsati(c), 0), tot = l.reduce((a, c) => a + (+c.usi || 1), 0);
-    return '<div class="bk" style="display:block"><button class="mlrow" data-cg="' + esc(g) + '"><b>' + esc(c0.nome || "Coupon") + (l.length > 1 ? " · " + l.length + " codici" : "") + '</b><small>' + esc(cpDesc(c0)) + " · " + esc((c0.camere && c0.camere.length ? c0.camere.join(", ") : "tutte le camere")) + " · usati " + usati + "/" + tot + (c0.scade ? " · fino al " + fmt(c0.scade) : "") + '</small></button>'
+    return '<div class="bk" style="display:block"><button class="mlrow" data-cg="' + esc(g) + '"><b>' + esc(c0.nome || "Coupon") + (l.length > 1 ? " · " + l.length + " codici" : "") + '</b><small>' + esc(cpDesc(c0)) + " · " + esc((c0.camere && c0.camere.length ? c0.camere.join(", ") : "tutti gli appartamenti")) + " · usati " + usati + "/" + tot + (c0.scade ? " · fino al " + fmt(c0.scade) : "") + '</small></button>'
       + (open ? '<div style="margin-top:8px">' + (l.length > 1 ? '<div class="chips"><button class="chip" data-ccopy="' + esc(g) + '">Copia elenco codici e link</button></div>' : "") + l.map(c => {
           const st = cpStato(c), qr = cpQrId === c.id, lk = cpLink(c.codice);
           return '<div style="border-top:1px solid var(--line);padding:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-family:monospace;font-size:1.02rem">' + esc(c.codice) + '</b><span class="tag' + (st === "Attivo" ? "" : " off") + '">' + st + ' · ' + cpUsati(c) + '/' + (+c.usi || 1) + '</span></div>'
@@ -1961,7 +1961,7 @@ $("cpAdd").onclick = () => {
   const camere = [...document.querySelectorAll("#cpRooms [data-cr]")].filter(c => c.checked).map(c => c.dataset.cr);
   if (tipo === "percentuale" && !(val >= 1 && val <= 100)) return toast("La percentuale deve essere tra 1 e 100");
   if (tipo === "euro" && !(val > 0)) return toast("Scrivi l’importo dello sconto");
-  if (!camere.length) return toast("Scegli almeno una camera");
+  if (!camere.length) return toast("Scegli almeno un appartamento");
   const scade = $("cpScade").value; if (scade && scade < today()) return toast("La data di scadenza è già passata");
   const molti = qta > 1 && $("cpMod").value === "molti", custom = NORM($("cpCodice").value);
   if (!molti && custom && coupons.some(c => NORM(c.codice) === custom)) return toast("Esiste già un coupon con questo codice");
@@ -2002,7 +2002,7 @@ function cpVerifica(codice){
   const st = cpStato(c), usati = cpUsati(c), ok = st === "Attivo";
   const rich = load("alma:richieste", []).filter(r => r.coupon && NORM(r.coupon.codice) === k);
   out.innerHTML = '<p><b style="color:' + (ok ? "var(--ok,#1e7e46)" : "#c0392b") + '">' + (ok ? "Valido" : "Non utilizzabile: " + st.toLowerCase()) + '</b> · <b style="font-family:monospace">' + esc(c.codice) + '</b></p>'
-    + '<p>' + esc(cpDesc(c)) + '<br>Camere: ' + esc(c.camere && c.camere.length ? c.camere.join(", ") : "tutte") + '<br>Usi: ' + usati + ' su ' + (+c.usi || 1) + (c.scade ? '<br>Valido fino al ' + fmt(c.scade) : "") + '<br>Creato come «' + esc(c.nome || "Coupon") + '»</p>'
+    + '<p>' + esc(cpDesc(c)) + '<br>Appartamenti: ' + esc(c.camere && c.camere.length ? c.camere.join(", ") : "tutte") + '<br>Usi: ' + usati + ' su ' + (+c.usi || 1) + (c.scade ? '<br>Valido fino al ' + fmt(c.scade) : "") + '<br>Creato come «' + esc(c.nome || "Coupon") + '»</p>'
     + (rich.length ? '<b>Usato da</b>' + rich.map(r => '<div class="bk"><div><b>' + esc(r.guest) + '</b><small>' + esc(r.room) + ' · ' + fmt(r.ci) + ' → ' + fmt(r.co) + '</small></div><span class="tag' + (r.stato === "Annullata" ? " off" : "") + '">' + esc(r.stato) + '</span></div>').join("") : '<p><small>Nessuna richiesta lo ha ancora usato.</small></p>');
 }
 $("cpVerBtn").onclick = () => cpVerifica($("cpVer").value);
