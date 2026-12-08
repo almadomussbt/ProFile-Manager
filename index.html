@@ -80,6 +80,9 @@ input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .tile:hover{border-color:var(--accent)}
 .tile b{font-size:.95rem}
 .tile span{font-size:.85rem;color:var(--muted)}
+.gt{margin:18px 0 0;font-size:.74rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.gt:first-child{margin-top:4px}
+.subcap{padding:10px 14px 2px;font-size:.7rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .empty{grid-column:1/-1;padding:18px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center;font-size:.95rem}
 .calc{max-width:320px;margin:14px auto 0}
 .cd{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 16px;text-align:right;margin-bottom:12px;min-height:76px}
@@ -214,14 +217,18 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
   </button>
   <div class="sub" id="gestSub">
     <a class="item" href="#gestore" data-view="gestore">Home</a>
+    <div class="subcap">Prenotazioni e calendari</div>
     <a class="item" href="#prenotazioni" data-view="prenotazioni">Prenotazioni</a>
+    <a class="item" href="#ical" data-view="ical">Calendari iCal</a>
+    <div class="subcap">Camere e attività</div>
     <a class="item" href="#camere" data-view="camere">Camere</a>
+    <a class="item" href="#storico" data-view="storico">Storico</a>
+    <div class="subcap">Prezzi e promozioni</div>
+    <a class="item" href="#prezzi" data-view="prezzi">Prezzi automatici</a>
+    <a class="item" href="#coupon" data-view="coupon">Coupon</a>
+    <div class="subcap">Conti e comunicazione</div>
     <a class="item" href="#contabilita" data-view="contabilita">Contabilità</a>
     <a class="item" href="#mail" data-view="mail" id="mailItem">Mail<i class="badge" id="mailBadge" hidden></i></a>
-    <a class="item" href="#storico" data-view="storico">Storico</a>
-    <a class="item" href="#ical" data-view="ical">Calendari iCal</a>
-    <a class="item" href="#coupon" data-view="coupon">Coupon</a>
-    <a class="item" href="#prezzi" data-view="prezzi">Prezzi automatici</a>
   </div>
 </nav>
 
@@ -256,7 +263,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
       <button class="acc-head sm" data-acc="accSchede" aria-expanded="true"><b>Schede</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="accSchede">
       <p>Da qui si torna a tutte le schede del Gestore.</p>
-      <div class="grid" id="schede"></div>
+      <div id="schede"></div>
       </div>
     </section>
     <section class="card">
@@ -724,6 +731,10 @@ function toast(msg){
    Compaiono in automatico nella home del Gestore e hanno il pulsante «Torna al Gestore». */
 const SCHEDE = [{ id: "prenotazioni", title: "Prenotazioni", desc: "Dal sito e dai portali" }, { id: "camere", title: "Camere", desc: "Prezzi, pulizie, storico, note" }, { id: "contabilita", title: "Contabilità", desc: "Resoconti, fatture, ricevute, strumenti" }, { id: "mail", title: "Mail", desc: "Posta, avvisi e invii automatici" }, { id: "prezzi", title: "Prezzi automatici", desc: "Periodi, competitor e portali" }];
 SCHEDE.forEach(s => { VIEWS[s.id] = { crumb: "Gestore", title: s.title, text: s.text || "Scheda in costruzione.", parent: "gestore", url: s.url || "" }; });
+/* Schede che hanno già la loro vista in VIEWS: qui servono solo per il riquadro nella home. */
+const SCHEDE_EXTRA = [{ id: "ical", title: "Calendari iCal", desc: "Sincronizza Booking, Airbnb e altri portali" }, { id: "storico", title: "Storico", desc: "Tutte le azioni in un elenco" }, { id: "coupon", title: "Coupon", desc: "Codici sconto con QR code" }];
+/* Argomenti della home e del menu. Una scheda che non è in nessun gruppo compare comunque, sotto «Altre schede». */
+const GRUPPI = [{ t: "Prenotazioni e calendari", ids: ["prenotazioni", "ical"] }, { t: "Camere e attività", ids: ["camere", "storico"] }, { t: "Prezzi e promozioni", ids: ["prezzi", "coupon"] }, { t: "Conti e comunicazione", ids: ["contabilita", "mail"] }];
 
 const ANAG = [["nome","Nome della struttura"],["titolare","Titolare / referente"],["indirizzo","Indirizzo"],["cap","CAP"],["citta","Città"],["provincia","Provincia"],["telefono","Telefono"],["email","Email"],["sito","Sito web"],["piva","Partita IVA / Codice fiscale"],["cin","CIN"],["checkin","Orario check-in"],["checkout","Orario check-out"]];
 const ANAG_KEY = "alma:anagrafica";
@@ -744,9 +755,12 @@ function renderAnagrafica(){
   setAnagMode(!Object.values(anagData).some(Boolean));
 }
 function renderSchede(){
-  $("schede").innerHTML = SCHEDE.length
-    ? SCHEDE.map(s => { const n = s.id === "mail" ? mailN() : 0; return '<a class="tile' + (n ? " alert" : "") + '" href="#' + s.id + '"><b>' + s.title + '</b><span>' + (s.desc || "") + '</span>' + (n ? '<i class="badge">' + n + '</i>' : "") + '</a>'; }).join("")
-    : '<div class="empty">Nessuna scheda ancora: le aggiungeremo qui, una alla volta.</div>';
+  const tutte = SCHEDE.concat(SCHEDE_EXTRA), perId = {}; tutte.forEach(x => { perId[x.id] = x; });
+  const usati = new Set(), gruppi = GRUPPI.map(g => ({ t: g.t, l: g.ids.map(i => perId[i]).filter(Boolean) }));
+  gruppi.forEach(g => g.l.forEach(x => usati.add(x.id)));
+  const altre = tutte.filter(x => !usati.has(x.id)); if (altre.length) gruppi.push({ t: "Altre schede", l: altre });
+  const tile = s => { const n = s.id === "mail" ? mailN() : 0; return '<a class="tile' + (n ? " alert" : "") + '" href="#' + s.id + '"><b>' + s.title + '</b><span>' + (s.desc || "") + '</span>' + (n ? '<i class="badge">' + n + '</i>' : "") + '</a>'; };
+  $("schede").innerHTML = gruppi.filter(g => g.l.length).map(g => '<p class="gt">' + g.t + '</p><div class="grid">' + g.l.map(tile).join("") + '</div>').join("") || '<div class="empty">Nessuna scheda ancora: le aggiungeremo qui, una alla volta.</div>';
 }
 $("anagHead").onclick = () => {
   const open = $("anagBody").hidden;
