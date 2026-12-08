@@ -116,6 +116,7 @@ button:disabled{opacity:.6;cursor:default}
     if (!room()) return;
     fetch(S + "?action=disp&room=" + encodeURIComponent(room())).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) return;
+      if (j.room && ROOM && j.room !== ROOM) { ROOM = j.room; setTitle(); }
       occupati = j.occupati || [];
       if (j.oggi) { $("ci").min = j.oggi; $("co").min = plus(j.oggi, 1); }
       if (occupati.length) $("occ").textContent = "Date già occupate: " + occupati.slice(0, 8).map(function (x) { return fmt(x.ci) + " → " + fmt(x.co); }).join(" · ") + (occupati.length > 8 ? " …" : "");

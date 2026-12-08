@@ -105,3 +105,9 @@ Procedura a costo zero, senza channel manager né rilevazione dei competitor: il
 3. Le festività nazionali 2027-2030 sono nel foglio *Festività*; aggiungi lì eventi locali e ponti.
 
 Il promemoria: l'ultimo giorno di ogni mese ALMA mostra un avviso nella scheda Mail e manda una mail. Per attivarlo esegui una volta `attivaPromemoriaPrezzi` nello script Google (controllo ogni giorno alle 8).
+
+## Rinominare le camere
+
+In **Gestore > Camere > Nomi degli appartamenti** puoi cambiare il nome delle camere (per esempio «Appartamento 1»). ALMA scarica prima una copia di sicurezza di tutti i dati, poi aggiorna prenotazioni, prezzi, calendari, coupon e impostazioni, e ricarica la pagina. Sugli altri dispositivi ricarica ALMA dopo la modifica.
+
+I vecchi nomi restano validi come alias (`alias` nel documento `ical`): i link dei calendari già inseriti su Airbnb e Booking e quelli del modulo di richiesta continuano a funzionare. Il testo libero (note, nomi di gruppi) non viene toccato. Se vuoi rinominare anche un gruppo di camere, il suo link cambia e va aggiornato sui portali.

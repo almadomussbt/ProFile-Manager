@@ -562,6 +562,16 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
       <div class="chips" id="camTabs"></div>
     </section>
     <section class="card">
+      <button class="acc-head sm" data-acc="accNomi" aria-expanded="false"><b>Nomi degli appartamenti</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accNomi" hidden>
+        <p>Cambia il nome con cui compaiono prenotazioni, prezzi, calendari, coupon e modulo di richiesta. I link dei calendari già inseriti su Airbnb e Booking, e i link del modulo, continuano a funzionare. Su un altro telefono o computer, dopo la modifica, ricarica ALMA.</p>
+        <div id="nmRighe"></div>
+        <div class="row"><button class="chip" id="nmNum">Usa «Appartamento 1, 2, 3»</button></div>
+        <div class="row" style="margin-top:14px"><button class="btn" id="nmOk">Rinomina</button></div>
+        <p id="nmTxt"></p>
+      </div>
+    </section>
+    <section class="card">
       <button class="acc-head sm" data-acc="accPrezzi" aria-expanded="false"><b>Prezzi a notte</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
       <div class="accbody" id="accPrezzi" hidden>
       <p>Il prezzo interno è quello del sito del B&amp;B, poi uno per ogni portale.</p>
@@ -760,7 +770,7 @@ let portali = load("alma:portali", PORTALI_DEF), prenot = icBuild(load("alma:pre
 const fmt = d => d ? new Date(d + "T00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "—";
 const nights = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5));
 const canali = () => ["Sito", ...portali.map(p => p.n)];
-const ROOMS = ["Camera 1", "Camera 2", "Camera 3"];
+const ROOMS = (() => { const l = load("alma:stanze", null); return Array.isArray(l) && l.length >= 1 && l.length <= 12 && l.every(x => typeof x === "string" && x) ? l : ["Camera 1", "Camera 2", "Camera 3"]; })();
 const iso = d => d.toLocaleDateString("sv-SE");
 let calOff = 0;
 
@@ -899,7 +909,7 @@ function fillCam(){
   if (!$("lgDate").value) $("lgDate").value = today();
   setMsg();
 }
-function renderCam(){
+function renderCam(){ nmRender();
   $("camTabs").innerHTML = ROOMS.map(r => '<button class="chip' + (r === camSel ? ' on' : '') + '" data-r="' + esc(r) + '">' + esc(r) + '</button>').join("");
 }
 const addLog = (r, t, x, d) => logEv(t, x, r, d && d !== today() ? new Date(d + "T12:00:00").toISOString() : "");
@@ -1563,6 +1573,81 @@ function bkCpUpdate(){
 ["bkRoom", "bkChan", "bkIn", "bkOut"].forEach(id => $(id).addEventListener("change", bkCpUpdate));
 function cpLive(){ if (!$("cpView").hidden) renderCoupon(); }
 
+/* ---------- nomi degli appartamenti ---------- */
+/* NOMI-STANZE inizio: funzioni pure (provate fuori dal browser) */
+const nmHas = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function nmDeep(v, mappa, st){
+  if (typeof v === "string") { if (nmHas(mappa, v)) { st.n++; return mappa[v]; } return v; }
+  if (Array.isArray(v)) return v.map(x => nmDeep(x, mappa, st));
+  if (v && typeof v === "object") {
+    const o = {};
+    Object.keys(v).forEach(k => { const nk = nmHas(mappa, k) ? mappa[k] : k; if (nk !== k) st.n++; if (nmHas(o, nk)) st.coll = true; o[nk] = nmDeep(v[k], mappa, st); });
+    return o;
+  }
+  return v;
+}
+/* vecchio nome -> nome attuale: i link già messi sui portali continuano a funzionare */
+function nmAlias(alias0, mappa, attuali){
+  const al = {};
+  Object.keys(alias0 || {}).forEach(k => { const v = nmHas(mappa, alias0[k]) ? mappa[alias0[k]] : alias0[k]; if (v !== k) al[k] = v; });
+  Object.keys(mappa).forEach(o => { if (mappa[o] !== o) al[o] = mappa[o]; });
+  attuali.forEach(r => { delete al[r]; });
+  return al;
+}
+/* NOMI-STANZE fine */
+const NM_SALTA = ["alma:ical-eventi", "alma:ical-stato", "alma:mail-posta", "alma:mail-alert", "alma:mail-log", "alma:mail-letti", "alma:prezzi-stato", "alma:prezzi-log", "alma:stanze"];
+let nmPend = null;
+function nmPiano(mappa){
+  const docs = []; let coll = false, haIcal = false;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i); if (!k.startsWith("alma:") || NM_SALTA.includes(k)) continue;
+    let v; try { v = JSON.parse(localStorage.getItem(k)); } catch (e) { continue; }
+    let alias0 = null;
+    if (k === "alma:ical" && v && typeof v === "object") { haIcal = true; alias0 = v.alias || {}; v = Object.assign({}, v); delete v.alias; }
+    const st = { n: 0, coll: false }, nuovo = nmDeep(v, mappa, st);
+    if (st.coll) coll = true;
+    if (st.n || k === "alma:ical") docs.push({ k: k, nuovo: nuovo, n: st.n, alias0: alias0 });
+  }
+  if (!haIcal) docs.push({ k: "alma:ical", nuovo: { url: "", tok: "", app: "", imp: {}, gruppi: {} }, n: 0, alias0: {} });
+  return { docs: docs, coll: coll };
+}
+function nmCopia(){
+  const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("alma:")) o[k] = localStorage.getItem(k); }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(o)], { type: "application/json" })); a.download = "alma-copia-prima-rinomina-" + iso(new Date()) + ".json"; a.click();
+}
+function nmRender(){
+  if (!$("nmRighe")) return;
+  $("nmRighe").innerHTML = '<div class="fields">' + ROOMS.map((r, i) => '<label>' + esc(r) + '<input data-nm="' + i + '" maxlength="40" value="' + esc(r) + '"></label>').join("") + '</div>';
+  nmPend = null; $("nmOk").textContent = "Rinomina"; $("nmTxt").textContent = "";
+}
+function nmLeggi(){
+  const n = [...$("nmRighe").querySelectorAll("[data-nm]")].map(i => i.value.trim().replace(/\s+/g, " "));
+  if (n.some(x => !x)) return toast("Scrivi un nome per ogni appartamento");
+  if (n.some(x => x.length > 40 || /[|<>"\\\u0000-\u001f]/.test(x))) return toast("Nome non valido: massimo 40 caratteri, senza | < > \" \\");
+  if (new Set(n.map(x => x.toLowerCase())).size !== n.length) return toast("Due appartamenti hanno lo stesso nome");
+  if (n.some(x => ical.gruppi && ical.gruppi[x])) return toast("Esiste già un gruppo con questo nome");
+  return n;
+}
+$("nmNum").onclick = () => { $("nmRighe").querySelectorAll("[data-nm]").forEach((i, k) => { i.value = "Appartamento " + (k + 1); }); nmPend = null; $("nmOk").textContent = "Rinomina"; };
+$("nmOk").onclick = () => {
+  const n = nmLeggi(); if (!n) return;
+  const mappa = {}; ROOMS.forEach((r, i) => { if (n[i] !== r) mappa[r] = n[i]; });
+  if (!Object.keys(mappa).length) return toast("Nessun nome cambiato");
+  const piano = nmPiano(mappa);
+  if (piano.coll) return toast("Uno dei nuovi nomi è già usato nei dati: sceglierne un altro");
+  if (nmPend !== JSON.stringify(mappa)) {
+    nmPend = JSON.stringify(mappa);
+    $("nmTxt").textContent = Object.keys(mappa).map(o => o + " → " + mappa[o]).join(" · ") + ". Verranno aggiornati " + piano.docs.reduce((a, d) => a + d.n, 0) + " dati in " + piano.docs.filter(d => d.n).length + " elenchi (prenotazioni, prezzi, calendari, coupon). Prima ALMA scarica una copia di sicurezza. Tocca ancora per confermare.";
+    $("nmOk").textContent = "Conferma e rinomina"; return;
+  }
+  nmCopia();
+  const attuali = ROOMS.map(r => nmHas(mappa, r) ? mappa[r] : r);
+  piano.docs.forEach(d => { const v = d.nuovo; if (d.k === "alma:ical") { v.alias = nmAlias(d.alias0, mappa, attuali); v.stanze = attuali.slice(); } save(d.k, v); });
+  save("alma:stanze", attuali);
+  $("nmOk").disabled = true; $("nmTxt").textContent = "Aggiornamento in corso: non chiudere la pagina…";
+  setTimeout(() => location.reload(), 3000);
+};
+
 /* ---------- prezzi automatici ---------- */
 /* PREZZI-MOTORE inizio: identico in index.html e in alma-server-apps-script.gs, non modificarlo in un solo file */
 const PZ_COMUNE = "_";
@@ -1664,7 +1749,7 @@ const pzVuoto = () => ({ base: "", adegua: 0, peso: 100, usa: true, canali: { [P
 let pz = Object.assign({ modo: "spento", modoComp: "variazione", giorni: 120, arrotonda: 1, weekend: 0, minComp: 1, uguali: true, camere: {}, periodi: [], invia: {} }, load("alma:prezzi-auto", {}));
 pz.cm = Object.assign({ tipo: "", canaleRif: "", map: {} }, pz.cm);
 let pzComp = load("alma:prezzi-comp", { elenco: [] }), pzRoom = ROOMS[0], pzPend = "", pzSrv = null, pzN = 31, pzAn = { room: ROOMS[0], ch: "" };
-const pzCam = r => (pz.camere[r] = pz.camere[r] || pzVuoto());
+const pzCam = r => { const c = (pz.camere[r] = pz.camere[r] || pzVuoto()); if (!c.canali) c.canali = pzVuoto().canali; return c; };
 const pzSalva = () => { pz.canaliElenco = canali(); save("alma:prezzi-auto", pz); };
 const pzSalvaComp = () => save("alma:prezzi-comp", pzComp);
 const pzNumIn = id => { const v = $(id).value.trim().replace(",", "."); return v === "" ? "" : +v; };

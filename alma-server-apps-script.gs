@@ -147,6 +147,7 @@ function invia_(a, oggetto, testo, tipo, chi, id, replyTo) {
 function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (x) { return json_({ ok: false, errore: "richiesta non valida" }); }
+  if (b && b.room) b.room = stanzaAttuale_(b.room);
   if (b.azione === "richiesta") { try { return richiesta_(b); } catch (err) { return json_({ ok: false, errore: "Errore del server: riprova più tardi." }); } }
   if (!ok_(b.codice, "CODICE_APP")) return json_({ ok: false, errore: "non autorizzato" });
   try {
@@ -471,11 +472,12 @@ function avvisa_(conflitti) {
 /* ---------- richieste web: feed .ics e controllo immediato ---------- */
 function doGet(e) {
   const p = e.parameter || {};
+  if (p.room) p.room = stanzaAttuale_(p.room);
   if (p.action === "coupon") return coupon_(p); // pubblico: verifica di un codice
   if (p.action === "disp") { // pubblico: solo date occupate, nessun dato personale
     const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
     const occ = occupati_(nostre_(), leggi_("ical-eventi", []), String(p.room || "")).filter(o => o.co >= oggi).sort((a, b) => a.ci.localeCompare(b.ci));
-    return json_({ ok: true, oggi: oggi, occupati: occ });
+    return json_({ ok: true, oggi: oggi, occupati: occ, room: String(p.room || "") });
   }
   if (p.action === "feed") {
     if (!ok_(p.tok, "TOKEN")) return ContentService.createTextOutput("non autorizzato");
@@ -490,6 +492,12 @@ function doGet(e) {
     catch (err) { return json_({ ok: false, errore: String(err.message || err) }); }
   }
   return json_({ ok: true });
+}
+// Se una camera è stata rinominata in ALMA, i vecchi link (calendari sui portali, modulo di richiesta) puntano al nome attuale
+function stanzaAttuale_(nome) {
+  nome = String(nome || ""); if (!nome) return nome;
+  const al = leggi_("ical", {}).alias || {};
+  return Object.prototype.hasOwnProperty.call(al, nome) ? String(al[nome]) : nome;
 }
 const json_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 
