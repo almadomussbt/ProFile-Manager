@@ -3,11 +3,11 @@
  *
  * Questo script gira sui server Google anche quando ALMA è chiusa. Ogni 5 minuti:
  *  - legge i calendari dei portali (Booking, Airbnb...) e li salva su Firestore;
- *  - ti avvisa in ALMA (e per mail) se due prenotazioni si sovrappongono nella stessa camera;
+ *  - ti avvisa in ALMA (e per mail) se due prenotazioni si sovrappongono nello stesso appartamento;
  *  - legge la tua posta Gmail non letta (messaggi con etichetta "ALMA" o di ospiti con prenotazione)
  *    e la mostra nella scheda Mail di ALMA;
  *  - manda le mail automatiche agli ospiti (conferma, promemoria, ringraziamento) se attivate.
- * Inoltre invia le mail scritte da te nella scheda Mail e pubblica il calendario .ics di ogni camera.
+ * Inoltre invia le mail scritte da te nella scheda Mail e pubblica il calendario .ics di ogni appartamento.
  * Riceve anche le richieste di prenotazione dal modulo pubblico (richiesta.html): le salva "In attesa",
  * ti avvisa per mail e in ALMA, e quando le confermi o le annulli scrive a te e all'ospite.
  *
@@ -234,11 +234,11 @@ function validaCoupon_(lista, usi, codice, room, oggi) {
   if (!c) return { ok: false, motivo: "Codice non valido" };
   if (c.attivo === false) return { ok: false, motivo: "Coupon non attivo", c: c };
   if (c.scade && c.scade < oggi) return { ok: false, motivo: "Coupon scaduto", c: c };
-  if (room && c.camere && c.camere.length && c.camere.indexOf(room) < 0) return { ok: false, motivo: "Coupon non valido per questa camera", c: c };
+  if (room && c.camere && c.camere.length && c.camere.indexOf(room) < 0) return { ok: false, motivo: "Coupon non valido per questo appartamento", c: c };
   if (((usi || {})[k] || []).length >= (+c.usi || 1)) return { ok: false, motivo: "Coupon esaurito", c: c };
   return { ok: true, c: c };
 }
-// Importo indicativo con il prezzo a notte "Sito" della camera (se impostato in ALMA)
+// Importo indicativo con il prezzo a notte "Sito" dell’appartamento (se impostato in ALMA)
 function stimaCoupon_(c, prezzo, notti) {
   if (!(prezzo > 0) || !(notti > 0)) return null;
   const r = x => Math.round(x * 100) / 100, totale = r(prezzo * notti);
@@ -249,7 +249,7 @@ function stimaCoupon_(c, prezzo, notti) {
   sconto = r(Math.min(sconto, totale));
   return { notti: notti, prezzoNotte: prezzo, totale: totale, sconto: sconto, finale: r(totale - sconto) };
 }
-// prezzo a notte della camera per il canale (se manca, quello "Sito")
+// prezzo a notte dell’appartamento per il canale (se manca, quello "Sito")
 const prezzoCamera_ = (room, chan) => { const c = (leggi_("camere", {})[room] || {}).prezzi || {}; return +c[chan] > 0 ? +c[chan] : (+c.Sito > 0 ? +c.Sito : 0); };
 const prezzoSito_ = room => prezzoCamera_(room, "Sito");
 const nottiTra_ = (ci, co) => Math.round((Date.parse(co) - Date.parse(ci)) / 864e5);
@@ -291,7 +291,7 @@ function validaRichiesta_(b, oggi, stanze) {
     note: String(b.note || "").trim().slice(0, 500), ci: String(b.ci || ""), co: String(b.co || ""), n: parseInt(b.n, 10), coupon: String(b.coupon || "").trim().slice(0, 30) };
   if (b.hp) return { errore: "Richiesta non valida." };
   if (!(+b.fm >= 3000)) return { errore: "Riprova tra qualche secondo." };
-  if (!d.room || d.room.length > 40 || (stanze.length && stanze.indexOf(d.room) < 0)) return { errore: "Camera non valida." };
+  if (!d.room || d.room.length > 40 || (stanze.length && stanze.indexOf(d.room) < 0)) return { errore: "Appartamento non valido." };
   if (d.guest.length < 2 || d.guest.length > 80) return { errore: "Scrivi nome e cognome." };
   if (!MAILOK_(d.mail) || d.mail.length > 120) return { errore: "Email non valida." };
   if (!iso.test(d.ci) || !iso.test(d.co)) return { errore: "Date non valide." };
@@ -463,7 +463,7 @@ function avvisa_(conflitti) {
   nuovi.forEach(c => alert_("sovrapposizione", "Doppia prenotazione", c.testo, c.chiave));
   if (nuovi.length) {
     GmailApp.sendEmail(EMAIL, "ALMA: DOPPIA PRENOTAZIONE da risolvere",
-      "Due prenotazioni si sovrappongono nella stessa camera:\n\n" + nuovi.map(c => "• " + c.testo).join("\n") +
+      "Due prenotazioni si sovrappongono nello stesso appartamento:\n\n" + nuovi.map(c => "• " + c.testo).join("\n") +
       "\n\nCancella o sposta una delle due dal portale interessato prima possibile.");
   }
   props.setProperty("noti", JSON.stringify(conflitti.map(c => c.chiave)));
@@ -493,7 +493,7 @@ function doGet(e) {
   }
   return json_({ ok: true });
 }
-// Se una camera è stata rinominata in ALMA, i vecchi link (calendari sui portali, modulo di richiesta) puntano al nome attuale
+// Se un appartamento è stato rinominato in ALMA, i vecchi link (calendari sui portali, modulo di richiesta) puntano al nome attuale
 function stanzaAttuale_(nome) {
   nome = String(nome || ""); if (!nome) return nome;
   const al = leggi_("ical", {}).alias || {};
@@ -553,9 +553,9 @@ function trovaConflitti_(manuali, eventi) {
   return out;
 }
 
-// Un evento per ogni prenotazione non annullata della camera. Niente nomi ospiti: ai portali basta "Non disponibile".
+// Un evento per ogni prenotazione non annullata dell’appartamento. Niente nomi ospiti: ai portali basta "Non disponibile".
 // "excl": non rimanda a un portale le sue stesse prenotazioni.
-// "vuoto": giorno passato usato come segnaposto se la camera non ha prenotazioni (alcuni portali rifiutano un calendario senza eventi)
+// "vuoto": giorno passato usato come segnaposto se l’appartamento non ha prenotazioni (alcuni portali rifiutano un calendario senza eventi)
 function creaIcs_(pren, room, excl, ora, vuoto) {
   const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ALMA ProFile Manager//IT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:ALMA " + room];
   pren.filter(b => b.room === room && b.status !== "Annullata" && b.ci && b.co &&
@@ -571,8 +571,8 @@ function creaIcs_(pren, room, excl, ora, vuoto) {
   return L.join("\r\n") + "\r\n";
 }
 
-// Camere uguali sullo stesso annuncio (es. "Camere 2 e 3"): il calendario del gruppo blocca una notte
-// solo quando TUTTE le camere del gruppo sono occupate (da chiunque, portale compreso).
+// Appartamenti uguali sullo stesso annuncio (es. "Appartamenti 2 e 3"): il calendario del gruppo blocca una notte
+// solo quando TUTTI gli appartamenti del gruppo sono occupate (da chiunque, portale compreso).
 function creaIcsGruppo_(pren, membri, nome, ora, vuoto) {
   const att = pren.filter(b => membri.indexOf(b.room) >= 0 && b.status !== "Annullata" && b.ci && b.co);
   const per = membri.map(m => { const set = {}; att.filter(b => b.room === m).forEach(b => { for (let d = b.ci, n = 0; d < b.co && n < 800; d = giornoDopo_(d), n++) set[d] = 1; }); return set; });
@@ -581,7 +581,7 @@ function creaIcsGruppo_(pren, membri, nome, ora, vuoto) {
   return creaIcs_(ev.map(e => ({ id: "gruppo-" + String(nome).replace(/[^A-Za-z0-9]+/g, "") + "-" + e.ci, room: nome, ci: e.ci, co: e.co, status: "Confermata", chan: "" })), nome, "", ora, vuoto);
 }
 
-// Le prenotazioni di un annuncio condiviso (es. Airbnb "Camere 2 e 3") vengono assegnate a una camera del gruppo:
+// Le prenotazioni di un annuncio condiviso (es. Airbnb "Appartamenti 2 e 3") vengono assegnate a un appartamento del gruppo:
 // resta quella già assegnata se è ancora libera, altrimenti la prima libera. Se non ce n'è una libera finisce
 // nella prima (e compare l'avviso di sovrapposizione).
 function assegnaGruppi_(eventi, prima, gruppi, fissi) {
@@ -633,7 +633,7 @@ function leggiIcs_(testo, fmt) {
 }
 
 /* ---------- prezzi automatici ----------
- * ALMA calcola i prezzi di ogni camera per i prossimi giorni (periodo, weekend, media dei competitor, % e soglie di ogni portale)
+ * ALMA calcola i prezzi di ogni appartamento per i prossimi giorni (periodo, weekend, media dei competitor, % e soglie di ogni portale)
  * e li manda al channel manager, che li pubblica su Airbnb, Booking ecc.
  * Documenti Firestore: prezzi-auto (regole, scritte da ALMA), prezzi-comp (competitor, scritti da ALMA),
  * prezzi-inviati (cosa è già stato mandato), prezzi-stato e prezzi-log (scritti qui).
@@ -695,7 +695,7 @@ function pzRiga(cam, canale, uguali){
   const c = cam.canali || {};
   return (uguali ? c[PZ_COMUNE] : (c[canale] || c[PZ_COMUNE])) || {};
 }
-/* Un giorno, una camera: prezzo per ogni portale. Ordine: periodo -> weekend -> competitor -> portale (% e soglie) */
+/* Un giorno, un appartamento: prezzo per ogni portale. Ordine: periodo -> weekend -> competitor -> portale (% e soglie) */
 function pzGiorno(cfg, comp, room, g, canali){
   const cam = (cfg.camere || {})[room] || {}, base = pzNum(cam.base);
   if (!(base > 0)) return null;
