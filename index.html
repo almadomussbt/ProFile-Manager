@@ -221,7 +221,6 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <a class="item" href="#storico" data-view="storico">Storico</a>
     <a class="item" href="#ical" data-view="ical">Calendari iCal</a>
     <a class="item" href="#coupon" data-view="coupon">Coupon</a>
-    <a class="item" href="#prezzi" data-view="prezzi">Prezzi automatici</a>
   </div>
 </nav>
 
@@ -377,114 +376,6 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
       <div class="chips" style="margin-top:8px"><button class="btn" id="cpVerBtn">Verifica</button><button class="chip" id="cpScan" hidden>Scansiona QR</button></div>
       <video id="cpVideo" hidden playsinline muted style="width:100%;border-radius:12px;margin-top:8px"></video>
       <div id="cpVerOut" style="margin-top:8px"></div>
-    </section>
-  </div>
-  <div id="pzView" class="stack" hidden>
-    <section class="card">
-      <p>ALMA calcola il prezzo a notte di ogni camera in base al periodo e alla media dei competitor, applica le regole di ogni portale e manda le variazioni al channel manager, che le pubblica su Airbnb, Booking ecc.</p>
-      <div class="chips" id="pzModo"></div>
-      <p id="pzModoTxt"></p>
-      <div class="row" style="margin-top:14px">
-        <button class="btn ghost" id="pzProva">Controlla ora (senza inviare)</button>
-        <button class="btn" id="pzInvia">Invia ora</button>
-      </div>
-      <div id="pzStato"></div>
-    </section>
-    <section class="card">
-      <button class="acc-head sm" data-acc="accPzCam" aria-expanded="false"><b>Camere: prezzo base e regole dei portali</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="accbody" id="accPzCam" hidden>
-        <div class="chips" id="pzTabs"></div>
-        <div class="fields">
-          <label><span id="lbBaseT">Prezzo base a notte (€)</span><input id="pzBase" type="number" min="0" step="0.5" inputmode="decimal"></label>
-          <label>Segui i competitor<select id="pzUsa"><option value="si">Sì</option><option value="no">No, solo periodo</option></select></label>
-          <label id="lbAdegua">Rispetto alla media competitor (%)<input id="pzAdegua" type="number" step="0.5" inputmode="decimal" placeholder="Es. -5 = 5% sotto la media"></label>
-          <label id="lbPeso">Peso dei competitor (%)<input id="pzPeso" type="number" min="0" max="100" step="5" inputmode="decimal" placeholder="100 = solo competitor"></label>
-          <label id="lbIner">Inerenza (%): quanta variazione del mercato seguire<input id="pzIner" type="number" min="0" max="300" step="5" inputmode="decimal" placeholder="100 = tutta, 50 = metà"></label>
-        </div>
-        <p id="pzCamTxt"></p>
-        <div class="chips" id="pzUg"></div>
-        <p id="pzUgTxt"></p>
-        <div id="pzRighe"></div>
-        <div class="row" style="margin-top:14px"><button class="btn" id="pzCamOk">Salva camera</button></div>
-        <p style="margin-top:14px"><b>Copia queste impostazioni su</b></p>
-        <div class="chips" id="pzCopia"></div>
-      </div>
-    </section>
-    <section class="card">
-      <button class="acc-head sm" data-acc="accPzPer" aria-expanded="false"><b>Periodi e weekend</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="accbody" id="accPzPer" hidden>
-        <p>Un periodo cambia il prezzo base (in percentuale) o lo sostituisce con un prezzo fisso. Se due periodi si sovrappongono vale quello più in alto: spostalo con ↑.</p>
-        <div id="pzPeriodi"></div>
-        <div class="fields">
-          <label>Nome<input id="ppNome" placeholder="Es. Estate"></label>
-          <label>Dal<input id="ppDa" type="date"></label>
-          <label>Al (compreso)<input id="ppA" type="date"></label>
-          <label>Tipo<select id="ppModo"><option value="pct">Percentuale sul prezzo base</option><option value="fisso">Prezzo fisso a notte</option></select></label>
-          <label>Valore (% oppure €)<input id="ppVal" type="number" step="0.5" inputmode="decimal"></label>
-        </div>
-        <p>Camere (nessuna scelta = tutte)</p>
-        <div class="chips" id="ppCam"></div>
-        <div class="row" style="margin-top:14px"><button class="btn ghost" id="ppAdd">Aggiungi periodo</button></div>
-        <div class="fields" style="margin-top:22px">
-          <label>Maggiorazione venerdì e sabato (%)<input id="pzWe" type="number" step="0.5" inputmode="decimal"></label>
-          <label>Orizzonte (giorni da calcolare)<input id="pzGiorni" type="number" min="7" max="400" step="1" inputmode="numeric"></label>
-          <label>Arrotonda a<select id="pzTondo"><option value="1">1 €</option><option value="0.5">0,50 €</option><option value="5">5 €</option><option value="0">Nessun arrotondamento</option></select></label>
-          <label>Competitor minimi per usare la media<input id="pzMinC" type="number" min="1" step="1" inputmode="numeric"></label>
-        </div>
-        <button class="btn" id="pzRegOk">Salva regole</button>
-      </div>
-    </section>
-    <section class="card">
-      <button class="acc-head sm" data-acc="accPzComp" aria-expanded="false"><b>Competitor intorno a te</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="accbody" id="accPzComp" hidden>
-        <div class="fields"><label>Come usare i competitor<select id="pzModoComp"><option value="variazione">Variazione percentuale del mercato</option><option value="livello">Prezzo medio dei competitor</option></select></label></div>
-        <p id="pzModoCompTxt"></p>
-        <p>I prezzi dei competitor non si leggono in automatico: li rilevi tu dai portali e li scrivi qui. Per un buon risultato rileva ogni struttura del centro in almeno 5 date diverse: una infrasettimanale di bassa stagione, un weekend normale, un ponte, metà luglio e Ferragosto.</p>
-        <p><b>Rilevazione rapida</b>: scegli le date e scrivi una struttura per riga, con il prezzo a notte.</p>
-        <div class="fields">
-          <label>Dal<input id="pqDa" type="date"></label>
-          <label>Al (compreso, vuoto = solo quel giorno)<input id="pqA" type="date"></label>
-        </div>
-        <label>Struttura; prezzo (una per riga)<textarea id="pqRows" rows="4" placeholder="B&amp;B Il Borgo; 95&#10;Affittacamere Sole; 80,50"></textarea></label>
-        <div class="row" style="margin-top:10px"><button class="btn" id="pqOk">Aggiungi rilevazione</button></div>
-        <p style="margin-top:22px"><b>Rilevazioni inserite</b></p>
-        <div id="pzCompL"></div>
-        <div class="fields">
-          <label>Struttura<input id="pcNome" placeholder="Es. B&amp;B Il Borgo"></label>
-          <label>Dal<input id="pcDa" type="date"></label>
-          <label>Al (compreso)<input id="pcA" type="date"></label>
-          <label>Prezzo a notte (€)<input id="pcPr" type="number" min="0" step="0.5" inputmode="decimal"></label>
-        </div>
-        <div class="row"><button class="btn ghost" id="pcAdd">Aggiungi competitor</button></div>
-        <label style="margin-top:22px">Incolla più righe: struttura; dal; al; prezzo (date come 25/12/2026 o 2026-12-25)<textarea id="pcImp" rows="4" placeholder="B&amp;B Il Borgo; 01/07/2027; 31/08/2027; 115,00"></textarea></label>
-        <div class="row" style="margin-top:10px"><button class="btn ghost" id="pcImpOk">Importa righe</button><button class="btn ghost" id="pcSvuota">Svuota i periodi già passati</button></div>
-      </div>
-    </section>
-    <section class="card">
-      <button class="acc-head sm" data-acc="accPzCol" aria-expanded="false"><b>Collegamento ai portali</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="accbody" id="accPzCol" hidden>
-        <p>Airbnb e Booking non permettono a un singolo host di cambiare i prezzi da programmi propri: servono un channel manager già collegato ai portali. ALMA gli manda i prezzi calcolati e lui li pubblica.</p>
-        <div class="fields"><label>Channel manager<select id="pzTipo"><option value="">Nessuno (solo anteprima)</option><option value="smoobu">Smoobu</option><option value="webhook">Altro, tramite webhook (Make, Zapier…)</option></select></label></div>
-        <div id="pzColDet"></div>
-        <div class="row" style="margin-top:14px"><button class="btn" id="pzColOk">Salva collegamento</button><button class="btn ghost" id="pzVer">Verifica collegamento</button></div>
-        <p id="pzVerOut"></p>
-      </div>
-    </section>
-    <section class="card">
-      <button class="acc-head sm" data-acc="accPzAnte" aria-expanded="false"><b>Anteprima dei prezzi</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="accbody" id="accPzAnte" hidden>
-        <div class="fields"><label>Camera<select id="paRoom"></select></label><label>Portale<select id="paCh"></select></label></div>
-        <div id="pzAnte"></div>
-        <div class="row" style="margin-top:14px"><button class="chip" id="paPiu">Mostra altri giorni</button><button class="btn ghost" id="paCsv">Scarica tutti i prezzi (CSV)</button></div>
-      </div>
-    </section>
-    <section class="card">
-      <button class="acc-head sm" data-acc="accPzLog" aria-expanded="false"><b>Registro degli invii</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="accbody" id="accPzLog" hidden>
-        <div id="pzLog"></div>
-        <p>Se hai cambiato i prezzi a mano sul channel manager e vuoi che ALMA rimandi tutto:</p>
-        <button class="btn ghost" id="pzReset">Rimanda tutti i prezzi al prossimo invio</button>
-      </div>
     </section>
   </div>
   <div id="mailView" class="stack" hidden>
@@ -699,7 +590,7 @@ function toast(msg){
 }
 /* Schede del Gestore: aggiungi qui ogni nuova scheda {id, title, desc}.
    Compaiono in automatico nella home del Gestore e hanno il pulsante «Torna al Gestore». */
-const SCHEDE = [{ id: "prenotazioni", title: "Prenotazioni", desc: "Dal sito e dai portali" }, { id: "camere", title: "Camere", desc: "Prezzi, pulizie, storico, note" }, { id: "contabilita", title: "Contabilità", desc: "Resoconti, fatture, ricevute, strumenti" }, { id: "mail", title: "Mail", desc: "Posta, avvisi e invii automatici" }, { id: "prezzi", title: "Prezzi automatici", desc: "Periodi, competitor e portali" }];
+const SCHEDE = [{ id: "prenotazioni", title: "Prenotazioni", desc: "Dal sito e dai portali" }, { id: "camere", title: "Camere", desc: "Prezzi, pulizie, storico, note" }, { id: "contabilita", title: "Contabilità", desc: "Resoconti, fatture, ricevute, strumenti" }, { id: "mail", title: "Mail", desc: "Posta, avvisi e invii automatici" }];
 SCHEDE.forEach(s => { VIEWS[s.id] = { crumb: "Gestore", title: s.title, text: s.text || "Scheda in costruzione.", parent: "gestore", url: s.url || "" }; });
 
 const ANAG = [["nome","Nome della struttura"],["titolare","Titolare / referente"],["indirizzo","Indirizzo"],["cap","CAP"],["citta","Città"],["provincia","Provincia"],["telefono","Telefono"],["email","Email"],["sito","Sito web"],["piva","Partita IVA / Codice fiscale"],["cin","CIN"],["checkin","Orario check-in"],["checkout","Orario check-out"]];
@@ -1549,232 +1440,6 @@ function bkCpUpdate(){
 ["bkCoupon"].forEach(id => $(id).addEventListener("input", bkCpUpdate));
 ["bkRoom", "bkChan", "bkIn", "bkOut"].forEach(id => $(id).addEventListener("change", bkCpUpdate));
 function cpLive(){ if (!$("cpView").hidden) renderCoupon(); }
-
-/* ---------- prezzi automatici ---------- */
-/* PREZZI-MOTORE inizio: identico in index.html e in alma-server-apps-script.gs, non modificarlo in un solo file */
-const PZ_COMUNE = "_";
-const pzNum = v => (v === "" || v === null || v === undefined || isNaN(+v)) ? null : +v;
-const pzPiu = (g, n) => { const d = new Date(g + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const pzDow = g => new Date(g + "T12:00:00Z").getUTCDay();
-const pzTondo = (x, passo) => { const p = pzNum(passo); return p > 0 ? Math.round(x / p) * p : Math.round(x * 100) / 100; };
-function pzMedia(elenco, room, g, minN){
-  const v = (elenco || []).filter(c => c && +c.prezzo > 0 && c.da && c.da <= g && g <= (c.a || c.da) && (!c.camere || !c.camere.length || c.camere.indexOf(room) >= 0)).map(c => +c.prezzo);
-  if (!v.length || v.length < Math.max(1, +minN || 1)) return null;
-  return { media: v.reduce((a, b) => a + b, 0) / v.length, n: v.length };
-}
-const pzGiorniN = (da, a) => Math.max(1, Math.round((new Date((a || da) + "T12:00:00Z") - new Date(da + "T12:00:00Z")) / 864e5) + 1);
-/* Indice di mercato: per ogni struttura, quanto il prezzo del giorno si discosta dal suo prezzo medio (pesato sui giorni rilevati); poi media tra strutture.
-   Servono almeno 2 rilevazioni per struttura, altrimenti non si può misurare nessuna variazione. */
-function pzIndice(elenco, room, g, minN){
-  const per = {};
-  (elenco || []).filter(c => c && +c.prezzo > 0 && c.da && (!c.camere || !c.camere.length || c.camere.indexOf(room) >= 0)).forEach(c => { const k = String(c.nome || "").trim().toLowerCase(); (per[k] = per[k] || []).push(c); });
-  const v = [];
-  Object.keys(per).forEach(k => {
-    const l = per[k]; if (l.length < 2) return;
-    let s = 0, n = 0; l.forEach(c => { const d = pzGiorniN(c.da, c.a); s += +c.prezzo * d; n += d; });
-    const base = s / n, oggi = l.filter(c => c.da <= g && g <= (c.a || c.da));
-    if (!oggi.length || !(base > 0)) return;
-    v.push(oggi.reduce((a, c) => a + +c.prezzo, 0) / oggi.length / base - 1);
-  });
-  if (!v.length || v.length < Math.max(1, +minN || 1)) return null;
-  return { idx: v.reduce((a, b) => a + b, 0) / v.length, n: v.length };
-}
-function pzPeriodo(cfg, room, g){
-  return (cfg.periodi || []).find(p => p && p.da && p.a && p.da <= g && g <= p.a && (!p.camere || !p.camere.length || p.camere.indexOf(room) >= 0)) || null;
-}
-function pzRiga(cam, canale, uguali){
-  const c = cam.canali || {};
-  return (uguali ? c[PZ_COMUNE] : (c[canale] || c[PZ_COMUNE])) || {};
-}
-/* Un giorno, una camera: prezzo per ogni portale. Ordine: periodo -> weekend -> competitor -> portale (% e soglie) */
-function pzGiorno(cfg, comp, room, g, canali){
-  const cam = (cfg.camere || {})[room] || {}, base = pzNum(cam.base);
-  if (!(base > 0)) return null;
-  const per = pzPeriodo(cfg, room, g);
-  let rif = base;
-  if (per) { const val = pzNum(per.valore) || 0; rif = per.modo === "fisso" ? (val > 0 ? val : base) : base * (1 + val / 100); }
-  const we = pzNum(cfg.weekend) || 0, dw = pzDow(g);
-  if (we && (dw === 5 || dw === 6)) rif = rif * (1 + we / 100);
-  const variaz = cfg.modoComp === "variazione", usa = cam.usa !== false;
-  const m = usa && !variaz ? pzMedia((comp || {}).elenco, room, g, cfg.minComp) : null;
-  const iv = usa && variaz ? pzIndice((comp || {}).elenco, room, g, cfg.minComp) : null;
-  let target = rif;
-  if (m) {
-    const pe = pzNum(cam.peso), peso = Math.min(100, Math.max(0, pe === null ? 100 : pe));
-    target = (m.media * (1 + (pzNum(cam.adegua) || 0) / 100) * peso + rif * (100 - peso)) / 100;
-  } else if (iv) {
-    const ik = pzNum(cam.inerenza), ine = Math.min(300, Math.max(0, ik === null ? 100 : ik));
-    target = base * (1 + ine / 100 * iv.idx);
-  }
-  const out = { g: g, periodo: per ? (per.nome || "") : "", comp: m ? Math.round(m.media * 100) / 100 : null, idx: iv ? Math.round(iv.idx * 1000) / 10 : null, n: m ? m.n : iv ? iv.n : 0, prezzi: {} };
-  canali.forEach(ch => {
-    const r = pzRiga(cam, ch, cfg.uguali !== false);
-    let p = pzTondo(target * (1 + (pzNum(r.pct) || 0) / 100), cfg.arrotonda), lim = "";
-    const mn = pzNum(r.min), mx = pzNum(r.max);
-    if (mx !== null && p > mx) { p = mx; lim = "max"; }
-    if (mn !== null && p < mn) { p = mn; lim = "min"; }
-    out.prezzi[ch] = { p: Math.round(p * 100) / 100, lim: lim };
-  });
-  return out;
-}
-function pzCalcola(cfg, comp, oggi, canali){
-  const giorni = Math.min(400, Math.max(1, Math.floor(+cfg.giorni || 120))), res = {};
-  Object.keys(cfg.camere || {}).forEach(room => {
-    const l = [];
-    for (let i = 0; i < giorni; i++) { const x = pzGiorno(cfg, comp, room, pzPiu(oggi, i), canali); if (x) l.push(x); }
-    if (l.length) res[room] = l;
-  });
-  return res;
-}
-/* PREZZI-MOTORE fine */
-const pzVuoto = () => ({ base: "", adegua: 0, peso: 100, usa: true, canali: { [PZ_COMUNE]: { pct: 0, min: "", max: "" } } });
-let pz = Object.assign({ modo: "spento", modoComp: "variazione", giorni: 120, arrotonda: 1, weekend: 0, minComp: 1, uguali: true, camere: {}, periodi: [], invia: {} }, load("alma:prezzi-auto", {}));
-pz.cm = Object.assign({ tipo: "", canaleRif: "", map: {} }, pz.cm);
-let pzComp = load("alma:prezzi-comp", { elenco: [] }), pzRoom = ROOMS[0], pzPend = "", pzSrv = null, pzN = 31, pzAn = { room: ROOMS[0], ch: "" };
-const pzCam = r => (pz.camere[r] = pz.camere[r] || pzVuoto());
-const pzSalva = () => { pz.canaliElenco = canali(); save("alma:prezzi-auto", pz); };
-const pzSalvaComp = () => save("alma:prezzi-comp", pzComp);
-const pzNumIn = id => { const v = $(id).value.trim().replace(",", "."); return v === "" ? "" : +v; };
-const pzEur = n => n === null || n === undefined || n === "" ? "—" : (+n).toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " €";
-const pzData = s => { s = String(s).trim(); let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/) || null; if (m) return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2); m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/); return m ? m[3] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2) : ""; };
-const pzGg = g => new Date(g + "T12:00:00").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" });
-
-function pzLeggiCam(){
-  if ($("accPzCam").hidden && !$("pzBase").value && !$("pzRighe").innerHTML) return;
-  const c = pzCam(pzRoom);
-  c.base = pzNumIn("pzBase"); c.usa = $("pzUsa").value !== "no"; c.adegua = pzNumIn("pzAdegua"); c.peso = pzNumIn("pzPeso"); c.inerenza = pzNumIn("pzIner");
-  $("pzRighe").querySelectorAll("[data-ch]").forEach(i => { const r = (c.canali[i.dataset.ch] = c.canali[i.dataset.ch] || {}); r[i.dataset.f] = i.value.trim() === "" ? "" : +i.value.replace(",", "."); });
-}
-function pzRenderCam(){
-  const cs = canali(), c = pzCam(pzRoom);
-  $("pzTabs").innerHTML = ROOMS.map(r => '<button class="chip' + (r === pzRoom ? ' on' : '') + '" data-r="' + esc(r) + '">' + esc(r) + '</button>').join("");
-  const vr = pz.modoComp === "variazione";
-  $("lbBaseT").textContent = vr ? "Prezzo medio a notte (€)" : "Prezzo base a notte (€)";
-  $("lbAdegua").hidden = vr; $("lbPeso").hidden = vr; $("lbIner").hidden = !vr; $("pzIner").value = c.inerenza === "" ? "" : (c.inerenza ?? 100);
-  $("pzCamTxt").textContent = vr ? "Il prezzo è il tuo prezzo medio più o meno la variazione media dei competitor di quel giorno, moltiplicata per l’inerenza (100 = la segui tutta, 50 = metà, 0 = prezzo fisso). Nei giorni senza rilevazioni vale il prezzo del periodo." : "Dove non ci sono competitor per la data, vale il prezzo del periodo. Con peso inferiore a 100 il prezzo è una miscela tra competitor e prezzo del periodo.";
-  $("pzBase").value = c.base; $("pzUsa").value = c.usa === false ? "no" : "si"; $("pzAdegua").value = c.adegua === "" ? "" : (c.adegua || 0); $("pzPeso").value = c.peso === "" ? "" : (c.peso === undefined ? 100 : c.peso);
-  $("pzUg").innerHTML = [[true, "Stesse regole per tutti i portali"], [false, "Regole diverse per portale"]].map(([k, t]) => '<button class="chip' + ((pz.uguali !== false) === k ? ' on' : '') + '" data-u="' + k + '">' + t + '</button>').join("");
-  $("pzUgTxt").textContent = pz.uguali !== false ? "Un solo adeguamento e le stesse soglie per tutti i portali." : "Ogni portale ha il suo adeguamento e le sue soglie. Esempio: Booking +15% per coprire la commissione.";
-  const righe = pz.uguali !== false ? [[PZ_COMUNE, "Tutti i portali"]] : cs.map(x => [x, x]);
-  $("pzRighe").innerHTML = righe.map(([k, t]) => { const r = (c.canali[k] = c.canali[k] || Object.assign({}, c.canali[PZ_COMUNE] || { pct: 0 }));
-    return '<div class="fields"><label>' + esc(t) + ': adeguamento (%)<input data-ch="' + esc(k) + '" data-f="pct" type="number" step="0.5" inputmode="decimal" value="' + (r.pct ?? "") + '"></label><label>Minimo (€)<input data-ch="' + esc(k) + '" data-f="min" type="number" min="0" step="0.5" inputmode="decimal" value="' + (r.min ?? "") + '"></label><label>Massimo (€)<input data-ch="' + esc(k) + '" data-f="max" type="number" min="0" step="0.5" inputmode="decimal" value="' + (r.max ?? "") + '"></label></div>'; }).join("");
-  $("pzCopia").innerHTML = ROOMS.filter(r => r !== pzRoom).map(r => '<button class="chip" data-cp="' + esc(r) + '">' + esc(r) + '</button>').join("");
-}
-let ppRooms = [];
-function pzRenderPer(){
-  $("pzPeriodi").innerHTML = pz.periodi.length ? pz.periodi.map((p, i) => '<div class="item-row" style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>' + esc(p.nome || "Periodo") + '</b><br><small>' + fmt(p.da) + ' – ' + fmt(p.a) + ' · ' + (p.modo === "fisso" ? pzEur(p.valore) + ' a notte' : (p.valore > 0 ? "+" : "") + p.valore + '%') + (p.camere && p.camere.length ? ' · ' + esc(p.camere.join(", ")) : '') + '</small></span><span class="row"><button class="chip" data-pu="' + i + '" aria-label="Sposta su">↑</button><button class="chip" data-pd="' + i + '">Elimina</button></span></div>').join("") : "<p>Nessun periodo: vale sempre il prezzo base.</p>";
-  $("ppCam").innerHTML = ROOMS.map(r => '<button class="chip' + (ppRooms.includes(r) ? ' on' : '') + '" data-pc="' + esc(r) + '">' + esc(r) + '</button>').join("");
-  $("pzWe").value = pz.weekend ?? 0; $("pzGiorni").value = pz.giorni ?? 120; $("pzTondo").value = String(pz.arrotonda ?? 1); $("pzMinC").value = pz.minComp ?? 1;
-}
-function pzRenderComp(){
-  $("pzModoComp").value = pz.modoComp === "variazione" ? "variazione" : "livello";
-  $("pzModoCompTxt").textContent = pz.modoComp === "variazione" ? "Per ogni struttura ALMA misura di quanto il prezzo di un giorno sale o scende rispetto al suo prezzo medio, poi fa la media tra le strutture. Non conta se i competitor costano più o meno di te, conta solo la variazione. Servono almeno 2 rilevazioni per struttura." : "ALMA usa la media dei prezzi dei competitor per ogni giorno, con l’adeguamento in % che scegli per ogni camera.";
-  const l = pzComp.elenco.map((c, i) => [c, i]).sort((a, b) => a[0].da.localeCompare(b[0].da));
-  $("pzCompL").innerHTML = l.length ? l.map(([c, i]) => '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span><b>' + esc(c.nome || "Senza nome") + '</b> · ' + pzEur(c.prezzo) + '<br><small>' + fmt(c.da) + ' – ' + fmt(c.a || c.da) + '</small></span><button class="chip" data-cd="' + i + '">Elimina</button></div>').join("") : "<p>Nessun competitor inserito: ALMA usa i prezzi dei periodi.</p>";
-}
-function pzRenderCol(){
-  const cs = canali(), cm = pz.cm; $("pzTipo").value = cm.tipo || "";
-  let h = "";
-  if (cm.tipo === "smoobu") {
-    h += '<p>Smoobu accetta un solo prezzo per camera e lo pubblica sui portali collegati: ALMA gli manda quello del portale di riferimento. Le differenze tra portali vanno impostate dentro Smoobu. Le chiavi (SMOOBU_KEY e SMOOBU_SECRET) si inseriscono nelle Proprietà dello script, mai qui.</p>';
-    h += '<div class="fields"><label>Portale di riferimento<select id="pzRif">' + cs.map(c => '<option' + (c === cm.canaleRif ? " selected" : "") + '>' + esc(c) + '</option>').join("") + '</select></label></div><div class="fields">' + ROOMS.map(r => '<label>ID appartamento Smoobu per ' + esc(r) + '<input data-sm="' + esc(r) + '" type="number" inputmode="numeric" value="' + (cm.map[r] || "") + '" placeholder="Vuoto = non inviare"></label>').join("") + '</div>';
-  } else if (cm.tipo === "webhook") {
-    h += '<p>ALMA manda un messaggio JSON con i prezzi di ogni portale spuntato qui sotto all’indirizzo salvato nelle Proprietà dello script (PREZZI_WEBHOOK, con PREZZI_WEBHOOK_TOKEN facoltativo). Chi lo riceve, per esempio uno scenario Make, aggiorna il channel manager.</p><p>Portali da aggiornare</p><div class="chips" id="pzInv">' + cs.map(c => '<button class="chip' + (pz.invia[c] !== false ? ' on' : '') + '" data-iv="' + esc(c) + '">' + esc(c) + '</button>').join("") + '</div>';
-  } else h += "<p>Senza channel manager vedi i prezzi calcolati nell’anteprima e li scarichi in CSV, ma non vengono inviati.</p>";
-  $("pzColDet").innerHTML = h;
-  if (pzSrv && cm.tipo === "smoobu" && pzSrv.smoobu && pzSrv.smoobu.appartamenti) $("pzColDet").insertAdjacentHTML("beforeend", "<p>Appartamenti trovati in Smoobu: " + pzSrv.smoobu.appartamenti.map(a => esc(a.nome) + " (" + a.id + ")").join(", ") + "</p>");
-}
-function pzRenderAnte(){
-  const cs = canali(), rooms = ROOMS.filter(r => +(pz.camere[r] || {}).base > 0);
-  if (!cs.includes(pzAn.ch)) pzAn.ch = cs[0]; if (!rooms.includes(pzAn.room)) pzAn.room = rooms[0] || ROOMS[0];
-  $("paRoom").innerHTML = ROOMS.map(r => '<option' + (r === pzAn.room ? " selected" : "") + '>' + esc(r) + '</option>').join("");
-  $("paCh").innerHTML = cs.map(c => '<option' + (c === pzAn.ch ? " selected" : "") + '>' + esc(c) + '</option>').join("");
-  const calc = pzCalcola(Object.assign({}, pz, { giorni: pzN }), pzComp, today(), cs)[pzAn.room];
-  $("pzAnte").innerHTML = calc ? '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.88rem"><tr style="text-align:left;color:var(--muted)"><th>Data</th><th>Periodo</th><th>' + (pz.modoComp === "variazione" ? "Mercato" : "Competitor") + '</th><th>Prezzo</th></tr>' + calc.map(d => { const x = d.prezzi[pzAn.ch]; return '<tr style="border-top:1px solid var(--line)"><td>' + pzGg(d.g) + '</td><td>' + esc(d.periodo || "—") + '</td><td>' + (pz.modoComp === "variazione" ? (d.idx === null ? "—" : (d.idx > 0 ? "+" : "") + String(d.idx).replace(".", ",") + "% (" + d.n + ")") : (d.comp === null ? "—" : pzEur(d.comp) + " (" + d.n + ")")) + '</td><td><b>' + pzEur(x.p) + '</b>' + (x.lim ? ' <small>' + (x.lim === "min" ? "al minimo" : "al massimo") + '</small>' : "") + '</td></tr>'; }).join("") + '</table></div>' : "<p>Imposta il prezzo base di una camera per vedere l’anteprima.</p>";
-}
-function pzRenderStato(){
-  const s = load("alma:prezzi-stato", null), l = load("alma:prezzi-log", []);
-  const nome = { spento: "Spento", prova: "Prova", attivo: "Attivo" };
-  $("pzModo").innerHTML = ["spento", "prova", "attivo"].map(k => '<button class="chip' + (pz.modo === k ? ' on' : '') + '" data-pm="' + k + '">' + (pzPend === k ? "Tocca ancora per attivare" : nome[k]) + '</button>').join("");
-  $("pzModoTxt").textContent = { spento: "Non calcola e non invia nulla.", prova: "Ogni 6 ore calcola e ti mostra cosa cambierebbe, senza inviare nulla ai portali.", attivo: "Ogni 6 ore invia ai portali, tramite il channel manager, i prezzi che cambiano." }[pz.modo] || "";
-  $("pzInvia").disabled = pz.modo !== "attivo";
-  $("pzStato").innerHTML = s ? '<p style="margin-top:14px">Ultimo controllo: ' + new Date(s.ts).toLocaleString("it-IT") + ' · ' + (s.prova ? "in prova, nulla inviato" : "invio reale") + ' · variazioni: ' + s.modifiche + (s.prova ? "" : " · inviate: " + s.inviate) + '</p>' + (s.errori || []).map(e => '<p><b>Errore:</b> ' + esc(e) + '</p>').join("") + (s.note || []).map(e => '<p>' + esc(e) + '</p>').join("") + (s.prova && s.esempi && s.esempi.length ? '<p>Cosa cambierebbe: ' + s.esempi.map(e => esc(e.room) + ", " + esc(e.ch) + ", " + pzGg(e.g) + ": " + (e.da === null ? "" : pzEur(e.da) + " → ") + pzEur(e.a)).join(" · ") + '</p>' : "") : '<p style="margin-top:14px">Nessun controllo eseguito. Per l’esecuzione automatica lancia una volta «attivaPrezzi» nello script Google.</p>';
-  $("pzLog").innerHTML = l.length ? l.slice(0, 15).map(x => '<p>' + new Date(x.t).toLocaleString("it-IT") + ' · ' + esc(x.room) + ' · ' + esc(x.ch) + ' · ' + x.n + ' giorni (' + fmt(x.da) + ' – ' + fmt(x.a) + ')</p>').join("") : "<p>Nessun invio ancora.</p>";
-}
-function pzRender(){ pzRenderStato(); pzRenderCam(); pzRenderPer(); pzRenderComp(); pzRenderCol(); pzRenderAnte(); }
-function pzLive(){ if (!$("pzView").hidden) pzRenderStato(); }
-async function pzServer(body){
-  if (!mlOk()) { toast("Collega prima lo script in Calendari iCal"); return null; }
-  try { const r = await mlPost(body); if (!r || r.ok === false) { toast((r && r.errore) || "Operazione non riuscita"); return null; } return r; } catch (e) { toast("Il server non risponde"); return null; }
-}
-async function pzEsegui(prova){
-  pzLeggiCam(); pzSalva(); pzSalvaComp(); toast("Calcolo in corso…");
-  await new Promise(r => setTimeout(r, 1800)); // lascia arrivare le regole su Firestore prima che il server le legga
-  const r = await pzServer({ azione: "prezzi-ora", prova: prova }); if (!r) return;
-  save("alma:prezzi-stato", r.stato); pzRenderStato();
-  toast(r.stato.errori.length ? "Finito con errori: guarda il riepilogo" : (r.stato.prova ? r.stato.modifiche + " variazioni da inviare (nulla inviato)" : r.stato.inviate + " prezzi inviati"));
-}
-$("pzModo").onclick = e => { const b = e.target.closest("[data-pm]"); if (!b) return; const k = b.dataset.pm;
-  if (k === "attivo" && pz.modo !== "attivo") {
-    if (!pz.cm.tipo) { toast("Scegli prima il channel manager"); return; }
-    if (pzPend !== "attivo") { pzPend = "attivo"; pzRenderStato(); return; }
-  }
-  pzPend = ""; pz.modo = k; pzLeggiCam(); pzSalva(); pzRenderStato(); };
-$("pzProva").onclick = () => pzEsegui(true);
-$("pzInvia").onclick = () => pzEsegui(false);
-$("pzTabs").onclick = e => { const b = e.target.closest("[data-r]"); if (b) { pzLeggiCam(); pzRoom = b.dataset.r; pzRenderCam(); } };
-$("pzUg").onclick = e => { const b = e.target.closest("[data-u]"); if (b) { pzLeggiCam(); pz.uguali = b.dataset.u === "true"; pzRenderCam(); } };
-$("pzCamOk").onclick = () => { pzLeggiCam(); if (!(+pzCam(pzRoom).base > 0)) { toast("Inserisci il prezzo base"); return; } pzSalva(); pzRenderAnte(); toast("Camera salvata"); };
-$("pzCopia").onclick = e => { const b = e.target.closest("[data-cp]"); if (!b) return; pzLeggiCam(); pz.camere[b.dataset.cp] = JSON.parse(JSON.stringify(pzCam(pzRoom))); pzSalva(); toast("Copiato su " + b.dataset.cp); };
-$("ppCam").onclick = e => { const b = e.target.closest("[data-pc]"); if (!b) return; const r = b.dataset.pc; ppRooms = ppRooms.includes(r) ? ppRooms.filter(x => x !== r) : ppRooms.concat(r); pzRenderPer(); };
-$("ppAdd").onclick = () => {
-  const p = { id: Date.now().toString(36), nome: $("ppNome").value.trim(), da: $("ppDa").value, a: $("ppA").value, modo: $("ppModo").value, valore: pzNumIn("ppVal"), camere: ppRooms.slice() };
-  if (!p.da || !p.a || p.a < p.da) { toast("Controlla le date del periodo"); return; }
-  if (p.valore === "" || (p.modo === "fisso" && !(p.valore > 0))) { toast("Inserisci il valore"); return; }
-  pz.periodi.push(p); pzSalva(); ["ppNome", "ppDa", "ppA", "ppVal"].forEach(i => $(i).value = ""); ppRooms = []; pzRenderPer(); pzRenderAnte(); };
-$("pzPeriodi").onclick = e => { const u = e.target.closest("[data-pu]"), d = e.target.closest("[data-pd]");
-  if (u) { const i = +u.dataset.pu; if (i > 0) { [pz.periodi[i - 1], pz.periodi[i]] = [pz.periodi[i], pz.periodi[i - 1]]; pzSalva(); pzRenderPer(); pzRenderAnte(); } }
-  if (d) { pz.periodi.splice(+d.dataset.pd, 1); pzSalva(); pzRenderPer(); pzRenderAnte(); } };
-$("pzRegOk").onclick = () => { pz.weekend = pzNumIn("pzWe") || 0; pz.giorni = Math.min(400, Math.max(7, Math.floor(pzNumIn("pzGiorni") || 120))); pz.arrotonda = +$("pzTondo").value; pz.minComp = Math.max(1, Math.floor(pzNumIn("pzMinC") || 1)); pzSalva(); pzRenderAnte(); toast("Regole salvate"); };
-$("pcAdd").onclick = () => {
-  const c = { id: Date.now().toString(36), nome: $("pcNome").value.trim(), da: $("pcDa").value, a: $("pcA").value || $("pcDa").value, prezzo: pzNumIn("pcPr") };
-  if (!c.nome || !c.da || c.a < c.da || !(c.prezzo > 0)) { toast("Servono nome, date e prezzo"); return; }
-  pzComp.elenco.push(c); pzSalvaComp(); ["pcNome", "pcDa", "pcA", "pcPr"].forEach(i => $(i).value = ""); pzRenderComp(); pzRenderAnte(); };
-$("pzModoComp").onchange = () => { pz.modoComp = $("pzModoComp").value; pzLeggiCam(); pzSalva(); pzRenderComp(); pzRenderCam(); pzRenderAnte(); };
-$("pqOk").onclick = () => {
-  const da = $("pqDa").value, a = $("pqA").value || da; if (!da || a < da) { toast("Controlla le date"); return; }
-  let ok = 0, ko = 0;
-  $("pqRows").value.split("\n").map(x => x.trim()).filter(Boolean).forEach(riga => {
-    const m = riga.match(/^(.*?)[;\t ]+€?\s*(\d+(?:[.,]\d+)?)\s*€?$/), nome = m ? m[1].trim().replace(/[;\t]+$/, "") : "", pr = m ? +m[2].replace(",", ".") : 0;
-    if (nome && pr > 0) { pzComp.elenco.push({ id: Date.now().toString(36) + ok, nome: nome, da: da, a: a, prezzo: pr }); ok++; } else ko++; });
-  if (ok) { pzSalvaComp(); $("pqRows").value = ""; pzRenderComp(); pzRenderAnte(); }
-  toast(ok + " rilevazioni aggiunte" + (ko ? ", " + ko + " righe non valide" : "")); };
-$("pzCompL").onclick = e => { const d = e.target.closest("[data-cd]"); if (d) { pzComp.elenco.splice(+d.dataset.cd, 1); pzSalvaComp(); pzRenderComp(); pzRenderAnte(); } };
-$("pcImpOk").onclick = () => {
-  let ok = 0, ko = 0;
-  $("pcImp").value.split("\n").map(x => x.trim()).filter(Boolean).forEach(riga => {
-    const p = riga.split(/[;\t]/).map(x => x.trim()), da = pzData(p[1] || ""), a = pzData(p[2] || "") || da, pr = +String(p[3] || "").replace(/[€\s]/g, "").replace(",", ".");
-    if (p.length >= 4 && da && a >= da && pr > 0) { pzComp.elenco.push({ id: Date.now().toString(36) + ok, nome: p[0], da: da, a: a, prezzo: pr }); ok++; } else ko++; });
-  if (ok) { pzSalvaComp(); $("pcImp").value = ""; pzRenderComp(); pzRenderAnte(); }
-  toast(ok + " righe importate" + (ko ? ", " + ko + " non valide" : "")); };
-$("pcSvuota").onclick = () => { const n = pzComp.elenco.length; pzComp.elenco = pzComp.elenco.filter(c => (c.a || c.da) >= today()); pzSalvaComp(); pzRenderComp(); pzRenderAnte(); toast((n - pzComp.elenco.length) + " eliminati"); };
-$("pzTipo").onchange = () => { pz.cm.tipo = $("pzTipo").value; if (pz.cm.tipo === "") pz.modo = "spento"; pzRenderCol(); };
-$("pzColDet").onclick = e => { const b = e.target.closest("[data-iv]"); if (b) { pz.invia[b.dataset.iv] = pz.invia[b.dataset.iv] === false; b.classList.toggle("on", pz.invia[b.dataset.iv] !== false); } };
-$("pzColOk").onclick = () => {
-  if (pz.cm.tipo === "smoobu") { pz.cm.canaleRif = $("pzRif").value; $("pzColDet").querySelectorAll("[data-sm]").forEach(i => { const v = Math.floor(+i.value); if (v > 0) pz.cm.map[i.dataset.sm] = v; else delete pz.cm.map[i.dataset.sm]; }); }
-  pzSalva(); toast("Collegamento salvato"); };
-$("pzVer").onclick = async () => { $("pzVerOut").textContent = "Verifica in corso…"; const r = await pzServer({ azione: "prezzi-verifica" }); if (!r) { $("pzVerOut").textContent = ""; return; }
-  pzSrv = r; const t = pz.cm.tipo;
-  $("pzVerOut").textContent = t === "smoobu" ? (r.smoobu.errore ? "Smoobu: " + r.smoobu.errore : r.smoobu.chiavi ? "Smoobu collegato: " + (r.smoobu.appartamenti || []).length + " appartamenti trovati." : "Mancano SMOOBU_KEY e SMOOBU_SECRET nelle Proprietà dello script.") : t === "webhook" ? (r.webhook ? "Indirizzo webhook impostato nello script." : "Manca PREZZI_WEBHOOK nelle Proprietà dello script (deve iniziare con https://).") : "Scegli prima un channel manager.";
-  pzRenderCol(); };
-$("paRoom").onchange = () => { pzAn.room = $("paRoom").value; pzRenderAnte(); };
-$("paCh").onchange = () => { pzAn.ch = $("paCh").value; pzRenderAnte(); };
-$("paPiu").onclick = () => { pzN = Math.min(400, pzN + 30); pzRenderAnte(); };
-$("paCsv").onclick = () => {
-  const cs = canali(), calc = pzCalcola(pz, pzComp, today(), cs), r = ["camera;data;portale;prezzo"];
-  Object.keys(calc).forEach(room => calc[room].forEach(d => cs.forEach(c => r.push([room, d.g, c, String(d.prezzi[c].p).replace(".", ",")].join(";")))));
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + r.join("\n")], { type: "text/csv" })); a.download = "prezzi-alma-domus.csv"; a.click(); };
-$("pzReset").onclick = async () => { const r = await pzServer({ azione: "prezzi-reset" }); if (r) toast("Al prossimo invio ALMA rimanda tutti i prezzi"); };
 function renderCoupon(){
   coupons = load("alma:coupon", []);
   $("cpNote").textContent = icOk() ? "" : "Per generare link e QR collega prima lo script (Calendari iCal > Collegamento).";
@@ -1919,8 +1584,7 @@ function show(name){
   $("icView").hidden = key !== "ical";
   $("mailView").hidden = key !== "mail";
   $("cpView").hidden = key !== "coupon";
-  $("pzView").hidden = key !== "prezzi";
-  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account" || key === "storico" || key === "ical" || key === "mail" || key === "coupon" || key === "prezzi";
+  $("generic").hidden = !!v.home || key === "prenotazioni" || key === "camere" || key === "contabilita" || key === "account" || key === "storico" || key === "ical" || key === "mail" || key === "coupon";
   if (key === "camere") { fillCam(); renderCam(); }
   if (key === "contabilita") renderCont();
   if (key === "account") renderAcc();
@@ -1928,7 +1592,6 @@ function show(name){
   if (key === "ical") renderIc();
   if (key === "mail") renderMail();
   if (key === "coupon") renderCoupon();
-  if (key === "prezzi") pzRender();
   if (key === "prenotazioni") renderWLinks();
   renderConf();
   $("back").hidden = !v.parent;
@@ -2052,7 +1715,7 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("INCOLLA")) {
     F.onSnapshot(col, s => s.docChanges().forEach(c => {
       if (c.type === "removed" || c.doc.metadata.hasPendingWrites) return;
       const k = "alma:" + c.doc.id, v = c.doc.data().v;
-      if (localStorage.getItem(k) !== v) { try { localStorage.setItem(k, v); } catch (e) {} const LIVE = { "alma:ical-eventi": "icLive", "alma:ical-stato": "icLive", "alma:mail-posta": "mailLive", "alma:mail-alert": "mailLive", "alma:mail-log": "mailLive", "alma:mail-letti": "mailLive", "alma:mail-auto": "mailLive", "alma:richieste": "icLive", "alma:coupon": "cpLive", "alma:coupon-usi": "cpLive", "alma:prezzi-stato": "pzLive", "alma:prezzi-log": "pzLive" }; if (LIVE[k]) { if (window[LIVE[k]]) window[LIVE[k]](); } else $("syncBtn").hidden = false; }
+      if (localStorage.getItem(k) !== v) { try { localStorage.setItem(k, v); } catch (e) {} const LIVE = { "alma:ical-eventi": "icLive", "alma:ical-stato": "icLive", "alma:mail-posta": "mailLive", "alma:mail-alert": "mailLive", "alma:mail-log": "mailLive", "alma:mail-letti": "mailLive", "alma:mail-auto": "mailLive", "alma:richieste": "icLive", "alma:coupon": "cpLive", "alma:coupon-usi": "cpLive" }; if (LIVE[k]) { if (window[LIVE[k]]) window[LIVE[k]](); } else $("syncBtn").hidden = false; }
     }));
   }
 

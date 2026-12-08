@@ -67,29 +67,3 @@ Quando c'è qualcosa da leggere la scheda Mail diventa rossa con un numero, e lo
 ## Da fare
 
 - Calendario nella Contabilità, Resoconti, Fatturazione, Ricevute.
-
-## Prezzi automatici
-
-Scheda **Gestore > Prezzi automatici**. ALMA calcola il prezzo a notte di ogni camera e lo manda al channel manager.
-
-**Come si calcola il prezzo** (per ogni camera, giorno e portale):
-1. prezzo base della camera, cambiato dal **periodo** (percentuale o prezzo fisso) e dalla maggiorazione di **venerdì e sabato**;
-2. se per quel giorno ci sono **competitor** (rilevati da te, senza API), ci sono due modi:
-   - *Variazione percentuale* (predefinito): per ogni struttura si misura di quanto il prezzo del giorno si discosta dal suo prezzo medio, poi si fa la media tra le strutture; il tuo prezzo è `prezzo medio × (1 + inerenza × variazione media)`. Inerenza 100% = segui tutta la variazione, 50% = metà, 0% = prezzo fisso. Servono almeno 2 rilevazioni per struttura, meglio 5 in date diverse (bassa stagione, weekend, ponte, luglio, Ferragosto);
-   - *Prezzo medio dei competitor*: si usa la loro media moltiplicata per l'adeguamento scelto (es. -5%); con *peso* sotto 100 il risultato è una miscela tra competitor e prezzo del periodo.
-   Nei giorni senza rilevazioni vale il prezzo del periodo;
-3. per ogni portale si applica il suo **adeguamento %** e le sue soglie **minimo e massimo**; poi si arrotonda (le soglie non vengono mai superate).
-Le regole possono essere uguali per tutti i portali oppure diverse per ciascuno.
-
-**Modi**: *Spento*, *Prova* (calcola e mostra cosa cambierebbe, non invia nulla), *Attivo* (invia le variazioni). Parti sempre da Prova.
-
-**Collegamento ai portali**: Airbnb e Booking non permettono a un singolo host di cambiare i prezzi da programmi propri, serve un channel manager.
-- **Smoobu**: nelle Proprietà dello script aggiungi `SMOOBU_KEY` e `SMOOBU_SECRET` (le richieste sono firmate HMAC come da documentazione Smoobu). Smoobu accetta un solo prezzo per camera: ALMA manda quello del *portale di riferimento*; le differenze tra portali vanno impostate dentro Smoobu. In ALMA scrivi per ogni camera l'ID appartamento Smoobu (il pulsante *Verifica collegamento* mostra l'elenco).
-- **Webhook**: aggiungi `PREZZI_WEBHOOK` (https://…) ed eventualmente `PREZZI_WEBHOOK_TOKEN`; ALMA invia un JSON con i prezzi di ogni portale spuntato (utile per Make/Zapier e per prezzi diversi per portale).
-- Il collegamento Smoobu non è stato provato con un account reale: usa Prova e controlla il primo invio su una sola camera.
-
-**Attivazione**: nello script Google esegui una volta `attivaPrezzi` (controllo ogni 6 ore, invia solo i prezzi cambiati). Il pulsante *Controlla ora* della scheda calcola subito senza inviare.
-
-**Competitor**: i prezzi si inseriscono nella scheda con la *Rilevazione rapida* (date + una struttura per riga: `nome; prezzo`) oppure incollando righe `struttura; dal; al; prezzo`. Non si leggono in automatico dai portali.
-
-Documenti Firestore usati: `prezzi-auto`, `prezzi-comp` (scritti da ALMA), `prezzi-inviati`, `prezzi-stato`, `prezzi-log` (scritti dallo script). Il blocco `PREZZI-MOTORE` è identico in `index.html` e nello script server: se lo cambi, cambialo in entrambi.
