@@ -189,6 +189,7 @@ function doPost(e) {
       }
       return json_({ ok: true });
     }
+    if (/^prezzi-/.test(String(b.azione))) { const rp = prezziAzione_(b); if (rp) return rp; }
     if (b.azione === "invia") {
       const a = String(b.a || "").trim();
       if (!/^\S+@\S+\.\S+$/.test(a)) return json_({ ok: false, errore: "destinatario non valido" });
@@ -621,4 +622,264 @@ function leggiIcs_(testo, fmt) {
     else if (nome === "STATUS") c.stato = val.trim().toUpperCase();
   });
   return ev.filter(e => e.stato !== "CANCELLED" && e.ci);
+}
+
+/* ---------- prezzi automatici ----------
+ * ALMA calcola i prezzi di ogni camera per i prossimi giorni (periodo, weekend, media dei competitor, % e soglie di ogni portale)
+ * e li manda al channel manager, che li pubblica su Airbnb, Booking ecc.
+ * Documenti Firestore: prezzi-auto (regole, scritte da ALMA), prezzi-comp (competitor, scritti da ALMA),
+ * prezzi-inviati (cosa è già stato mandato), prezzi-stato e prezzi-log (scritti qui).
+ * Segreti nelle Proprietà dello script: SMOOBU_KEY e SMOOBU_SECRET (collegamento Smoobu) oppure PREZZI_WEBHOOK
+ * (+ PREZZI_WEBHOOK_TOKEN, facoltativo) per il collegamento generico.
+ * Attivazione: esegui "attivaPrezzi" (controllo ogni 6 ore). In ALMA > Prezzi automatici scegli Spento / Prova / Attivo. */
+/* PREZZI-MOTORE inizio: identico in index.html e in alma-server-apps-script.gs, non modificarlo in un solo file */
+const PZ_COMUNE = "_";
+const pzNum = v => (v === "" || v === null || v === undefined || isNaN(+v)) ? null : +v;
+const pzPiu = (g, n) => { const d = new Date(g + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const pzDow = g => new Date(g + "T12:00:00Z").getUTCDay();
+const pzTondo = (x, passo) => { const p = pzNum(passo); return p > 0 ? Math.round(x / p) * p : Math.round(x * 100) / 100; };
+function pzMedia(elenco, room, g, minN){
+  const v = (elenco || []).filter(c => c && +c.prezzo > 0 && c.da && c.da <= g && g <= (c.a || c.da) && (!c.camere || !c.camere.length || c.camere.indexOf(room) >= 0)).map(c => +c.prezzo);
+  if (!v.length || v.length < Math.max(1, +minN || 1)) return null;
+  return { media: v.reduce((a, b) => a + b, 0) / v.length, n: v.length };
+}
+const pzGiorniN = (da, a) => Math.max(1, Math.round((new Date((a || da) + "T12:00:00Z") - new Date(da + "T12:00:00Z")) / 864e5) + 1);
+/* Indice di mercato: per ogni struttura, quanto il prezzo del giorno si discosta dal suo prezzo medio (pesato sui giorni rilevati); poi media tra strutture.
+   Servono almeno 2 rilevazioni per struttura, altrimenti non si può misurare nessuna variazione. */
+function pzIndice(elenco, room, g, minN){
+  const per = {};
+  (elenco || []).filter(c => c && +c.prezzo > 0 && c.da && (!c.camere || !c.camere.length || c.camere.indexOf(room) >= 0)).forEach(c => { const k = String(c.nome || "").trim().toLowerCase(); (per[k] = per[k] || []).push(c); });
+  const v = [];
+  Object.keys(per).forEach(k => {
+    const l = per[k]; if (l.length < 2) return;
+    let s = 0, n = 0; l.forEach(c => { const d = pzGiorniN(c.da, c.a); s += +c.prezzo * d; n += d; });
+    const base = s / n, oggi = l.filter(c => c.da <= g && g <= (c.a || c.da));
+    if (!oggi.length || !(base > 0)) return;
+    v.push(oggi.reduce((a, c) => a + +c.prezzo, 0) / oggi.length / base - 1);
+  });
+  if (!v.length || v.length < Math.max(1, +minN || 1)) return null;
+  return { idx: v.reduce((a, b) => a + b, 0) / v.length, n: v.length };
+}
+/* Giorni speciali: festività nazionali (Pasqua e Pasquetta calcolate), più le date extra scelte da te. Festivo = notte di una festività, prefestivo = notte della vigilia. */
+const PZ_FISSE = ["01-01", "01-06", "04-25", "05-01", "06-02", "08-15", "11-01", "12-08", "12-25", "12-26"];
+function pzPasqua(y){
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), gg = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - gg + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, mm = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mese = Math.floor((h + l - 7 * mm + 114) / 31), giorno = ((h + l - 7 * mm + 114) % 31) + 1;
+  return y + "-" + ("0" + mese).slice(-2) + "-" + ("0" + giorno).slice(-2);
+}
+function pzFesta(cfg, g){
+  const p = pzPasqua(+g.slice(0, 4));
+  return PZ_FISSE.indexOf(g.slice(5)) >= 0 || g === p || g === pzPiu(p, 1) || (cfg.extra || []).indexOf(g) >= 0;
+}
+/* Vale una sola voce: festivo, poi prefestivo, poi weekend (venerdì e sabato) */
+function pzTipoGiorno(cfg, g){
+  const fe = pzNum(cfg.festivo) || 0, pre = pzNum(cfg.prefestivo) || 0, we = pzNum(cfg.weekend) || 0, dw = pzDow(g);
+  if (fe && pzFesta(cfg, g)) return { tipo: "festivo", pct: fe };
+  if (pre && pzFesta(cfg, pzPiu(g, 1))) return { tipo: "prefestivo", pct: pre };
+  if (we && (dw === 5 || dw === 6)) return { tipo: "weekend", pct: we };
+  return { tipo: "", pct: 0 };
+}
+function pzPeriodo(cfg, room, g){
+  return (cfg.periodi || []).find(p => p && p.da && p.a && p.da <= g && g <= p.a && (!p.camere || !p.camere.length || p.camere.indexOf(room) >= 0)) || null;
+}
+function pzRiga(cam, canale, uguali){
+  const c = cam.canali || {};
+  return (uguali ? c[PZ_COMUNE] : (c[canale] || c[PZ_COMUNE])) || {};
+}
+/* Un giorno, una camera: prezzo per ogni portale. Ordine: periodo -> weekend -> competitor -> portale (% e soglie) */
+function pzGiorno(cfg, comp, room, g, canali){
+  const cam = (cfg.camere || {})[room] || {}, base = pzNum(cam.base);
+  if (!(base > 0)) return null;
+  const per = pzPeriodo(cfg, room, g);
+  let rif = base;
+  if (per) { const val = pzNum(per.valore) || 0; rif = per.modo === "fisso" ? (val > 0 ? val : base) : base * (1 + val / 100); }
+  const tg = pzTipoGiorno(cfg, g);
+  if (tg.pct) rif = rif * (1 + tg.pct / 100);
+  const variaz = cfg.modoComp === "variazione", usa = cam.usa !== false;
+  const m = usa && !variaz ? pzMedia((comp || {}).elenco, room, g, cfg.minComp) : null;
+  const iv = usa && variaz ? pzIndice((comp || {}).elenco, room, g, cfg.minComp) : null;
+  let target = rif;
+  if (m) {
+    const pe = pzNum(cam.peso), peso = Math.min(100, Math.max(0, pe === null ? 100 : pe));
+    target = (m.media * (1 + (pzNum(cam.adegua) || 0) / 100) * peso + rif * (100 - peso)) / 100;
+  } else if (iv) {
+    const ik = pzNum(cam.inerenza), ine = Math.min(300, Math.max(0, ik === null ? 100 : ik));
+    target = base * (1 + ine / 100 * iv.idx);
+  }
+  const out = { g: g, tipo: tg.tipo, periodo: per ? (per.nome || "") : "", comp: m ? Math.round(m.media * 100) / 100 : null, idx: iv ? Math.round(iv.idx * 1000) / 10 : null, n: m ? m.n : iv ? iv.n : 0, prezzi: {} };
+  canali.forEach(ch => {
+    const r = pzRiga(cam, ch, cfg.uguali !== false);
+    let p = pzTondo(target * (1 + (pzNum(r.pct) || 0) / 100), cfg.arrotonda), lim = "";
+    const mn = pzNum(r.min), mx = pzNum(r.max);
+    if (mx !== null && p > mx) { p = mx; lim = "max"; }
+    if (mn !== null && p < mn) { p = mn; lim = "min"; }
+    out.prezzi[ch] = { p: Math.round(p * 100) / 100, lim: lim };
+  });
+  return out;
+}
+function pzCalcola(cfg, comp, oggi, canali){
+  const giorni = Math.min(400, Math.max(1, Math.floor(+cfg.giorni || 120))), res = {};
+  Object.keys(cfg.camere || {}).forEach(room => {
+    const l = [];
+    for (let i = 0; i < giorni; i++) { const x = pzGiorno(cfg, comp, room, pzPiu(oggi, i), canali); if (x) l.push(x); }
+    if (l.length) res[room] = l;
+  });
+  return res;
+}
+/* PREZZI-MOTORE fine */
+
+const pzHex_ = bytes => bytes.map(b => ("0" + (b < 0 ? b + 256 : b).toString(16)).slice(-2)).join("");
+
+// Smoobu: richieste firmate HMAC-SHA256 (docs.smoobu.com, "HMAC Authentication")
+function smoobuChiama_(metodo, percorso, oggetto) {
+  const chiave = seg_("SMOOBU_KEY"), segreto = seg_("SMOOBU_SECRET");
+  if (!chiave || !segreto) throw new Error("mancano SMOOBU_KEY e SMOOBU_SECRET nelle Proprietà dello script");
+  const corpo = oggetto ? JSON.stringify(oggetto) : "";
+  const ts = Utilities.formatDate(new Date(), "UTC", "yyyy-MM-dd'T'HH:mm:ss'Z'"), nonce = Utilities.getUuid();
+  const hash = pzHex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, corpo, Utilities.Charset.UTF_8));
+  const canonica = [metodo, percorso, "", ts, nonce, hash, chiave].join("\n"); // nessun parametro in query nelle chiamate usate qui
+  const firma = Utilities.base64Encode(Utilities.computeHmacSha256Signature(canonica, segreto));
+  const opz = { method: metodo.toLowerCase(), muteHttpExceptions: true, headers: { "X-API-Key": chiave, "X-Timestamp": ts, "X-Nonce": nonce, "X-Signature": firma } };
+  if (oggetto) { opz.contentType = "application/json"; opz.payload = corpo; }
+  const r = UrlFetchApp.fetch("https://login.smoobu.com" + percorso, opz), cod = r.getResponseCode();
+  let j = null; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+  if (cod < 200 || cod >= 300) throw new Error("Smoobu HTTP " + cod + (j && j.detail ? ": " + (typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail)) : ""));
+  if (j && j.success === false) throw new Error("Smoobu ha rifiutato i prezzi");
+  return j || {};
+}
+
+// [{g, p}] -> operazioni Smoobu: un prezzo, con le date raggruppate in intervalli "da:a"
+function pzIntervalli_(lista) {
+  const per = {};
+  lista.slice().sort((a, b) => a.g.localeCompare(b.g)).forEach(x => { (per[x.p] = per[x.p] || []).push(x.g); });
+  return Object.keys(per).map(p => {
+    const gg = per[p], out = []; let ini = gg[0], prec = gg[0];
+    for (let i = 1; i <= gg.length; i++) {
+      if (i < gg.length && gg[i] === pzPiu(prec, 1)) { prec = gg[i]; continue; }
+      out.push(ini === prec ? ini : ini + ":" + prec);
+      ini = gg[i]; prec = gg[i];
+    }
+    return { dates: out, daily_price: +p };
+  });
+}
+
+function prezziEsegui_(prova) {
+  const cache = CacheService.getScriptCache();
+  if (cache.get("pz_run")) return { ok: false, errore: "Un aggiornamento è già in corso, riprova tra poco" };
+  cache.put("pz_run", "1", 300);
+  try {
+    const cfg = leggi_("prezzi-auto", null);
+    if (!cfg) return { ok: false, errore: "Prezzi automatici non ancora impostati" };
+    const canali = cfg.canaliElenco || [];
+    if (!canali.length) return { ok: false, errore: "Apri e salva la scheda Prezzi automatici in ALMA" };
+    const oggi = fmtGiorno_(new Date()), comp = leggi_("prezzi-comp", { elenco: [] }), calc = pzCalcola(cfg, comp, oggi, canali);
+    const inviati = leggi_("prezzi-inviati", {}), cm = cfg.cm || {}, tipo = cm.tipo || "";
+    const rif = canali.indexOf(cm.canaleRif) >= 0 ? cm.canaleRif : canali[0];
+    const attivi = canali.filter(c => (cfg.invia || {})[c] !== false);
+    const stato = { ts: new Date().toISOString(), prova: !!prova, tipo: tipo, modifiche: 0, inviate: 0, errori: [], note: [], esempi: [] }, log = [];
+    const gia = (room, ch, g) => ((inviati[room] || {})[ch] || {})[g];
+    const cambi = (room, ch) => calc[room].filter(d => gia(room, ch, d.g) !== d.prezzi[ch].p).map(d => ({ g: d.g, p: d.prezzi[ch].p }));
+    const segna = (room, ch, lista) => { const a = (inviati[room] = inviati[room] || {}); const b = (a[ch] = a[ch] || {}); lista.forEach(x => { b[x.g] = x.p; }); };
+    const esempi = (room, ch, lista) => lista.slice(0, 3).forEach(x => { if (stato.esempi.length < 8) stato.esempi.push({ room: room, ch: ch, g: x.g, da: gia(room, ch, x.g) === undefined ? null : gia(room, ch, x.g), a: x.p }); });
+    const rooms = Object.keys(calc);
+
+    if (!tipo) {
+      stato.note.push("Nessun collegamento scelto: i prezzi si vedono in anteprima ma non vengono inviati");
+    } else if (tipo === "smoobu") {
+      const usati = {}; rooms.forEach(r => { const id = +((cm.map || {})[r]); if (id > 0) usati[id] = (usati[id] || []).concat(r); });
+      rooms.forEach(room => {
+        const id = +((cm.map || {})[room]);
+        if (!(id > 0)) { stato.note.push(room + ": senza ID Smoobu, non inviata"); return; }
+        if (usati[id].length > 1) { stato.errori.push(room + ": lo stesso ID Smoobu è usato anche da " + usati[id].filter(x => x !== room).join(", ")); return; }
+        const lista = cambi(room, rif); stato.modifiche += lista.length;
+        if (!lista.length) return;
+        esempi(room, rif, lista);
+        if (prova) return;
+        try {
+          for (let i = 0; i < lista.length; i += 90) {
+            const pezzo = lista.slice(i, i + 90);
+            smoobuChiama_("POST", "/api/rates", { apartments: [id], operations: pzIntervalli_(pezzo) });
+            segna(room, rif, pezzo); stato.inviate += pezzo.length;
+          }
+          log.push({ t: stato.ts, room: room, ch: "Smoobu (" + rif + ")", n: lista.length, da: lista[0].g, a: lista[lista.length - 1].g });
+        } catch (err) { stato.errori.push(room + ": " + String(err.message || err)); }
+      });
+    } else if (tipo === "webhook") {
+      const pacco = {}, lista = [];
+      rooms.forEach(room => attivi.forEach(ch => {
+        const l = cambi(room, ch); if (!l.length) return;
+        stato.modifiche += l.length; esempi(room, ch, l);
+        pacco[room] = pacco[room] || {}; pacco[room][ch] = {}; l.forEach(x => { pacco[room][ch][x.g] = x.p; });
+        lista.push({ room: room, ch: ch, l: l });
+      }));
+      if (lista.length && !prova) {
+        try {
+          const url = seg_("PREZZI_WEBHOOK"); if (!/^https:\/\//.test(url)) throw new Error("manca PREZZI_WEBHOOK nelle Proprietà dello script");
+          const h = {}; if (seg_("PREZZI_WEBHOOK_TOKEN")) h["X-ALMA-Token"] = seg_("PREZZI_WEBHOOK_TOKEN");
+          const r = UrlFetchApp.fetch(url, { method: "post", contentType: "application/json", headers: h, payload: JSON.stringify({ evento: "prezzi", ts: stato.ts, valuta: "EUR", prezzi: pacco }), muteHttpExceptions: true });
+          if (r.getResponseCode() < 200 || r.getResponseCode() >= 300) throw new Error("webhook HTTP " + r.getResponseCode());
+          lista.forEach(x => { segna(x.room, x.ch, x.l); stato.inviate += x.l.length; log.push({ t: stato.ts, room: x.room, ch: x.ch, n: x.l.length, da: x.l[0].g, a: x.l[x.l.length - 1].g }); });
+        } catch (err) { stato.errori.push(String(err.message || err)); }
+      }
+    }
+    if (!prova) {
+      Object.keys(inviati).forEach(r => Object.keys(inviati[r]).forEach(c => Object.keys(inviati[r][c]).forEach(g => { if (g < oggi) delete inviati[r][c][g]; })));
+      scrivi_("prezzi-inviati", inviati);
+      if (log.length) { const l = leggi_("prezzi-log", []); log.reverse().forEach(v => l.unshift(v)); scrivi_("prezzi-log", l.slice(0, 100)); }
+    }
+    scrivi_("prezzi-stato", stato);
+    return { ok: true, stato: stato };
+  } finally { cache.remove("pz_run"); }
+}
+
+// Controllo automatico (ogni 6 ore): Spento = non fa nulla, Prova = calcola senza inviare, Attivo = invia le variazioni
+function prezziAggiorna() {
+  const cfg = leggi_("prezzi-auto", null);
+  if (!cfg || (cfg.modo !== "prova" && cfg.modo !== "attivo")) return;
+  const oggi = fmtGiorno_(new Date());
+  try {
+    const r = prezziEsegui_(cfg.modo !== "attivo");
+    const err = r.ok ? (r.stato.errori[0] || "") : r.errore;
+    if (err) alert_("prezzi", "Aggiornamento prezzi non riuscito", err, oggi + err.slice(0, 40));
+  } catch (e) { alert_("prezzi", "Aggiornamento prezzi non riuscito", String(e.message || e), oggi + "x"); }
+}
+function attivaPrezzi() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "prezziAggiorna").forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("prezziAggiorna").timeBased().everyHours(6).create();
+}
+
+// Azioni dall'app (richiedono CODICE_APP): prezzi-ora, prezzi-verifica, prezzi-reset
+function prezziAzione_(b) {
+  if (b.azione === "prezzi-ora") {
+    const cfg = leggi_("prezzi-auto", {}), prova = b.prova === true || cfg.modo !== "attivo";
+    return json_(prezziEsegui_(prova));
+  }
+  if (b.azione === "prezzi-reset") { scrivi_("prezzi-inviati", {}); return json_({ ok: true }); }
+  if (b.azione === "prezzi-verifica") {
+    const out = { ok: true, smoobu: { chiavi: !!(seg_("SMOOBU_KEY") && seg_("SMOOBU_SECRET")) }, webhook: /^https:\/\//.test(seg_("PREZZI_WEBHOOK")) };
+    if (out.smoobu.chiavi) {
+      try { out.smoobu.appartamenti = (smoobuChiama_("GET", "/api/apartments").apartments || []).map(a => ({ id: a.id, nome: a.name })); }
+      catch (err) { out.smoobu.errore = String(err.message || err); }
+    }
+    return json_(out);
+  }
+  return null;
+}
+
+/* ---------- promemoria mensile dei prezzi ----------
+ * L'ultimo giorno di ogni mese compare un avviso nella scheda Mail di ALMA e arriva una mail: è ora di rifare
+ * il foglio ALMA-Prezzi-Stagionali per i prossimi 4 mesi. Attivazione: esegui una volta "attivaPromemoriaPrezzi". */
+function promemoriaPrezzi(adesso) {
+  const oggi = adesso instanceof Date ? adesso : new Date();
+  if (Utilities.formatDate(new Date(oggi.getTime() + 864e5), FUSO, "d") !== "1") return false; // solo l'ultimo giorno del mese
+  const mese = Utilities.formatDate(oggi, FUSO, "yyyy-MM");
+  const testo = "È fine mese: apri il foglio ALMA-Prezzi-Stagionali, metti come data di inizio il primo giorno del mese prossimo, controlla le impostazioni e copia i nuovi prezzi in ALMA, Booking e Airbnb.";
+  const nuovo = alert_("prezzi-mese", "Rifai i prezzi dei prossimi 4 mesi", testo, mese);
+  if (nuovo) GmailApp.sendEmail(EMAIL, "ALMA: è ora di aggiornare i prezzi", testo);
+  return !!nuovo;
+}
+function attivaPromemoriaPrezzi() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "promemoriaPrezzi").forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("promemoriaPrezzi").timeBased().everyDays(1).atHour(8).inTimezone(FUSO).create();
 }
