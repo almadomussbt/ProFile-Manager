@@ -2,7 +2,8 @@
  * ALMA - ricezione del backup giornaliero
  *
  * 1) Apri script.google.com e crea un nuovo progetto, poi incolla questo codice.
- * 2) Cambia EMAIL e TOKEN qui sotto (il TOKEN è un codice segreto a tua scelta).
+ * 2) Cambia EMAIL qui sotto. Il codice segreto (TOKEN) NON si scrive nel codice: Impostazioni progetto (ingranaggio) >
+ *    Proprietà dello script > Aggiungi proprietà: nome TOKEN, valore un codice lungo e segreto a tua scelta.
  * 3) Esegui una volta la funzione "controlloGiornaliero" e accetta le autorizzazioni.
  * 4) Distribuisci > Nuova distribuzione > App web
  *      Esegui come: Me
@@ -18,7 +19,7 @@
  */
 
 const EMAIL = "tuoindirizzo@gmail.com";
-const TOKEN = "scrivi-qui-un-codice-lungo-e-segreto";
+const token_ = () => PropertiesService.getScriptProperties().getProperty("TOKEN") || ""; // il codice sta nelle Proprietà dello script
 const CARTELLA = "ALMA Backup"; // cartella su Google Drive, creata se manca
 const FUSO = "Europe/Rome";
 const NOME_MITTENTE = "ALMA DOMUS"; // nome che il cliente vede come mittente
@@ -31,7 +32,7 @@ function oggi_() {
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
-    if (body.token !== TOKEN) return ContentService.createTextOutput("non autorizzato");
+    if (!token_() || body.token !== token_()) return ContentService.createTextOutput("non autorizzato");
     if (body.azione === "mail") return inviaMail_(body); // ponte mail verso i clienti
 
     const nome = "alma-backup-" + oggi_() + ".json";

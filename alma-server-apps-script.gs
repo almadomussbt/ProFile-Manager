@@ -163,7 +163,7 @@ function doPost(e) {
         if (!v.ok) { out = { ok: false, errore: v.motivo }; return; }
         usi[k] = altri.concat(id); scrivi_("coupon-usi", usi);
         out = { ok: true, coupon: { codice: v.c.codice, tipo: v.c.tipo, valore: v.c.valore, maxNotti: v.c.maxNotti || 0 }, descrizione: descCoupon_(v.c),
-          stima: /^\d{4}-\d{2}-\d{2}$/.test(b.ci || "") && /^\d{4}-\d{2}-\d{2}$/.test(b.co || "") && b.co > b.ci ? stimaCoupon_(v.c, prezzoCamera_(String(b.room || ""), String(b.chan || "")), nottiTra_(b.ci, b.co)) : null };
+          stima: /^\d{4}-\d{2}-\d{2}$/.test(b.ci || "") && /^\d{4}-\d{2}-\d{2}$/.test(b.co || "") && b.co > b.ci ? stimaCoupon_(v.c, prezziNotti_(String(b.room || ""), String(b.chan || ""), b.ci, b.co)) : null };
       });
       return json_(out);
     }
@@ -238,24 +238,35 @@ function validaCoupon_(lista, usi, codice, room, oggi) {
   if (((usi || {})[k] || []).length >= (+c.usi || 1)) return { ok: false, motivo: "Coupon esaurito", c: c };
   return { ok: true, c: c };
 }
-// Importo indicativo con il prezzo a notte "Sito" dell’appartamento (se impostato in ALMA)
-function stimaCoupon_(c, prezzo, notti) {
-  if (!(prezzo > 0) || !(notti > 0)) return null;
-  const r = x => Math.round(x * 100) / 100, totale = r(prezzo * notti);
+// Importo indicativo: notte per notte. Vale il prezzo scelto in griglia (se c'è), altrimenti il prezzo a notte dell’appartamento;
+// per un canale con un prezzo suo (Airbnb, Booking...) vale quel prezzo per tutte le notti.
+function prezziNotti_(room, chan, ci, co) {
+  const pr = (leggi_("camere", {})[room] || {}).prezzi || {}, base = prezzoCamera_(room, chan);
+  const speciale = chan && chan !== "Sito" && +pr[chan] > 0;
+  const man = speciale ? {} : ((leggi_("prezzi-auto", {}) || {}).manuali || {})[room] || {}, out = [];
+  for (let d = ci, n = 0; d < co && n < 400; d = giornoDopo_(d), n++) out.push(+man[d] > 0 ? +man[d] : base);
+  return out;
+}
+function stimaCoupon_(c, prezzi) {
+  const notti = prezzi.length;
+  if (!notti || prezzi.some(p => !(p > 0))) return null;
+  const r = x => Math.round(x * 100) / 100, somma = l => l.reduce((a, b) => a + b, 0), totale = r(somma(prezzi));
   let sconto = 0;
   if (c.tipo === "percentuale") sconto = totale * (+c.valore || 0) / 100;
   else if (c.tipo === "euro") sconto = Math.min(+c.valore || 0, totale);
-  else sconto = prezzo * Math.min(+c.maxNotti || notti, notti);
+  else sconto = somma(prezzi.slice(0, Math.min(+c.maxNotti || notti, notti)));
   sconto = r(Math.min(sconto, totale));
-  return { notti: notti, prezzoNotte: prezzo, totale: totale, sconto: sconto, finale: r(totale - sconto) };
+  return { notti: notti, prezzoNotte: r(totale / notti), totale: totale, sconto: sconto, finale: r(totale - sconto) };
 }
 // prezzo a notte dell’appartamento per il canale (se manca, quello "Sito")
 const prezzoCamera_ = (room, chan) => { const c = (leggi_("camere", {})[room] || {}).prezzi || {}; return +c[chan] > 0 ? +c[chan] : (+c.Sito > 0 ? +c.Sito : 0); };
-const prezzoSito_ = room => prezzoCamera_(room, "Sito");
 const nottiTra_ = (ci, co) => Math.round((Date.parse(co) - Date.parse(ci)) / 864e5);
 // Un blocco più lungo di 90 notti è una chiusura del calendario (per esempio un appartamento non ancora in vendita), non un soggiorno:
 // continua a bloccare le date, ma non genera avvisi "nuova prenotazione", "tolta dal portale" o "doppia prenotazione".
 const chiusura_ = e => nottiTra_(e.ci, e.co) > 90;
+// Airbnb segna come "Not available" le notti che non si possono prenotare (finestra di vendita, copie del calendario di ALMA, blocchi):
+// non sono prenotazioni, quindi si ignorano del tutto. Le prenotazioni vere di Airbnb hanno titolo "Reserved".
+const bloccoAirbnb_ = e => /airbnb/i.test(String(e.canale || "")) && /not available|non disponibile/i.test(String(e.titolo || ""));
 function coupon_(p) { // pubblico: verifica un codice (nessun dato personale, nessun effetto)
   const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
   if (!limite_("rl_cp", 300, 3600)) return json_({ ok: true, valido: false, motivo: "Troppi tentativi, riprova più tardi" });
@@ -263,7 +274,7 @@ function coupon_(p) { // pubblico: verifica un codice (nessun dato personale, ne
   if (!v.c) return json_({ ok: true, valido: false, motivo: v.motivo });
   const stanze = leggi_("ical", {}).stanze || [], c = v.c;
   let stima = null;
-  if (v.ok && p.room && /^\d{4}-\d{2}-\d{2}$/.test(p.ci || "") && /^\d{4}-\d{2}-\d{2}$/.test(p.co || "") && p.co > p.ci) stima = stimaCoupon_(c, prezzoSito_(p.room), nottiTra_(p.ci, p.co));
+  if (v.ok && p.room && /^\d{4}-\d{2}-\d{2}$/.test(p.ci || "") && /^\d{4}-\d{2}-\d{2}$/.test(p.co || "") && p.co > p.ci) stima = stimaCoupon_(c, prezziNotti_(p.room, "Sito", p.ci, p.co));
   return json_({ ok: true, valido: v.ok, motivo: v.motivo || "", descrizione: descCoupon_(c), tipo: c.tipo, valore: c.valore, camere: c.camere && c.camere.length ? c.camere : stanze, stima: stima });
 }
 
@@ -338,7 +349,7 @@ function richiesta_(b) {
     rec = { id: "w" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t: new Date().toISOString(), stato: "In attesa", room: d.room, ci: d.ci, co: d.co, n: d.n, guest: d.guest, mail: d.mail, tel: d.tel, note: d.note };
     if (cp) {
       rec.coupon = { codice: cp.codice, tipo: cp.tipo, valore: cp.valore, maxNotti: cp.maxNotti || 0 };
-      rec.stima = stimaCoupon_(cp, prezzoSito_(d.room), nottiTra_(d.ci, d.co));
+      rec.stima = stimaCoupon_(cp, prezziNotti_(d.room, "Sito", d.ci, d.co));
       const k = NORM_(cp.codice); usi[k] = (usi[k] || []).concat(rec.id); scrivi_("coupon-usi", usi);
     }
     l.push(rec); scrivi_("richieste", l);
@@ -424,7 +435,7 @@ function controlloInterno_() {
       if (!/^https:\/\//i.test(url)) throw new Error("indirizzo non valido");
       const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
       if (r.getResponseCode() !== 200) throw new Error("HTTP " + r.getResponseCode());
-      leggiIcs_(r.getContentText(), fmtGiorno_).forEach(ev => eventi.push({ room: room, canale: c.n, uid: ev.uid || (ev.ci + "_" + ev.co), ci: ev.ci, co: ev.co, titolo: ev.titolo || "" }));
+      leggiIcs_(r.getContentText(), fmtGiorno_).filter(ev => !bloccoAirbnb_({ canale: c.n, titolo: ev.titolo })).forEach(ev => eventi.push({ room: room, canale: c.n, uid: ev.uid || (ev.ci + "_" + ev.co), ci: ev.ci, co: ev.co, titolo: ev.titolo || "" }));
     } catch (err) {
       errori.push({ room: room, canale: c.n, errore: String(err.message || err) });
       prima.filter(e => (e.da || e.room) === room && e.canale === c.n).forEach(e => eventi.push(e)); // se il portale non risponde tengo l'ultimo stato noto
@@ -459,8 +470,8 @@ function avvisiEventi_(imp, prima, eventi, errori, oggi, cfg) {
   const prec = {}, ora = {};
   prima.forEach(e => prec[k(e)] = 1); eventi.forEach(e => ora[k(e)] = 1);
   const righe = [], f = d => d.split("-").reverse().join("/");
-  eventi.forEach(e => { if (!prec[k(e)] && !chiusura_(e) && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi && alert_("prenotazione", "Nuova prenotazione da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e))) righe.push("• NUOVA da " + e.canale + " - " + e.room + ": " + f(e.ci) + " → " + f(e.co)); });
-  prima.forEach(e => { if (!ora[k(e)] && !chiusura_(e) && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi && alert_("annullata", "Prenotazione tolta da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e) + "|" + e.ci)) righe.push("• TOLTA da " + e.canale + " - " + e.room + ": " + f(e.ci) + " → " + f(e.co)); });
+  eventi.forEach(e => { if (!prec[k(e)] && !chiusura_(e) && !bloccoAirbnb_(e) && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi && alert_("prenotazione", "Nuova prenotazione da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e))) righe.push("• NUOVA da " + e.canale + " - " + e.room + ": " + f(e.ci) + " → " + f(e.co)); });
+  prima.forEach(e => { if (!ora[k(e)] && !chiusura_(e) && !bloccoAirbnb_(e) && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi && alert_("annullata", "Prenotazione tolta da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e) + "|" + e.ci)) righe.push("• TOLTA da " + e.canale + " - " + e.room + ": " + f(e.ci) + " → " + f(e.co)); });
   // mail a te: attiva di default, si disattiva in ALMA (Mail > Automatiche)
   if (righe.length && !(cfg.notifica && cfg.notifica.on === false))
     GmailApp.sendEmail(EMAIL, "ALMA: " + (righe.length > 1 ? righe.length + " novità dai portali" : righe[0].indexOf("NUOVA") >= 0 ? "nuova prenotazione dai portali" : "prenotazione tolta da un portale"), righe.join("\n") + "\n\nLa trovi in ALMA, scheda Mail > Avvisi.");
