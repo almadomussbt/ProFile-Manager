@@ -250,7 +250,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
   <div id="gestoreHome" class="stack" hidden>
     <section class="card">
       <button class="acc-head" id="anagHead" aria-expanded="false" aria-controls="anagBody">
-        <span><small>Anagrafica</small><b id="anagName">ALMA B&amp;B</b></span>
+        <span><small>Anagrafica</small><b id="anagName">ALMA DOMUS</b></span>
         <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
       </button>
       <div id="anagBody" hidden>
@@ -787,7 +787,7 @@ function setAnagMode(edit){
 function renderAnagrafica(){
   $("anagView").innerHTML = ANAG.map(([k, l]) => '<div><small>' + l + '</small><span>' + (anagData[k] ? esc(anagData[k]) : "—") + '</span></div>').join("");
   $("anag").innerHTML = ANAG.map(([k, l]) => '<label>' + l + '<input data-k="' + k + '" autocomplete="off"></label>').join("");
-  $("anagName").textContent = anagData.nome || "ALMA B&B";
+  $("anagName").textContent = anagData.nome || "ALMA DOMUS";
   setAnagMode(!Object.values(anagData).some(Boolean));
 }
 function renderSchede(){
@@ -1945,7 +1945,6 @@ pz.cm = Object.assign({ tipo: "", canaleRif: "", map: {} }, pz.cm);
 let pzComp = load("alma:prezzi-comp", { elenco: [] }), pzRoom = ROOMS[0], pzPend = "", pzSrv = null, pzN = 31, pzAn = { room: ROOMS[0], ch: "" };
 const pzCam = r => { const c = (pz.camere[r] = pz.camere[r] || pzVuoto()); if (!c.canali) c.canali = pzVuoto().canali; return c; };
 const pzSalva = () => { pz.canaliElenco = canali(); save("alma:prezzi-auto", pz); };
-renderCal();
 const pzSalvaComp = () => save("alma:prezzi-comp", pzComp);
 const pzNumIn = id => { const v = $(id).value.trim().replace(",", "."); return v === "" ? "" : +v; };
 const pzEur = n => n === null || n === undefined || n === "" ? "—" : (+n).toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " €";

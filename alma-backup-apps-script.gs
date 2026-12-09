@@ -21,7 +21,7 @@ const EMAIL = "tuoindirizzo@gmail.com";
 const TOKEN = "scrivi-qui-un-codice-lungo-e-segreto";
 const CARTELLA = "ALMA Backup"; // cartella su Google Drive, creata se manca
 const FUSO = "Europe/Rome";
-const NOME_MITTENTE = "ALMA B&B"; // nome che il cliente vede come mittente
+const NOME_MITTENTE = "ALMA DOMUS"; // nome che il cliente vede come mittente
 
 function oggi_() {
   return Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");

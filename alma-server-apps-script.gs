@@ -40,7 +40,7 @@
 const seg_ = n => PropertiesService.getScriptProperties().getProperty(n) || "";
 const ok_ = (dato, n) => !!seg_(n) && dato === seg_(n);
 const EMAIL = "info.almadomus@gmail.com"; // dove arrivano gli avvisi e dove rispondono gli ospiti
-const NOME_MITTENTE = "ALMA B&B"; // nome che l'ospite vede come mittente
+const NOME_MITTENTE = "ALMA DOMUS"; // nome che l'ospite vede come mittente
 const PROGETTO = "alma-domus-3e27c";
 const FUSO = "Europe/Rome";
 
@@ -409,6 +409,12 @@ function automatici_() {
 
 /* ---------- controllo automatico (ogni 5 minuti) ---------- */
 function controllo() {
+  const c = CacheService.getScriptCache();
+  if (c.get("controllo-in-corso")) return leggi_("ical-stato", { ts: "", errori: [], conflitti: [] }); // un altro controllo è già in corso: non si sovrappone
+  c.put("controllo-in-corso", "1", 240);
+  try { return controlloInterno_(); } finally { c.remove("controllo-in-corso"); }
+}
+function controlloInterno_() {
   const cfg = leggi_("ical", {}), imp = cfg.imp || {};
   const prima = leggi_("ical-eventi", []);
   let eventi = [], errori = [];
@@ -482,10 +488,10 @@ function doGet(e) {
   if (p.action === "coupon") return coupon_(p); // pubblico: verifica di un codice
   if (p.action === "disp") { // pubblico: solo date occupate, nessun dato personale
     const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
-    const occ = occupati_(nostre_(), leggi_("ical-eventi", []), String(p.room || "")).filter(o => o.co >= oggi).sort((a, b) => a.ci.localeCompare(b.ci));
     const cm = leggi_("camere", {}), ev = leggi_("ical-eventi", []), pn = nostre_(), me = String(p.room || ""), altri = {};
-    (leggi_("ical", {}).stanze || []).forEach(r => { if (r !== me) altri[r] = { occ: occupati_(pn, ev, r).filter(o => o.co >= oggi).sort((a, b) => a.ci.localeCompare(b.ci)), min: +((cm[r] || {}).minNotti) || 1 }; });
-    return json_({ ok: true, oggi: oggi, occupati: occ, room: me, minNotti: +((cm[me] || {}).minNotti) || 1, altri: altri });
+    const dal = r => occupati_(pn, ev, r).filter(o => o.co >= oggi).sort((a, b) => a.ci.localeCompare(b.ci)), minN = r => +((cm[r] || {}).minNotti) || 1;
+    (leggi_("ical", {}).stanze || []).forEach(r => { if (r !== me) altri[r] = { occ: dal(r), min: minN(r) }; });
+    return json_({ ok: true, oggi: oggi, occupati: dal(me), room: me, minNotti: minN(me), altri: altri });
   }
   if (p.action === "feed") {
     if (!ok_(p.tok, "TOKEN")) return ContentService.createTextOutput("non autorizzato");
