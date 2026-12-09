@@ -331,6 +331,11 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
         </div>
         <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="calAll" style="width:auto"> Applica il prezzo a tutti gli appartamenti</label>
       </div>
+      <div class="box" id="icDet" hidden style="margin-top:12px">
+        <b id="icDetT"></b>
+        <p id="icDetP" style="margin:6px 0 0"></p>
+        <button class="btn ghost" id="icDetX" style="margin-top:10px">Chiudi</button>
+      </div>
       <p style="margin-top:10px">Colore pieno: confermata. Colore chiaro: in attesa. Nelle caselle libere vedi il prezzo a notte (in blu se l’hai scelto tu). Tocca una casella libera per una prenotazione di una notte, una occupata per modificarla.</p>
       <p><b>Più date:</b> su cellulare tieni premuto su una data e poi tocca le altre; su PC premi Maiusc per scegliere da una data a un’altra, Ctrl per scegliere date singole. Poi scegli se inserire un prezzo o una prenotazione per quelle date.</p>
       </div>
@@ -866,7 +871,7 @@ function renderCal(){
       const k = keys[i], b = A.find(x => x.room === r && x.ci <= k && k < x.co);
       if (b) {
         let n = 1; while (i + n < 28 && b.ci <= keys[i + n] && keys[i + n] < b.co) n++;
-        const tip = b.guest + " · " + b.chan + " · " + fmt(b.ci) + " → " + fmt(b.co) + (b.importo > 0 ? " · €" + b.importo : "");
+        const tip = b.guest + " · " + b.chan + " · " + fmt(b.ci) + " → " + fmt(b.co) + (b.importo > 0 ? " · €" + b.importo : "") + (b.src === "ical" && b.note ? " · " + b.note : "");
         tds += '<td colspan="' + n + '" data-r="' + esc(r) + '" data-d="' + k + '" data-id="' + esc(b.id) + '" class="' + (b.status === "Confermata" ? "on" : "pend") + '" title="' + esc(tip) + '"><span class="nm" style="max-width:' + (n * 46 + (n - 1) * 2 - 6) + 'px">' + esc(b.guest) + '</span>' + (b.importo > 0 ? '<span class="px">€' + eurS(b.importo) + '</span>' : '<span class="px">' + esc(b.chan) + '</span>') + '</td>';
         i += n;
       } else {
@@ -957,8 +962,20 @@ $("calSelRm").onclick = () => {
   if (!n) return toast("Nessun prezzo scelto da te in queste date");
   manPota(); pzSalva(); toast("Prezzi tolti: torna quello abituale"); selClear();
 };
+/* dettaglio (sola lettura) di una prenotazione arrivata dal calendario di un portale */
+function mostraIcal(b){
+  const nn = nights(b.ci, b.co), tit = (b.note || "").trim();
+  const ac = $("accDisp"); if (ac.hidden) { ac.hidden = false; document.querySelector('[data-acc="accDisp"]').setAttribute("aria-expanded", "true"); }
+  $("icDetT").textContent = b.chan + " · " + b.room;
+  let t = "Dal " + fmt(b.ci) + " al " + fmt(b.co) + " (" + nn + (nn === 1 ? " notte" : " notti") + "). Titolo scritto dal portale: " + (tit ? "«" + tit + "»" : "nessuno") + ".";
+  if (nn > 90) t += " Dura più di 90 notti: probabilmente è una chiusura del calendario e non una prenotazione.";
+  else if (/not available|closed|non disponibile|blocked|bloccat/i.test(tit)) t += " Il portale la segna come non disponibile: può essere una prenotazione o una chiusura, il calendario non lo distingue.";
+  t += " Si modifica o si toglie dal portale.";
+  $("icDetP").textContent = t; $("icDet").hidden = false; $("icDet").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+$("icDetX").onclick = () => { $("icDet").hidden = true; };
 function openForm(b){
-  if (b && b.src === "ical") return toast("Prenotazione di " + b.chan + ": si modifica sul portale");
+  if (b && b.src === "ical") return mostraIcal(b);
   if (b && b.src === "web") return toast("Richiesta dal modulo: usa Conferma o Annulla nell’elenco prenotazioni");
   editId = b ? b.id : null;
   const v = b || { guest: "", chan: "Sito", ci: "", co: "", n: "2", room: ROOMS[0], status: "Confermata", note: "", mail: "" };
