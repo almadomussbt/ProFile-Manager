@@ -285,7 +285,7 @@ function occupati_(pren, eventi, room) {
 }
 const sovrappone_ = (occ, ci, co) => occ.some(o => ci < o.co && o.ci < co);
 
-function validaRichiesta_(b, oggi, stanze) {
+function validaRichiesta_(b, oggi, stanze, minNotti) {
   const iso = /^\d{4}-\d{2}-\d{2}$/;
   const d = { room: String(b.room || "").trim(), guest: String(b.guest || "").trim(), mail: String(b.mail || "").trim(), tel: String(b.tel || "").trim().slice(0, 30),
     note: String(b.note || "").trim().slice(0, 500), ci: String(b.ci || ""), co: String(b.co || ""), n: parseInt(b.n, 10), coupon: String(b.coupon || "").trim().slice(0, 30) };
@@ -298,6 +298,8 @@ function validaRichiesta_(b, oggi, stanze) {
   if (d.ci < oggi) return { errore: "La data di arrivo è già passata." };
   if (d.co <= d.ci) return { errore: "La partenza deve essere dopo l'arrivo." };
   if (Math.round((Date.parse(d.co) - Date.parse(d.ci)) / 864e5) > 60) return { errore: "Per soggiorni oltre 60 notti scrivici direttamente." };
+  const mn = +((minNotti || {})[d.room]) || 1, nt = Math.round((Date.parse(d.co) - Date.parse(d.ci)) / 864e5);
+  if (nt < mn) return { errore: "Per questo appartamento il soggiorno minimo è di " + mn + (mn === 1 ? " notte." : " notti.") };
   if (!(d.n >= 1 && d.n <= 10)) return { errore: "Numero di ospiti non valido." };
   if (b.consenso !== true) return { errore: "Serve il consenso al trattamento dei dati." };
   return { dati: d };
@@ -315,7 +317,8 @@ function riepilogoPren_(b) {
 
 function richiesta_(b) {
   const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
-  const v = validaRichiesta_(b, oggi, leggi_("ical", {}).stanze || []);
+  const cm_ = leggi_("camere", {}), mnn_ = {}; Object.keys(cm_).forEach(r => { mnn_[r] = +(cm_[r] || {}).minNotti || 1; });
+  const v = validaRichiesta_(b, oggi, leggi_("ical", {}).stanze || [], mnn_);
   if (v.errore) return json_({ ok: false, errore: v.errore });
   const d = v.dati; let esito = "", rec = null;
   conLock_(() => {
@@ -477,7 +480,7 @@ function doGet(e) {
   if (p.action === "disp") { // pubblico: solo date occupate, nessun dato personale
     const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
     const occ = occupati_(nostre_(), leggi_("ical-eventi", []), String(p.room || "")).filter(o => o.co >= oggi).sort((a, b) => a.ci.localeCompare(b.ci));
-    return json_({ ok: true, oggi: oggi, occupati: occ, room: String(p.room || "") });
+    return json_({ ok: true, oggi: oggi, occupati: occ, room: String(p.room || ""), minNotti: +((leggi_("camere", {})[String(p.room || "")] || {}).minNotti) || 1 });
   }
   if (p.action === "feed") {
     if (!ok_(p.tok, "TOKEN")) return ContentService.createTextOutput("non autorizzato");
@@ -697,14 +700,14 @@ function pzRiga(cam, canale, uguali){
 }
 /* Un giorno, un appartamento: prezzo per ogni portale. Ordine: periodo -> weekend -> competitor -> portale (% e soglie) */
 function pzGiorno(cfg, comp, room, g, canali){
-  const cam = (cfg.camere || {})[room] || {}, base = pzNum(cam.base);
-  if (!(base > 0)) return null;
+  const cam = (cfg.camere || {})[room] || {}, base = pzNum(cam.base), man = pzNum(((cfg.manuali || {})[room] || {})[g]);
+  if (!(base > 0) && !(man > 0)) return null;
   const per = pzPeriodo(cfg, room, g);
-  let rif = base;
-  if (per) { const val = pzNum(per.valore) || 0; rif = per.modo === "fisso" ? (val > 0 ? val : base) : base * (1 + val / 100); }
-  const tg = pzTipoGiorno(cfg, g);
+  let rif = man > 0 ? man : base;
+  if (per && !(man > 0)) { const val = pzNum(per.valore) || 0; rif = per.modo === "fisso" ? (val > 0 ? val : base) : base * (1 + val / 100); }
+  const tg = man > 0 ? { tipo: "manuale", pct: 0 } : pzTipoGiorno(cfg, g);
   if (tg.pct) rif = rif * (1 + tg.pct / 100);
-  const variaz = cfg.modoComp === "variazione", usa = cam.usa !== false;
+  const variaz = cfg.modoComp === "variazione", usa = cam.usa !== false && !(man > 0);
   const m = usa && !variaz ? pzMedia((comp || {}).elenco, room, g, cfg.minComp) : null;
   const iv = usa && variaz ? pzIndice((comp || {}).elenco, room, g, cfg.minComp) : null;
   let target = rif;

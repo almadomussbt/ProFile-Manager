@@ -111,9 +111,9 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
 .bk .chips{margin:6px 0 0}
 .cal{overflow-x:auto;margin-top:14px}
 .cal table{border-collapse:separate;border-spacing:2px;font-size:.72rem}
-.cal th{font-weight:600;color:var(--muted);text-align:center;min-width:28px;padding:2px 0;line-height:1.2}
+.cal th{font-weight:600;color:var(--muted);text-align:center;min-width:46px;padding:2px 0;line-height:1.2}
 .cal th.r,.cal td.r{position:sticky;left:0;z-index:1;background:var(--surface);text-align:left;white-space:nowrap;padding-right:8px;font-weight:600;color:var(--text);border:0}
-.cal td{height:28px;min-width:28px;border-radius:5px;background:var(--bg);border:1px solid var(--line)}
+.cal td{height:46px;min-width:46px;text-align:center;font-size:.68rem;line-height:1.15;padding:0 2px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-radius:5px;background:var(--bg);border:1px solid var(--line)}
 .cal td[data-d]{cursor:pointer}
 .cal td[data-d]:hover{border-color:var(--accent)}
 #bkForm:not([hidden]){position:fixed;z-index:35;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:86vh;overflow:auto;margin:0!important;background:var(--surface);box-shadow:0 0 0 100vmax var(--overlay)}
@@ -125,8 +125,13 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
 .perm .ph,.perm .pr{display:contents}
 .perm .ph span{color:var(--muted);font-size:.78rem;font-weight:600}
 .perm .ph span:not(:first-child),.perm .pr input{justify-self:center}
-.cal td.on{background:var(--accent);border-color:var(--accent)}
-.cal td.pend{background:var(--accent-soft);border-color:var(--accent)}
+.cal td.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.cal td.pend{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.cal td .nm{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal td .px{display:block;color:var(--muted);font-size:.7rem}
+.cal td .px.m{color:var(--accent);font-weight:700}
+.cal td.on .px,.cal td.pend .px{color:inherit;opacity:.9}
+.cal td.selc{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
 .tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--accent-soft);color:var(--accent)}
 .tag.warn{background:transparent;border:1px solid currentColor;color:#b26a00}
 .tag.off{background:var(--line);color:var(--muted)}
@@ -311,7 +316,23 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
         <div class="row"><button class="chip" id="calPrev" aria-label="Indietro">‹</button><button class="chip" id="calNext" aria-label="Avanti">›</button></div>
       </div>
       <div class="cal" id="cal"></div>
-      <p style="margin-top:10px">Colore pieno: confermata. Colore chiaro: in attesa. Tocca una casella libera per aggiungere una prenotazione, una occupata per modificarla. Poi blocca l’appartamento anche sui portali: lo segui nell’elenco.</p>
+      <div class="box" id="calSel" hidden style="margin-top:12px">
+        <b id="calSelT"></b>
+        <p id="calSelW" style="margin:6px 0 0" hidden></p>
+        <div class="row" style="margin-top:10px;flex-wrap:wrap">
+          <button class="btn" id="calSelBk">Nuova prenotazione</button>
+          <button class="btn ghost" id="calSelPr">Inserisci prezzo</button>
+          <button class="btn ghost" id="calSelRm">Togli prezzo</button>
+          <button class="btn ghost" id="calSelX">Annulla selezione</button>
+        </div>
+        <div id="calPrBox" hidden style="margin-top:10px">
+          <div class="fields"><label>Prezzo a notte (€)<input id="calPrVal" type="number" min="0" step="0.5" inputmode="decimal"></label></div>
+          <button class="btn" id="calPrOk" style="margin-top:8px">Salva prezzo</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="calAll" style="width:auto"> Applica il prezzo a tutti gli appartamenti</label>
+      </div>
+      <p style="margin-top:10px">Colore pieno: confermata. Colore chiaro: in attesa. Nelle caselle libere vedi il prezzo a notte (in blu se l’hai scelto tu). Tocca una casella libera per una prenotazione di una notte, una occupata per modificarla.</p>
+      <p><b>Più date:</b> su cellulare tieni premuto su una data e poi tocca le altre; su PC premi Maiusc per scegliere da una data a un’altra, Ctrl per scegliere date singole. Poi scegli se inserire un prezzo o una prenotazione per quelle date.</p>
       </div>
     </section>
     <section class="card">
@@ -336,6 +357,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
         <label>Appartamento<select id="bkRoom"></select></label>
         <label>Stato<select id="bkStatus"><option>Confermata</option><option>In attesa</option><option>Annullata</option></select></label>
         <label>Note<input id="bkNote"></label>
+        <label>Importo totale € (facoltativo)<input id="bkAmt" type="number" min="0" step="0.01" inputmode="decimal"></label>
         <label>Codice coupon (facoltativo)<input id="bkCoupon" autocapitalize="characters" autocomplete="off" placeholder="ALMA-XXXXXX"></label>
         <p class="cp" id="bkCpMsg" hidden style="grid-column:1/-1;margin:0"></p>
         <div class="row" style="grid-column:1/-1"><button class="btn" id="bkOk">OK</button><button class="btn ghost" id="bkCancel">Annulla</button></div>
@@ -590,6 +612,8 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
       <div class="accbody" id="accPrezzi" hidden>
       <p>Il prezzo interno è quello del sito del B&amp;B, poi uno per ogni portale.</p>
       <div class="fields" id="camPrices"></div>
+      <div class="fields" style="margin-top:10px"><label>Notti minime di prenotazione<input id="camMin" type="number" min="1" max="30" step="1" inputmode="numeric" placeholder="1"></label></div>
+      <p>Vale per le richieste dal modulo del sito (chi chiede meno notti viene rifiutato) e per le prenotazioni inserite qui (ti avviso e puoi salvare lo stesso). Sui portali va impostato a parte.</p>
       <button class="btn" id="camPriceOk">Salva prezzi</button>
       </div>
     </section>
@@ -793,7 +817,7 @@ const nights = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 86
 const canali = () => ["Sito", ...portali.map(p => p.n)];
 const ROOMS = (() => { const l = load("alma:stanze", null); return Array.isArray(l) && l.length >= 1 && l.length <= 12 && l.every(x => typeof x === "string" && x) ? l : ["Camera 1", "Camera 2", "Camera 3"]; })();
 const iso = d => d.toLocaleDateString("sv-SE");
-let calOff = 0;
+let calOff = 0, sel = { room: "", set: new Set(), anchor: "", touch: false };
 
 function renderPortali(){
   $("portali").innerHTML = portali.map((p, i) => '<span class="lk"><a href="' + esc(p.u) + '" target="_blank" rel="noopener">' + esc(p.n) + '</a><button data-del="' + i + '" aria-label="Rimuovi ' + esc(p.n) + '">×</button></span>').join("") || '<div class="empty">Nessun portale.</div>';
@@ -806,7 +830,7 @@ function renderBk(){
   const rows = prenot.filter(b => filtro === "Tutte" || b.chan === filtro).sort((a, b) => a.ci.localeCompare(b.ci));
   $("bkList").innerHTML = rows.length ? rows.map(b => {
     const id = esc(b.id), st = b.status === "Confermata" ? "" : b.status === "In attesa" ? "warn" : "off";
-    return '<div class="bk"><div><b>' + esc(b.guest) + '</b><small>' + fmt(b.ci) + ' → ' + fmt(b.co) + ' · ' + nights(b.ci, b.co) + ' notti · ' + esc(b.n || "?") + ' ospiti' + (b.room ? ' · ' + esc(b.room) : '') + '</small>' + (b.mail ? '<small>' + esc(b.mail) + '</small>' : '') + ((b.note || (b.coupon && b.src !== "web")) ? '<small>' + esc([b.note, b.coupon && b.src !== "web" ? "Coupon " + b.coupon.codice + (b.stima ? " (€" + b.stima.finale + ")" : "") : ""].filter(Boolean).join(" · ")) + '</small>' : '') + blk(b) + '</div><div class="row"><span class="tag">' + esc(b.chan) + '</span><span class="tag ' + st + '">' + esc(b.status) + '</span>' + (b.src === "web" ? wBtn(b) : '<button class="chip" data-e="' + id + '">Modifica</button><button class="chip" data-x="' + id + '">' + (pend === b.id ? "Conferma?" : "Elimina") + '</button>') + '</div></div>';
+    return '<div class="bk"><div><b>' + esc(b.guest) + '</b><small>' + fmt(b.ci) + ' → ' + fmt(b.co) + ' · ' + nights(b.ci, b.co) + ' notti · ' + esc(b.n || "?") + ' ospiti' + (b.importo > 0 ? ' · €' + b.importo : '') + (b.room ? ' · ' + esc(b.room) : '') + '</small>' + (b.mail ? '<small>' + esc(b.mail) + '</small>' : '') + ((b.note || (b.coupon && b.src !== "web")) ? '<small>' + esc([b.note, b.coupon && b.src !== "web" ? "Coupon " + b.coupon.codice + (b.stima ? " (€" + b.stima.finale + ")" : "") : ""].filter(Boolean).join(" · ")) + '</small>' : '') + blk(b) + '</div><div class="row"><span class="tag">' + esc(b.chan) + '</span><span class="tag ' + st + '">' + esc(b.status) + '</span>' + (b.src === "web" ? wBtn(b) : '<button class="chip" data-e="' + id + '">Modifica</button><button class="chip" data-x="' + id + '">' + (pend === b.id ? "Conferma?" : "Elimina") + '</button>') + '</div></div>';
   }).join("") : '<div class="empty">Nessuna prenotazione.</div>';
   renderCal(); renderTrash();
 }
@@ -819,13 +843,120 @@ function blk(b){
   const todo = portali.map(p => p.n).filter(n => n !== b.chan);
   return todo.length ? '<small>Appartamento da bloccare sugli altri portali (tocca quando fatto):</small><div class="chips">' + todo.map(n => ch(n, done.includes(n), (done.includes(n) ? '✓ ' : '') + esc(n))).join("") + '</div>' : "";
 }
+function minNotti(r){ return Math.max(1, parseInt((camere[r] || {}).minNotti, 10) || 1); }
+function addG(g, n){ const d = new Date(g + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); }
+function brev(g){ return new Date(g + "T12:00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short" }); }
+function eurS(x){ return (Math.round(x * 100) / 100).toString().replace(".", ","); }
+/* prezzo a notte mostrato nella casella: scelto da te > calcolato (se i prezzi automatici sono attivi) > prezzo interno fisso */
+function tariffa(room, g){
+  try {
+    const m = pzNum(((pz.manuali || {})[room] || {})[g]); if (m > 0) return { p: m, man: true };
+    if (pz.modo !== "spento" && pzNum(((pz.camere || {})[room] || {}).base) > 0) { const x = pzGiorno(pz, pzComp, room, g, ["Sito"]); if (x && x.prezzi.Sito) return { p: x.prezzi.Sito.p, man: false }; }
+  } catch (e) {}
+  try { const st = +((C(room).prezzi || {}).Sito); return st > 0 ? { p: st, man: false } : null; } catch (e) { return null; }
+}
 function renderCal(){
   const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() + calOff);
-  const days = Array.from({ length: 28 }, (_, i) => { const d = new Date(s); d.setDate(s.getDate() + i); return d; });
+  const days = Array.from({ length: 28 }, (_, i) => { const d = new Date(s); d.setDate(s.getDate() + i); return d; }), keys = days.map(iso);
   const A = prenot.filter(b => b.status !== "Annullata");
-  $("calRange").textContent = fmt(iso(days[0])) + " – " + fmt(iso(days[27]));
-  $("cal").innerHTML = '<table><tr><th class="r"></th>' + days.map(d => '<th>' + d.getDate() + '<br>' + "DLMMGVS"[d.getDay()] + '</th>').join("") + '</tr>' + ROOMS.map(r => '<tr><td class="r">' + esc(r) + '</td>' + days.map(d => { const k = iso(d), b = A.find(x => x.room === r && x.ci <= k && k < x.co); return '<td data-r="' + esc(r) + '" data-d="' + k + '"' + (b ? ' data-id="' + esc(b.id) + '" class="' + (b.status === "Confermata" ? "on" : "pend") + '" title="' + esc(b.guest + " · " + b.chan) + '"' : '') + '></td>'; }).join("") + '</tr>').join("") + '</table>';
+  $("calRange").textContent = fmt(keys[0]) + " – " + fmt(keys[27]);
+  const body = ROOMS.map(r => {
+    let tds = "", i = 0;
+    while (i < 28) {
+      const k = keys[i], b = A.find(x => x.room === r && x.ci <= k && k < x.co);
+      if (b) {
+        let n = 1; while (i + n < 28 && b.ci <= keys[i + n] && keys[i + n] < b.co) n++;
+        const tip = b.guest + " · " + b.chan + " · " + fmt(b.ci) + " → " + fmt(b.co) + (b.importo > 0 ? " · €" + b.importo : "");
+        tds += '<td colspan="' + n + '" data-r="' + esc(r) + '" data-d="' + k + '" data-id="' + esc(b.id) + '" class="' + (b.status === "Confermata" ? "on" : "pend") + '" title="' + esc(tip) + '"><span class="nm" style="max-width:' + (n * 46 + (n - 1) * 2 - 6) + 'px">' + esc(b.guest) + '</span>' + (b.importo > 0 ? '<span class="px">€' + eurS(b.importo) + '</span>' : '<span class="px">' + esc(b.chan) + '</span>') + '</td>';
+        i += n;
+      } else {
+        const t = tariffa(r, k), on = sel.room === r && sel.set.has(k);
+        tds += '<td data-r="' + esc(r) + '" data-d="' + k + '"' + (on ? ' class="selc"' : '') + '>' + (t ? '<span class="px' + (t.man ? ' m' : '') + '">' + eurS(t.p) + '</span>' : '') + '</td>';
+        i++;
+      }
+    }
+    return '<tr><td class="r">' + esc(r) + '</td>' + tds + '</tr>';
+  }).join("");
+  $("cal").innerHTML = '<table><tr><th class="r"></th>' + days.map(d => '<th>' + d.getDate() + '<br>' + "DLMMGVS"[d.getDay()] + '</th>').join("") + '</tr>' + body + '</table>';
+  renderSel();
 }
+/* ---- selezione di più date ---- */
+function selDates(){ return [...sel.set].sort(); }
+function selRanges(l){
+  const out = []; l.forEach(g => { const u = out[out.length - 1]; if (u && addG(u[1], 1) === g) u[1] = g; else out.push([g, g]); });
+  return out;
+}
+function renderSel(){
+  const l = selDates(); $("calSel").hidden = !l.length; if (!l.length) { $("calPrBox").hidden = true; return; }
+  const rg = selRanges(l);
+  $("calSelT").textContent = sel.room + " · " + l.length + (l.length === 1 ? " notte: " : " notti: ") + rg.map(x => x[0] === x[1] ? brev(x[0]) : brev(x[0]) + " – " + brev(x[1])).join(", ");
+  const mn = minNotti(sel.room), w = $("calSelW");
+  w.hidden = !(rg.length === 1 && l.length < mn); w.textContent = "Attenzione: il minimo per " + sel.room + " è di " + mn + " notti.";
+}
+function selClear(){ sel.set = new Set(); sel.room = ""; sel.anchor = ""; sel.touch = false; renderCal(); }
+function selToggle(r, g){
+  if (sel.room !== r) { sel.room = r; sel.set = new Set(); }
+  if (sel.set.has(g)) sel.set.delete(g); else { sel.set.add(g); sel.anchor = g; }
+  if (!sel.set.size) { sel.room = ""; sel.anchor = ""; }
+  renderCal();
+}
+function selRange(r, g){
+  if (sel.room !== r || !sel.anchor) { sel.room = r; sel.set = new Set([g]); sel.anchor = g; return renderCal(); }
+  let a = sel.anchor, z = g; if (a > z) [a, z] = [z, a];
+  const occ = prenot.filter(x => x.room === r && x.status !== "Annullata");
+  for (let d = a, n = 0; d <= z && n < 400; d = addG(d, 1), n++) if (!occ.some(x => x.ci <= d && d < x.co)) sel.set.add(d);
+  renderCal();
+}
+let lpT = null, lpX = 0, lpY = 0, lpFired = false, lastPT = "mouse";
+$("cal").addEventListener("pointerdown", e => {
+  lastPT = e.pointerType || "mouse"; if (lastPT === "mouse") return;
+  const td = e.target.closest("td[data-d]:not([data-id])"); if (!td) return;
+  lpX = e.clientX; lpY = e.clientY; clearTimeout(lpT);
+  lpT = setTimeout(() => { lpFired = true; sel.touch = true; selToggle(td.dataset.r, td.dataset.d); if (navigator.vibrate) navigator.vibrate(30); }, 450);
+});
+$("cal").addEventListener("pointermove", e => { if (Math.abs(e.clientX - lpX) > 8 || Math.abs(e.clientY - lpY) > 8) clearTimeout(lpT); });
+["pointerup", "pointercancel"].forEach(ev => $("cal").addEventListener(ev, () => { clearTimeout(lpT); setTimeout(() => { lpFired = false; }, 350); }));
+$("cal").addEventListener("contextmenu", e => e.preventDefault());
+$("cal").addEventListener("click", e => {
+  if (lpFired) { lpFired = false; return; }
+  const td = e.target.closest("td[data-d]"); if (!td) return;
+  const b = td.dataset.id && prenot.find(x => x.id === td.dataset.id);
+  if (b) return openForm(b);
+  const r = td.dataset.r, g = td.dataset.d;
+  if (e.shiftKey) return selRange(r, g);
+  if (e.ctrlKey || e.metaKey) return selToggle(r, g);
+  if (sel.set.size) { if (lastPT !== "mouse" || sel.touch) return selToggle(r, g); sel.room = r; sel.set = new Set([g]); sel.anchor = g; return renderCal(); }
+  openForm();
+  $("bkRoom").value = r; $("bkIn").value = g; $("bkOut").value = addG(g, 1);
+});
+$("calSelX").onclick = selClear;
+$("calSelBk").onclick = () => {
+  const l = selDates(); if (!l.length) return;
+  if (selRanges(l).length > 1) return toast("Per una prenotazione scegli date consecutive");
+  const r = sel.room, ci = l[0], co = addG(l[l.length - 1], 1);
+  let tot = 0, ok = true; l.forEach(g => { const t = tariffa(r, g); if (t) tot += t.p; else ok = false; });
+  selClear(); openForm();
+  $("bkRoom").value = r; $("bkIn").value = ci; $("bkOut").value = co; if (ok && tot > 0) $("bkAmt").value = Math.round(tot * 100) / 100;
+};
+$("calSelPr").onclick = () => {
+  const l = selDates(), p = $("calPrBox"); p.hidden = !p.hidden; if (p.hidden) return;
+  const v = new Set(l.map(g => { const t = tariffa(sel.room, g); return t ? t.p : ""; }));
+  $("calPrVal").value = v.size === 1 && [...v][0] !== "" ? [...v][0] : ""; $("calPrVal").focus();
+};
+function manuali(){ if (!pz.manuali || typeof pz.manuali !== "object") pz.manuali = {}; return pz.manuali; }
+function manPota(){ const lim = addG(today(), -30), m = manuali(); Object.keys(m).forEach(r => { Object.keys(m[r] || {}).forEach(g => { if (g < lim) delete m[r][g]; }); if (!Object.keys(m[r] || {}).length) delete m[r]; }); }
+$("calPrOk").onclick = () => {
+  const v = Number($("calPrVal").value); if (!(v > 0)) return toast("Scrivi un prezzo a notte maggiore di zero");
+  const l = selDates(), rooms = $("calAll").checked ? ROOMS : [sel.room], m = manuali();
+  rooms.forEach(r => { m[r] = m[r] || {}; l.forEach(g => { m[r][g] = v; }); });
+  manPota(); pzSalva(); $("calPrBox").hidden = true; toast("Prezzo di €" + eurS(v) + " salvato per " + l.length + (l.length === 1 ? " notte" : " notti")); selClear();
+};
+$("calSelRm").onclick = () => {
+  const l = selDates(), rooms = $("calAll").checked ? ROOMS : [sel.room], m = manuali(); let n = 0;
+  rooms.forEach(r => l.forEach(g => { if (m[r] && m[r][g] !== undefined) { delete m[r][g]; n++; } }));
+  if (!n) return toast("Nessun prezzo scelto da te in queste date");
+  manPota(); pzSalva(); toast("Prezzi tolti: torna quello abituale"); selClear();
+};
 function openForm(b){
   if (b && b.src === "ical") return toast("Prenotazione di " + b.chan + ": si modifica sul portale");
   if (b && b.src === "web") return toast("Richiesta dal modulo: usa Conferma o Annulla nell’elenco prenotazioni");
@@ -835,10 +966,11 @@ function openForm(b){
   if (![...$("bkChan").options].some(o => o.value === v.chan)) $("bkChan").add(new Option(v.chan));
   $("bkMail").value = v.mail || ""; $("bkGuest").value = v.guest; $("bkChan").value = v.chan; $("bkIn").value = v.ci; $("bkOut").value = v.co;
   $("bkRoom").innerHTML = ROOMS.map(r => '<option>' + esc(r) + '</option>').join(""); if (v.room && !ROOMS.includes(v.room)) $("bkRoom").add(new Option(v.room));
-  $("bkN").value = v.n; $("bkRoom").value = v.room; $("bkStatus").value = v.status; $("bkNote").value = v.note;
+  $("bkAmt").value = v.importo > 0 ? v.importo : ""; $("bkN").value = v.n; $("bkRoom").value = v.room; $("bkStatus").value = v.status; $("bkNote").value = v.note;
   $("bkCoupon").value = v.coupon ? v.coupon.codice : ""; bkCpUpdate();
   $("bkTitle").textContent = b ? "Modifica prenotazione" : "Nuova prenotazione";
-  $("bkForm").hidden = false; $("bkGuest").focus();
+  const ac = $("accElenco"); if (ac.hidden) { ac.hidden = false; document.querySelector('[data-acc="accElenco"]').setAttribute("aria-expanded", "true"); }
+  $("bkForm").hidden = false; $("bkForm").scrollIntoView({ block: "center", behavior: "smooth" }); $("bkGuest").focus();
 }
 
 $("portali").onclick = e => {
@@ -856,12 +988,14 @@ $("bkFilter").onclick = e => { const b = e.target.closest("[data-c]"); if (b) { 
 $("bkNew").onclick = () => openForm();
 $("bkCancel").onclick = () => { $("bkForm").hidden = true; };
 $("bkOk").onclick = async () => {
-  const b = { id: editId || Date.now().toString(36), guest: $("bkGuest").value.trim(), mail: $("bkMail").value.trim(), chan: $("bkChan").value, ci: $("bkIn").value, co: $("bkOut").value, n: $("bkN").value, room: $("bkRoom").value, status: $("bkStatus").value, note: $("bkNote").value.trim(), bl: (prenot.find(x => x.id === editId) || {}).bl || [], src: (prenot.find(x => x.id === editId) || {}).src || "", uid: (prenot.find(x => x.id === editId) || {}).uid || "" };
+  const b = { id: editId || Date.now().toString(36), guest: $("bkGuest").value.trim(), mail: $("bkMail").value.trim(), chan: $("bkChan").value, ci: $("bkIn").value, co: $("bkOut").value, n: $("bkN").value, room: $("bkRoom").value, status: $("bkStatus").value, note: $("bkNote").value.trim(), importo: $("bkAmt").value === "" ? "" : Math.max(0, Number($("bkAmt").value) || 0), bl: (prenot.find(x => x.id === editId) || {}).bl || [], src: (prenot.find(x => x.id === editId) || {}).src || "", uid: (prenot.find(x => x.id === editId) || {}).uid || "" };
   if (!b.guest || !b.ci || !b.co) return toast("Servono ospite, check-in e check-out");
   if (b.co <= b.ci) return toast("Il check-out deve seguire il check-in");
   if (b.mail && !/^\S+@\S+\.\S+$/.test(b.mail)) return toast("Email non valida");
   const clash = b.status !== "Annullata" && prenot.find(x => x.id !== b.id && x.room === b.room && x.status !== "Annullata" && x.ci < b.co && b.ci < x.co);
   if (clash) return toast(b.room + " già occupata: " + clash.guest + ", " + fmt(clash.ci) + " → " + fmt(clash.co));
+  const mn = minNotti(b.room), nn = nights(b.ci, b.co);
+  if (b.status !== "Annullata" && nn < mn && !confirm(b.room + ": il minimo è di " + mn + " notti e questa prenotazione ne ha " + nn + ". Salvarla lo stesso?")) return;
   const prev = prenot.find(x => x.id === editId);
   // coupon: l'uso si registra sullo script (conteggio unico, anche per le richieste dal modulo)
   const code = $("bkCoupon").value.trim(), had = !!(prev && prev.coupon && prev.status !== "Annullata");
@@ -926,7 +1060,7 @@ function fillCam(){
   const c = C(camSel);
   $("camPrices").innerHTML = canali().map(n => '<label>' + (n === "Sito" ? "Interno (sito)" : esc(n)) + ' · € a notte<input type="number" min="0" step="0.5" inputmode="decimal" data-p="' + esc(n) + '" value="' + esc(c.prezzi[n] ?? "") + '"></label>').join("");
   $("clName").value = imp.n; $("clMail").value = imp.m; $("clTel").value = imp.t;
-  $("camNote").value = c.note || "";
+  $("camNote").value = c.note || ""; $("camMin").value = c.minNotti > 1 ? c.minNotti : "";
   if (!$("lgDate").value) $("lgDate").value = today();
   setMsg();
 }
@@ -943,7 +1077,7 @@ $("camTabs").onclick = e => { const b = e.target.closest("[data-r]"); if (b) { c
 $("lgOpen").addEventListener("click", () => { H.r = camSel; });
 $("camPriceOk").onclick = () => {
   const p = {}; document.querySelectorAll("#camPrices input").forEach(i => { if (i.value !== "") p[i.dataset.p] = Number(i.value); });
-  C(camSel).prezzi = p; saveCam(); toast("Prezzi salvati");
+  C(camSel).prezzi = p; C(camSel).minNotti = Math.max(1, Math.min(30, parseInt($("camMin").value, 10) || 1)); saveCam(); toast("Prezzi e notti minime salvati"); renderCal();
 };
 $("clSave").onclick = () => { imp = { n: $("clName").value.trim(), m: $("clMail").value.trim(), t: $("clTel").value.trim() }; save("alma:pulizie", imp); updLinks(); toast("Contatti salvati"); };
 $("clDate").addEventListener("input", setMsg);
@@ -995,14 +1129,6 @@ $("contTabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) { 
 
 $("prenView").appendChild($("bkForm"));
 { const t = document.createElement("b"); t.id = "bkTitle"; t.style.gridColumn = "1/-1"; $("bkForm").prepend(t); }
-$("cal").addEventListener("click", e => {
-  const td = e.target.closest("td[data-d]"); if (!td) return;
-  const b = td.dataset.id && prenot.find(x => x.id === td.dataset.id);
-  if (b) return openForm(b);
-  openForm();
-  const n = new Date(td.dataset.d + "T00:00"); n.setDate(n.getDate() + 1);
-  $("bkRoom").value = td.dataset.r; $("bkIn").value = td.dataset.d; $("bkOut").value = iso(n);
-});
 /* ---- Gestione account ---- */
 let accounts = load("alma:account", []), acOpen = new Set(), pendA = null;
 const CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
@@ -1756,14 +1882,14 @@ function pzRiga(cam, canale, uguali){
 }
 /* Un giorno, un appartamento: prezzo per ogni portale. Ordine: periodo -> weekend -> competitor -> portale (% e soglie) */
 function pzGiorno(cfg, comp, room, g, canali){
-  const cam = (cfg.camere || {})[room] || {}, base = pzNum(cam.base);
-  if (!(base > 0)) return null;
+  const cam = (cfg.camere || {})[room] || {}, base = pzNum(cam.base), man = pzNum(((cfg.manuali || {})[room] || {})[g]);
+  if (!(base > 0) && !(man > 0)) return null;
   const per = pzPeriodo(cfg, room, g);
-  let rif = base;
-  if (per) { const val = pzNum(per.valore) || 0; rif = per.modo === "fisso" ? (val > 0 ? val : base) : base * (1 + val / 100); }
-  const tg = pzTipoGiorno(cfg, g);
+  let rif = man > 0 ? man : base;
+  if (per && !(man > 0)) { const val = pzNum(per.valore) || 0; rif = per.modo === "fisso" ? (val > 0 ? val : base) : base * (1 + val / 100); }
+  const tg = man > 0 ? { tipo: "manuale", pct: 0 } : pzTipoGiorno(cfg, g);
   if (tg.pct) rif = rif * (1 + tg.pct / 100);
-  const variaz = cfg.modoComp === "variazione", usa = cam.usa !== false;
+  const variaz = cfg.modoComp === "variazione", usa = cam.usa !== false && !(man > 0);
   const m = usa && !variaz ? pzMedia((comp || {}).elenco, room, g, cfg.minComp) : null;
   const iv = usa && variaz ? pzIndice((comp || {}).elenco, room, g, cfg.minComp) : null;
   let target = rif;
@@ -1801,6 +1927,7 @@ pz.cm = Object.assign({ tipo: "", canaleRif: "", map: {} }, pz.cm);
 let pzComp = load("alma:prezzi-comp", { elenco: [] }), pzRoom = ROOMS[0], pzPend = "", pzSrv = null, pzN = 31, pzAn = { room: ROOMS[0], ch: "" };
 const pzCam = r => { const c = (pz.camere[r] = pz.camere[r] || pzVuoto()); if (!c.canali) c.canali = pzVuoto().canali; return c; };
 const pzSalva = () => { pz.canaliElenco = canali(); save("alma:prezzi-auto", pz); };
+renderCal();
 const pzSalvaComp = () => save("alma:prezzi-comp", pzComp);
 const pzNumIn = id => { const v = $(id).value.trim().replace(",", "."); return v === "" ? "" : +v; };
 const pzEur = n => n === null || n === undefined || n === "" ? "—" : (+n).toLocaleString("it-IT", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " €";

@@ -84,7 +84,7 @@ button:disabled{opacity:.6;cursor:default}
   var sRaw = q.get("s") || "", ROOM = (q.get("camera") || "").slice(0, 40), NOME = (q.get("n") || "").slice(0, 60), CODE = (q.get("c") || "").slice(0, 30);
   var S = /^[\w-]{20,}$/.test(sRaw) ? "https://script.google.com/macros/s/" + sRaw + "/exec" : sRaw; // "s" può essere solo l'ID dello script o l'indirizzo intero
   var $ = function (id) { return document.getElementById(id); };
-  var loaded = Date.now(), occupati = [], cpTimer = null, cpOk = null;
+  var loaded = Date.now(), occupati = [], minNotti = 1, cpTimer = null, cpOk = null;
   var okS = /^https:\/\/script\.google\.com\/\S+\/exec$/.test(S);
   function bad(m) { if (m) $("badTxt").textContent = m; $("badCard").hidden = false; $("formCard").hidden = true; }
   if (!okS || (!ROOM && !CODE)) { bad(); return; }
@@ -109,17 +109,19 @@ button:disabled{opacity:.6;cursor:default}
     if (ci) $("co").min = plus(ci, 1);
     if (ci && co && co <= ci) return "La partenza deve essere dopo l’arrivo.";
     if (ci && co && sovrapposto(ci, co)) return "Queste date non sono disponibili: scegline altre.";
+    if (ci && co && co > ci && minNotti > 1 && Math.round((Date.parse(co) - Date.parse(ci)) / 864e5) < minNotti) return "Per questo appartamento il soggiorno minimo è di " + minNotti + " notti.";
     return "";
   }
   function disp() {
-    occupati = []; $("occ").textContent = "";
+    occupati = []; minNotti = 1; $("occ").textContent = "";
     if (!room()) return;
     fetch(S + "?action=disp&room=" + encodeURIComponent(room())).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) return;
       if (j.room && ROOM && j.room !== ROOM) { ROOM = j.room; setTitle(); }
       occupati = j.occupati || [];
       if (j.oggi) { $("ci").min = j.oggi; $("co").min = plus(j.oggi, 1); }
-      if (occupati.length) $("occ").textContent = "Date già occupate: " + occupati.slice(0, 8).map(function (x) { return fmt(x.ci) + " → " + fmt(x.co); }).join(" · ") + (occupati.length > 8 ? " …" : "");
+      minNotti = +j.minNotti || 1; if (minNotti > 1) $("occ").textContent = "Soggiorno minimo: " + minNotti + " notti. ";
+      if (occupati.length) $("occ").textContent += "Date già occupate: " + occupati.slice(0, 8).map(function (x) { return fmt(x.ci) + " → " + fmt(x.co); }).join(" · ") + (occupati.length > 8 ? " …" : "");
     }).catch(function () {});
   }
   // verifica in diretta del coupon (nessun effetto: l'uso si registra solo all'invio)
