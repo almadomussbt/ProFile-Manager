@@ -1377,7 +1377,7 @@ function icBuild(manual){
 function icLive(){ prenot = icBuild(prenot.filter(b => b.src !== "ical" && b.src !== "web")); try { renderBk(); } catch (e) {} renderConf(); if (!$("icView").hidden) renderIc(); }
 function icConflitti(){
   const att = prenot.filter(b => b.status !== "Annullata" && b.ci && b.co), out = [];
-  for (let i = 0; i < att.length; i++) for (let j = i + 1; j < att.length; j++) { const a = att[i], b = att[j]; if (a.room === b.room && a.ci < b.co && b.ci < a.co) out.push([a, b]); }
+  for (let i = 0; i < att.length; i++) for (let j = i + 1; j < att.length; j++) { const a = att[i], b = att[j]; if (a.room === b.room && a.ci < b.co && b.ci < a.co && nights(a.ci, a.co) <= 90 && nights(b.ci, b.co) <= 90) out.push([a, b]); }
   return out;
 }
 function renderConf(){

@@ -253,6 +253,9 @@ function stimaCoupon_(c, prezzo, notti) {
 const prezzoCamera_ = (room, chan) => { const c = (leggi_("camere", {})[room] || {}).prezzi || {}; return +c[chan] > 0 ? +c[chan] : (+c.Sito > 0 ? +c.Sito : 0); };
 const prezzoSito_ = room => prezzoCamera_(room, "Sito");
 const nottiTra_ = (ci, co) => Math.round((Date.parse(co) - Date.parse(ci)) / 864e5);
+// Un blocco più lungo di 90 notti è una chiusura del calendario (per esempio un appartamento non ancora in vendita), non un soggiorno:
+// continua a bloccare le date, ma non genera avvisi "nuova prenotazione", "tolta dal portale" o "doppia prenotazione".
+const chiusura_ = e => nottiTra_(e.ci, e.co) > 90;
 function coupon_(p) { // pubblico: verifica un codice (nessun dato personale, nessun effetto)
   const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
   if (!limite_("rl_cp", 300, 3600)) return json_({ ok: true, valido: false, motivo: "Troppi tentativi, riprova più tardi" });
@@ -450,8 +453,8 @@ function avvisiEventi_(imp, prima, eventi, errori, oggi, cfg) {
   const prec = {}, ora = {};
   prima.forEach(e => prec[k(e)] = 1); eventi.forEach(e => ora[k(e)] = 1);
   const righe = [], f = d => d.split("-").reverse().join("/");
-  eventi.forEach(e => { if (!prec[k(e)] && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi && alert_("prenotazione", "Nuova prenotazione da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e))) righe.push("• NUOVA da " + e.canale + " - " + e.room + ": " + f(e.ci) + " → " + f(e.co)); });
-  prima.forEach(e => { if (!ora[k(e)] && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi && alert_("annullata", "Prenotazione tolta da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e) + "|" + e.ci)) righe.push("• TOLTA da " + e.canale + " - " + e.room + ": " + f(e.ci) + " → " + f(e.co)); });
+  eventi.forEach(e => { if (!prec[k(e)] && !chiusura_(e) && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi && alert_("prenotazione", "Nuova prenotazione da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e))) righe.push("• NUOVA da " + e.canale + " - " + e.room + ": " + f(e.ci) + " → " + f(e.co)); });
+  prima.forEach(e => { if (!ora[k(e)] && !chiusura_(e) && giaNote.indexOf(p(e)) >= 0 && e.co >= oggi && alert_("annullata", "Prenotazione tolta da " + e.canale, e.room + ": " + e.ci + " → " + e.co, k(e) + "|" + e.ci)) righe.push("• TOLTA da " + e.canale + " - " + e.room + ": " + f(e.ci) + " → " + f(e.co)); });
   // mail a te: attiva di default, si disattiva in ALMA (Mail > Automatiche)
   if (righe.length && !(cfg.notifica && cfg.notifica.on === false))
     GmailApp.sendEmail(EMAIL, "ALMA: " + (righe.length > 1 ? righe.length + " novità dai portali" : righe[0].indexOf("NUOVA") >= 0 ? "nuova prenotazione dai portali" : "prenotazione tolta da un portale"), righe.join("\n") + "\n\nLa trovi in ALMA, scheda Mail > Avvisi.");
@@ -480,7 +483,9 @@ function doGet(e) {
   if (p.action === "disp") { // pubblico: solo date occupate, nessun dato personale
     const oggi = Utilities.formatDate(new Date(), FUSO, "yyyy-MM-dd");
     const occ = occupati_(nostre_(), leggi_("ical-eventi", []), String(p.room || "")).filter(o => o.co >= oggi).sort((a, b) => a.ci.localeCompare(b.ci));
-    return json_({ ok: true, oggi: oggi, occupati: occ, room: String(p.room || ""), minNotti: +((leggi_("camere", {})[String(p.room || "")] || {}).minNotti) || 1 });
+    const cm = leggi_("camere", {}), ev = leggi_("ical-eventi", []), pn = nostre_(), me = String(p.room || ""), altri = {};
+    (leggi_("ical", {}).stanze || []).forEach(r => { if (r !== me) altri[r] = { occ: occupati_(pn, ev, r).filter(o => o.co >= oggi).sort((a, b) => a.ci.localeCompare(b.ci)), min: +((cm[r] || {}).minNotti) || 1 }; });
+    return json_({ ok: true, oggi: oggi, occupati: occ, room: me, minNotti: +((cm[me] || {}).minNotti) || 1, altri: altri });
   }
   if (p.action === "feed") {
     if (!ok_(p.tok, "TOKEN")) return ContentService.createTextOutput("non autorizzato");
@@ -547,7 +552,7 @@ function trovaConflitti_(manuali, eventi) {
   const out = [];
   for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
     const a = l[i], b = l[j];
-    if (a.room === b.room && a.ci < b.co && b.ci < a.co) {
+    if (a.room === b.room && a.ci < b.co && b.ci < a.co && !chiusura_(a) && !chiusura_(b)) {
       const k = [a.id, b.id].sort();
       out.push({ chiave: a.room + "|" + k[0] + "|" + k[1],
         testo: a.room + ": " + (a.guest || a.chan) + " (" + a.chan + ", " + a.ci + " → " + a.co + ") e " + (b.guest || b.chan) + " (" + b.chan + ", " + b.ci + " → " + b.co + ")" });
