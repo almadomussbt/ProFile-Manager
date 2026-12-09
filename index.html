@@ -576,6 +576,13 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
         <div class="row"><button class="chip" id="nmNum">Usa «Appartamento 1, 2, 3»</button></div>
         <div class="row" style="margin-top:14px"><button class="btn" id="nmOk">Rinomina</button></div>
         <p id="nmTxt"></p>
+        <div style="margin-top:26px;padding-top:18px;border-top:1px solid var(--line)">
+          <b>Dopo il rinomina non vedi più le prenotazioni?</b>
+          <p>Può succedere se i dati online sono rimasti con i vecchi nomi. Qui li ritrovi e li colleghi agli appartamenti.</p>
+          <div id="rcRighe"></div>
+          <div class="row" style="margin-top:10px"><button class="chip" id="rcCerca">Cerca dati con i vecchi nomi</button><button class="btn" id="rcOk" hidden>Recupera</button></div>
+          <p id="rcTxt"></p>
+        </div>
       </div>
     </section>
     <section class="card">
@@ -779,7 +786,7 @@ $("okAnag").onclick = () => {
 /* ---- Prenotazioni ---- */
 const PORTALI_DEF = [{n:"Booking.com",u:"https://admin.booking.com"},{n:"Airbnb",u:"https://www.airbnb.it/hosting"},{n:"Expedia",u:"https://www.expediapartnercentral.com"},{n:"Vrbo",u:"https://www.vrbo.com"},{n:"Tripadvisor",u:"https://www.tripadvisor.it/Owners"}];
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-const save = (k, v) => { if (k === "alma:prenotazioni") v = v.filter(b => b.src !== "ical" && b.src !== "web"); try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Non salvato su questo dispositivo"); } if (window.cloudSave) window.cloudSave(k, v); if (k === "alma:prenotazioni") setTimeout(renderConf, 0); };
+const save = (k, v) => { let p = null; if (k === "alma:prenotazioni") v = v.filter(b => b.src !== "ical" && b.src !== "web"); try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Non salvato su questo dispositivo"); } if (window.cloudSave) p = window.cloudSave(k, v); if (k === "alma:prenotazioni") setTimeout(renderConf, 0); return p; };
 let portali = load("alma:portali", PORTALI_DEF), prenot = icBuild(load("alma:prenotazioni", []).filter(b => b.src !== "ical" && b.src !== "web")), filtro = "Tutte", editId = null, pend = null;
 const fmt = d => d ? new Date(d + "T00:00").toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "—";
 const nights = (a, b) => Math.max(0, Math.round((new Date(b) - new Date(a)) / 864e5));
@@ -1207,7 +1214,7 @@ $("bkFile").onchange = () => {
   const f = $("bkFile").files[0]; if (!f) return;
   const r = new FileReader();
   r.onload = () => {
-    try { const j = JSON.parse(r.result); if (!j.dati) throw 0; pendImp = j; $("bkImport").textContent = "Conferma: sostituisce i dati attuali"; }
+    try { let j = JSON.parse(r.result); if (!j.dati) { const d = {}; Object.keys(j).forEach(k => { if (k.startsWith("alma:")) { try { d[k] = typeof j[k] === "string" ? JSON.parse(j[k]) : j[k]; } catch (e) {} } }); if (!Object.keys(d).length) throw 0; j = { dati: d }; } pendImp = j; $("bkImport").textContent = "Conferma: sostituisce i dati attuali"; }
     catch (e) { toast("File non valido"); }
     $("bkFile").value = "";
   };
@@ -1654,12 +1661,41 @@ $("nmOk").onclick = () => {
     $("nmTxt").textContent = Object.keys(mappa).map(o => o + " → " + mappa[o]).join(" · ") + ". Verranno aggiornati " + piano.docs.reduce((a, d) => a + d.n, 0) + " dati in " + piano.docs.filter(d => d.n).length + " elenchi (prenotazioni, prezzi, calendari, coupon). Prima ALMA scarica una copia di sicurezza. Tocca ancora per confermare.";
     $("nmOk").textContent = "Conferma e rinomina"; return;
   }
+  nmApplica(mappa, piano, ROOMS.map(r => nmHas(mappa, r) ? mappa[r] : r), true);
+};
+/* applica una mappa di nomi a tutti i dati; poi aspetta che Firestore confermi, e solo allora ricarica */
+function nmApplica(mappa, piano, attuali, salvaStanze){
   nmCopia();
-  const attuali = ROOMS.map(r => nmHas(mappa, r) ? mappa[r] : r);
-  piano.docs.forEach(d => { const v = d.nuovo; if (d.k === "alma:ical") { v.alias = nmAlias(d.alias0, mappa, attuali); v.stanze = attuali.slice(); } save(d.k, v); });
-  save("alma:stanze", attuali);
-  $("nmOk").disabled = true; $("nmTxt").textContent = "Aggiornamento in corso: non chiudere la pagina…";
-  setTimeout(() => location.reload(), 3000);
+  const ps = [];
+  piano.docs.forEach(d => { const v = d.nuovo; if (d.k === "alma:ical") { v.alias = nmAlias(d.alias0, mappa, attuali); v.stanze = attuali.slice(); } ps.push(save(d.k, v)); });
+  if (salvaStanze) ps.push(save("alma:stanze", attuali));
+  ["nmOk", "rcOk"].forEach(id => { if ($(id)) $(id).disabled = true; });
+  const t = $(salvaStanze ? "nmTxt" : "rcTxt"); t.textContent = "Salvataggio online in corso: non chiudere la pagina…";
+  const fine = new Promise(r => setTimeout(r, 25000));
+  Promise.race([Promise.allSettled(ps), fine]).then(() => location.reload());
+}
+/* recupero: prenotazioni e dati rimasti con i vecchi nomi */
+let rcPend = null;
+function rcOrfani(){
+  const set = new Set();
+  ["alma:prenotazioni", "alma:cestino"].forEach(k => { const l = load(k, []); (Array.isArray(l) ? l : []).forEach(b => { if (b && typeof b.room === "string" && b.room && !ROOMS.includes(b.room)) set.add(b.room); }); });
+  const cm = load("alma:camere", {}); Object.keys(cm && typeof cm === "object" ? cm : {}).forEach(r => { if (!ROOMS.includes(r)) set.add(r); });
+  return [...set];
+}
+$("rcCerca").onclick = () => {
+  const o = rcOrfani(); rcPend = null; $("rcOk").textContent = "Recupera";
+  if (!o.length) { $("rcRighe").innerHTML = ""; $("rcOk").hidden = true; $("rcTxt").textContent = "Non trovo dati con vecchi nomi: le prenotazioni sono già sotto i nomi attuali. Se non le vedi, usa «Importa file» in Backup con la copia scaricata prima del rinomina."; return; }
+  $("rcRighe").innerHTML = '<div class="fields">' + o.map((r, i) => { const m = /(\d+)\s*$/.exec(r), g = m ? ROOMS[+m[1] - 1] : ""; return '<label>' + esc(r) + ' diventa<select data-rc="' + esc(r) + '">' + ROOMS.map(x => '<option' + (x === g ? " selected" : "") + '>' + esc(x) + '</option>').join("") + '<option value="">Lascia così</option></select></label>'; }).join("") + '</div>';
+  $("rcOk").hidden = false; $("rcTxt").textContent = "Trovati " + o.length + " nomi vecchi. Controlla a quale appartamento corrisponde ciascuno, poi tocca Recupera.";
+};
+$("rcOk").onclick = () => {
+  const mappa = {}, usati = new Set();
+  for (const sel of $("rcRighe").querySelectorAll("[data-rc]")) { if (!sel.value) continue; if (usati.has(sel.value)) return toast("Due vecchi nomi puntano allo stesso appartamento"); usati.add(sel.value); mappa[sel.dataset.rc] = sel.value; }
+  if (!Object.keys(mappa).length) return toast("Nessun nome da recuperare");
+  const piano = nmPiano(mappa);
+  if (piano.coll) return toast("Ci sono già dati sotto il nuovo nome: usa «Importa file» in Backup con la copia scaricata prima del rinomina");
+  if (rcPend !== JSON.stringify(mappa)) { rcPend = JSON.stringify(mappa); $("rcTxt").textContent = Object.keys(mappa).map(o => o + " → " + mappa[o]).join(" · ") + ". Verranno aggiornati " + piano.docs.reduce((a, d) => a + d.n, 0) + " dati. ALMA scarica prima una copia di sicurezza. Tocca ancora per confermare."; $("rcOk").textContent = "Conferma e recupera"; return; }
+  nmApplica(mappa, piano, ROOMS.slice(), false);
 };
 
 /* ---------- prezzi automatici ---------- */
@@ -2148,7 +2184,7 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("INCOLLA")) {
 
   window.cloudSave = (k, v) => {
     if (!cloudKey(k) || !auth.currentUser) return;
-    F.setDoc(F.doc(db, "alma", docId(k)), { v: JSON.stringify(v), t: F.serverTimestamp(), u: auth.currentUser.email || "" })
+    return F.setDoc(F.doc(db, "alma", docId(k)), { v: JSON.stringify(v), t: F.serverTimestamp(), u: auth.currentUser.email || "" })
       .catch(e => (window.toast || alert)(e.code === "permission-denied" ? "Salvataggio rifiutato: controlla le regole di Firestore" : "Salvataggio online non riuscito"));
   };
   const OWNER = "info.almadomus@gmail.com";
