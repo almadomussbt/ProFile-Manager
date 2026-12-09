@@ -1759,7 +1759,7 @@ function nmAlias(alias0, mappa, attuali){
   return al;
 }
 /* NOMI-STANZE fine */
-const NM_SALTA = ["alma:ical-eventi", "alma:ical-stato", "alma:mail-posta", "alma:mail-alert", "alma:mail-log", "alma:mail-letti", "alma:prezzi-stato", "alma:prezzi-log", "alma:stanze"];
+const NM_SALTA = ["alma:ical-stato", "alma:mail-posta", "alma:mail-alert", "alma:mail-log", "alma:mail-letti", "alma:prezzi-stato", "alma:prezzi-log", "alma:stanze"];
 let nmPend = null;
 function nmPiano(mappa){
   const docs = []; let coll = false, haIcal = false;
@@ -1814,14 +1814,15 @@ function nmApplica(mappa, piano, attuali, salvaStanze){
   if (salvaStanze) ps.push(save("alma:stanze", attuali));
   ["nmOk", "rcOk"].forEach(id => { if ($(id)) $(id).disabled = true; });
   const t = $(salvaStanze ? "nmTxt" : "rcTxt"); t.textContent = "Salvataggio online in corso: non chiudere la pagina…";
-  const fine = new Promise(r => setTimeout(r, 25000));
-  Promise.race([Promise.allSettled(ps), fine]).then(() => location.reload());
+  const fine = new Promise(r => setTimeout(r, 30000));
+  const dopo = Promise.allSettled(ps).then(() => { if (!mlOk()) return; t.textContent = "Aggiorno i calendari dei portali…"; return fetch(ical.url + "?action=sync&app=" + encodeURIComponent(ical.app)).catch(() => {}); });
+  Promise.race([dopo, fine]).then(() => location.reload());
 }
 /* recupero: prenotazioni e dati rimasti con i vecchi nomi */
 let rcPend = null;
 function rcOrfani(){
   const set = new Set();
-  ["alma:prenotazioni", "alma:cestino"].forEach(k => { const l = load(k, []); (Array.isArray(l) ? l : []).forEach(b => { if (b && typeof b.room === "string" && b.room && !ROOMS.includes(b.room)) set.add(b.room); }); });
+  ["alma:prenotazioni", "alma:cestino", "alma:ical-eventi"].forEach(k => { const l = load(k, []); (Array.isArray(l) ? l : []).forEach(b => { if (b && typeof b.room === "string" && b.room && !ROOMS.includes(b.room)) set.add(b.room); }); });
   const cm = load("alma:camere", {}); Object.keys(cm && typeof cm === "object" ? cm : {}).forEach(r => { if (!ROOMS.includes(r)) set.add(r); });
   return [...set];
 }
