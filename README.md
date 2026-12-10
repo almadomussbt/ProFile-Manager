@@ -77,10 +77,10 @@ Scheda **Gestore > Contabilità**, con sottomenu nel menu laterale: Entrate/Usci
 - **Ricevute**: numerazione progressiva per anno (2026/001), si possono precompilare da una prenotazione, stampa o PDF; a scelta si registrano anche tra le entrate.
 - **Fatture**: dati della struttura da Anagrafica, cliente, righe con IVA (prezzi con o senza IVA), scadenza, note; stampa o PDF. «Segna pagata» aggiunge l'incasso alle entrate, «Riapri» lo toglie. È una copia di cortesia: la fattura elettronica va emessa e inviata allo SDI a parte.
 - **Calcolatrice**: calcolatrice base e calcolo di scorporo/aggiunta IVA.
-- **Calendario**: mese con entrate, uscite, promemoria (anche mensili o annuali) e scadenze delle fatture; elenco delle prossime scadenze.
+- **Calendario**: mese con entrate, uscite, note per ogni giorno, promemoria e scadenze delle fatture; elenco delle prossime scadenze. I promemoria si possono ripetere ogni settimana, 15 giorni, mese, 2, 3 o 6 mesi, anno, oppure in modo personalizzato (ogni N giorni, settimane, mesi o anni; i giorni 29-31 cadono nell’ultimo giorno dei mesi più corti).
 
 Ricevute e fatture, per non contare due volte lo stesso incasso, non creano una nuova entrata se la prenotazione collegata ne ha già una. Stampa/PDF: dal pulsante si apre la stampa del browser, scegli «Salva come PDF».
-Documenti Firestore usati: `cont-mov`, `cont-ric`, `cont-fat`, `cont-cal` (rientrano anche nel backup).
+Documenti Firestore usati: `cont-mov`, `cont-ric`, `cont-fat`, `cont-cal`, `cont-note` (rientrano anche nel backup).
 
 ## Da fare
 

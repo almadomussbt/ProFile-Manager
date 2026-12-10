@@ -175,6 +175,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
 .dot.e{background:#1e7e46}
 .dot.u{background:#c0392b}
 .dot.p{background:var(--accent)}
+.dot.n{background:#b26a00}
 .ctg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
 .ctg .h{font-size:.72rem;font-weight:600;color:var(--muted);text-align:center;padding-bottom:2px}
 .ctg button.d{min-height:54px;border:1px solid var(--line);border-radius:8px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:5px 2px;font-size:.88rem}
@@ -839,14 +840,17 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
         </div>
         <div class="box" id="clSum" style="margin-bottom:6px"></div>
         <div class="ctg" id="clGrid"></div>
-        <p style="font-size:.8rem;margin-top:10px"><span class="dot e"></span> entrate &nbsp; <span class="dot u"></span> uscite &nbsp; <span class="dot p"></span> promemoria e scadenze fatture</p>
+        <p style="font-size:.8rem;margin-top:10px"><span class="dot e"></span> entrate &nbsp; <span class="dot u"></span> uscite &nbsp; <span class="dot p"></span> promemoria e scadenze fatture &nbsp; <span class="dot n"></span> nota</p>
       </section>
       <section class="card">
         <h2 id="clDayT"></h2>
         <div id="clDay"></div>
+        <label>Nota del giorno<textarea id="clNote" rows="3" placeholder="Appunti liberi per questo giorno"></textarea></label>
+        <div class="row" style="margin:8px 0 18px"><button class="chip" id="clNoteOk">Salva nota</button></div>
         <div class="fields" style="margin-bottom:8px">
           <label style="grid-column:1/-1">Nuovo promemoria per questo giorno<input id="clTxt" autocomplete="off" placeholder="Per esempio: pagare la bolletta della luce"></label>
-          <label>Si ripete<select id="clRec"><option value="">Mai</option><option value="m">Ogni mese</option><option value="a">Ogni anno</option></select></label>
+          <label>Si ripete<select id="clRec"><option value="">Mai</option><option value="s">Ogni settimana</option><option value="q">Ogni 15 giorni</option><option value="m">Ogni mese</option><option value="2m">Ogni 2 mesi</option><option value="3m">Ogni 3 mesi</option><option value="6m">Ogni 6 mesi</option><option value="a">Ogni anno</option><option value="p">Personalizzato…</option></select></label>
+          <label id="clPers" hidden>Personalizzato: ogni<div class="row" style="flex-wrap:nowrap"><input id="clN" type="number" min="1" max="999" value="1" inputmode="numeric" style="max-width:90px"><select id="clU"><option value="g">giorni</option><option value="s">settimane</option><option value="m">mesi</option><option value="a">anni</option></select></div></label>
         </div>
         <button class="btn" id="clAdd">Aggiungi promemoria</button>
       </section>
@@ -1336,6 +1340,8 @@ const TOOLS = [["entrate-uscite", "Entrate/Uscite"], ["ricevute", "Ricevute"], [
 let contSel = TOOLS[0][0];
 const ctArr = v => Array.isArray(v) ? v : [];
 let ctMov = ctArr(load("alma:cont-mov", [])), ctRic = ctArr(load("alma:cont-ric", [])), ctFat = ctArr(load("alma:cont-fat", [])), ctCal = ctArr(load("alma:cont-cal", []));
+let ctNote = (() => { const v = load("alma:cont-note", {}); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; })(), clNoteFor = null;
+const sNote = () => save("alma:cont-note", ctNote);
 const sMov = () => save("alma:cont-mov", ctMov), sRic = () => save("alma:cont-ric", ctRic), sFat = () => save("alma:cont-fat", ctFat), sCal = () => save("alma:cont-cal", ctCal);
 const ctR2 = x => Math.round((Number(x) || 0) * 100) / 100;
 const ctEu = x => ctR2(x).toLocaleString("it-IT", { style: "currency", currency: "EUR" });
@@ -1684,11 +1690,22 @@ $("ivaAmt").oninput = $("ivaAliq").onchange = ivaCalc;
 
 /* ---------- Calendario ---------- */
 let ctCm = today().slice(0, 7), ctSelD = today(), clPend = null;
+const REC = { s: [1, "s"], q: [15, "g"], m: [1, "m"], "2m": [2, "m"], "3m": [3, "m"], "6m": [6, "m"], a: [1, "a"] };
+const REC_U = { g: ["giorno", "giorni"], s: ["settimana", "settimane"], m: ["mese", "mesi"], a: ["anno", "anni"] };
+const ctRec = e => e.rec === "p" ? [Math.max(1, Number(e.n) || 1), REC_U[e.u] ? e.u : "g"] : REC[e.rec];
+function ctRecLbl(e){
+  if (!e.rec) return "";
+  const [n, u] = ctRec(e) || [1, "g"];
+  return n === 1 ? "ogni " + REC_U[u][0] : "ogni " + n + " " + REC_U[u][1];
+}
 function ctOcc(e, d){
   if (d < e.d) return false;
   if (!e.rec) return d === e.d;
-  const [y, m, dd] = d.split("-").map(Number), [, m0, d0] = e.d.split("-").map(Number), last = new Date(y, m, 0).getDate();
-  return e.rec === "m" ? dd === Math.min(d0, last) : e.rec === "a" ? m === m0 && dd === Math.min(d0, last) : false;
+  const r = ctRec(e); if (!r) return false;
+  const [n, u] = r, [y, m, dd] = d.split("-").map(Number), [y0, m0, d0] = e.d.split("-").map(Number);
+  if (u === "g" || u === "s") { const diff = Math.round((Date.UTC(y, m - 1, dd) - Date.UTC(y0, m0 - 1, d0)) / 864e5); return diff % (u === "s" ? 7 * n : n) === 0; }
+  const mm = (y - y0) * 12 + (m - m0), last = new Date(y, m, 0).getDate();
+  return mm % (u === "a" ? 12 * n : n) === 0 && dd === Math.min(d0, last);
 }
 const clEv = d => ctCal.filter(e => ctOcc(e, d));
 const clScad = d => ctFat.filter(f => !f.pag && f.scad === d);
@@ -1700,7 +1717,7 @@ function renderCalCt(){
   let h = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"].map(x => '<div class="h">' + x + '</div>').join("") + '<div></div>'.repeat(off);
   for (let i = 1; i <= n; i++) {
     const d = ctCm + "-" + String(i).padStart(2, "0"), dm = ctMov.filter(x => x.d === d);
-    const dots = (dm.some(x => x.t === "E") ? '<span class="dot e"></span>' : '') + (dm.some(x => x.t === "U") ? '<span class="dot u"></span>' : '') + ((clEv(d).length || clScad(d).length) ? '<span class="dot p"></span>' : '');
+    const dots = (dm.some(x => x.t === "E") ? '<span class="dot e"></span>' : '') + (dm.some(x => x.t === "U") ? '<span class="dot u"></span>' : '') + ((clEv(d).length || clScad(d).length) ? '<span class="dot p"></span>' : '') + (ctNote[d] ? '<span class="dot n"></span>' : '');
     h += '<button class="d' + (d === today() ? " oggi" : "") + (d === ctSelD ? " sel" : "") + '" data-d="' + d + '">' + i + '<span class="dots">' + dots + '</span></button>';
   }
   $("clGrid").innerHTML = h;
@@ -1709,7 +1726,7 @@ function renderCalCt(){
   ctFat.filter(f => !f.pag && f.scad && f.scad < today()).forEach(f => righe.push({ d: f.scad, t: "Fattura " + f.n + " scaduta · " + f.cli, v: ctEu(ftCalc(f.righe, f.lordo).tot), red: true }));
   for (let k = 0; k < 30; k++) {
     const dt = new Date(); dt.setDate(dt.getDate() + k); const d = iso(dt);
-    clEv(d).filter(e => !(e.done || []).includes(d)).forEach(e => righe.push({ d, t: e.t + (e.rec ? (e.rec === "m" ? " (ogni mese)" : " (ogni anno)") : "") }));
+    clEv(d).filter(e => !(e.done || []).includes(d)).forEach(e => righe.push({ d, t: e.t + (e.rec ? " (" + ctRecLbl(e) + ")" : "") }));
     clScad(d).forEach(f => righe.push({ d, t: "Scade la fattura " + f.n + " · " + f.cli, v: ctEu(ftCalc(f.righe, f.lordo).tot) }));
   }
   $("clNext30").innerHTML = righe.length ? righe.slice(0, 20).map(r => '<div class="bk"><div><b' + (r.red ? ' style="color:#c0392b"' : '') + '>' + esc(r.t) + '</b><small>' + fmt(r.d) + '</small></div>' + (r.v ? '<b>' + r.v + '</b>' : '') + '</div>').join("") : '<div class="empty" style="margin-top:8px">Nessuna scadenza nei prossimi 30 giorni.</div>';
@@ -1720,16 +1737,25 @@ function clDay(){
   let h = "";
   dm.forEach(x => { h += '<div class="bk"><div><b>' + esc(x.desc || x.cat) + '</b><small>' + esc(x.cat) + '</small></div><b class="imp ' + (x.t === "E" ? "e" : "u") + '">' + (x.t === "E" ? "+ " : "− ") + ctEu(x.imp) + '</b></div>'; });
   sc.forEach(f => { h += '<div class="bk"><div><b>Scade la fattura ' + esc(f.n) + '</b><small>' + esc(f.cli) + '</small></div><b>' + ctEu(ftCalc(f.righe, f.lordo).tot) + '</b></div>'; });
-  ev.forEach(e => { const fatto = (e.done || []).includes(ctSelD); h += '<div class="bk"><label class="chk" style="margin:0"><input type="checkbox" data-f="' + esc(e.id) + '"' + (fatto ? " checked" : "") + '><span' + (fatto ? ' style="text-decoration:line-through;opacity:.6"' : '') + '>' + esc(e.t) + (e.rec ? ' <small>(' + (e.rec === "m" ? "ogni mese" : "ogni anno") + ')</small>' : '') + '</span></label><button class="chip" data-x="' + esc(e.id) + '">' + (clPend === e.id ? "Conferma?" : "Elimina") + '</button></div>'; });
+  ev.forEach(e => { const fatto = (e.done || []).includes(ctSelD); h += '<div class="bk"><label class="chk" style="margin:0"><input type="checkbox" data-f="' + esc(e.id) + '"' + (fatto ? " checked" : "") + '><span' + (fatto ? ' style="text-decoration:line-through;opacity:.6"' : '') + '>' + esc(e.t) + (e.rec ? ' <small>(' + ctRecLbl(e) + ')</small>' : '') + '</span></label><button class="chip" data-x="' + esc(e.id) + '">' + (clPend === e.id ? "Conferma?" : "Elimina") + '</button></div>'; });
+  if (clNoteFor !== ctSelD) { $("clNote").value = ctNote[ctSelD] || ""; clNoteFor = ctSelD; }
   $("clDay").innerHTML = h || '<div class="empty" style="margin-bottom:12px">Niente in questo giorno.</div>';
 }
 $("clPrev").onclick = () => { ctCm = ctMonth(ctCm, -1); renderCalCt(); };
 $("clNext").onclick = () => { ctCm = ctMonth(ctCm, 1); renderCalCt(); };
-$("clGrid").onclick = e => { const b = e.target.closest("[data-d]"); if (!b) return; ctSelD = b.dataset.d; clPend = null; renderCalCt(); };
+$("clGrid").onclick = e => { const b = e.target.closest("[data-d]"); if (!b) return; ctSelD = b.dataset.d; clNoteFor = null; clPend = null; renderCalCt(); };
+$("clRec").onchange = () => { $("clPers").hidden = $("clRec").value !== "p"; };
+$("clNoteOk").onclick = () => {
+  const t = $("clNote").value.trim();
+  if (t) ctNote[ctSelD] = t; else delete ctNote[ctSelD];
+  sNote(); toast(t ? "Nota salvata" : "Nota eliminata"); renderCalCt();
+};
 $("clAdd").onclick = () => {
   const t = $("clTxt").value.trim(); if (!t) return toast("Scrivi il promemoria");
-  ctCal.push({ id: ctId(), d: ctSelD, t, rec: $("clRec").value, done: [] }); sCal();
-  $("clTxt").value = ""; $("clRec").value = ""; toast("Promemoria aggiunto"); renderCalCt();
+  const rec = $("clRec").value, ev = { id: ctId(), d: ctSelD, t, rec, done: [] };
+  if (rec === "p") { ev.n = Math.max(1, Math.min(999, Math.round(Number($("clN").value)) || 1)); ev.u = $("clU").value; }
+  ctCal.push(ev); sCal();
+  $("clTxt").value = ""; $("clRec").value = ""; $("clPers").hidden = true; $("clN").value = 1; toast("Promemoria aggiunto"); renderCalCt();
 };
 $("clDay").onclick = e => {
   const x = e.target.closest("[data-x]");
