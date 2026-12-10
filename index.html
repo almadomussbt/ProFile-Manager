@@ -1100,7 +1100,21 @@ $("clSave").onclick = () => { imp = { n: $("clName").value.trim(), m: $("clMail"
 $("clDate").addEventListener("input", setMsg);
 ["clMsg", "clMail", "clTel"].forEach(id => $(id).addEventListener("input", updLinks));
 const logClean = via => { addLog(camSel, "Pulizia", "Richiesta all’impresa di pulizie via " + via + " per il " + fmt($("clDate").value)); renderCam(); };
-$("clMailBtn").addEventListener("click", () => logClean("email"));
+/* con ALMA collegata al server la mail parte da sola (mittente ALMA DOMUS, risposte a te); altrimenti si apre il programma di posta */
+$("clMailBtn").addEventListener("click", async e => {
+  if (!mlOk()) return logClean("email");
+  e.preventDefault();
+  const a = $("clMail").value.trim(), testo = $("clMsg").value.trim(), b = $("clMailBtn");
+  if (!/^\S+@\S+\.\S+$/.test(a)) return toast("Scrivi l’email dell’impresa di pulizie");
+  if (!testo) return toast("Il messaggio è vuoto");
+  if (b.dataset.busy) return;
+  b.dataset.busy = "1"; b.textContent = "Invio…";
+  try {
+    const j = await mlPost({ azione: "invia", a: a, oggetto: "Pulizia " + camSel + " – " + fmt($("clDate").value), testo: testo });
+    if (j && j.ok) { toast("Email inviata a " + a); logClean("email"); } else toast("Email non inviata: " + ((j && j.errore) || "errore"));
+  } catch (err) { toast("Email non inviata: server non raggiungibile"); }
+  b.textContent = "Invia email"; delete b.dataset.busy;
+});
 $("clWaBtn").addEventListener("click", () => logClean("WhatsApp"));
 $("lgAdd").onclick = () => {
   const x = $("lgText").value.trim(); if (!x) return toast("Scrivi una descrizione");
