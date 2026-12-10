@@ -69,9 +69,22 @@ Anche per le prenotazioni inserite in ALMA arriva l'avviso a te, e passando a Co
 Gestore > Mail: posta in arrivo (rispondi, segna come letta, apri in Gmail), avvisi (sovrapposizioni, nuove prenotazioni dai portali, errori), scrivi una mail, registro delle inviate, mail automatiche con modelli modificabili ({nome} {camera} {arrivo} {partenza} {notti}).
 Quando c'è qualcosa da leggere la scheda Mail diventa rossa con un numero, e lo stesso numero compare nella voce Mail del menu. Gmail gratuito: circa 100 destinatari al giorno.
 
+## Contabilità
+
+Scheda **Gestore > Contabilità**, con sottomenu nel menu laterale: Entrate/Uscite, Ricevute, Fatture, Calcolatrice, Calendario.
+
+- **Entrate/Uscite**: movimenti con data, categoria, importo, pagamento e appartamento; riepilogo per mese, anno o tutto, per tipo e appartamento; totali per categoria; scarico CSV. «Importa dalle prenotazioni» aggiunge, una sola volta ciascuna, le prenotazioni confermate con importo (alla data di arrivo).
+- **Ricevute**: numerazione progressiva per anno (2026/001), si possono precompilare da una prenotazione, stampa o PDF; a scelta si registrano anche tra le entrate.
+- **Fatture**: dati della struttura da Anagrafica, cliente, righe con IVA (prezzi con o senza IVA), scadenza, note; stampa o PDF. «Segna pagata» aggiunge l'incasso alle entrate, «Riapri» lo toglie. È una copia di cortesia: la fattura elettronica va emessa e inviata allo SDI a parte.
+- **Calcolatrice**: calcolatrice base e calcolo di scorporo/aggiunta IVA.
+- **Calendario**: mese con entrate, uscite, promemoria (anche mensili o annuali) e scadenze delle fatture; elenco delle prossime scadenze.
+
+Ricevute e fatture, per non contare due volte lo stesso incasso, non creano una nuova entrata se la prenotazione collegata ne ha già una. Stampa/PDF: dal pulsante si apre la stampa del browser, scegli «Salva come PDF».
+Documenti Firestore usati: `cont-mov`, `cont-ric`, `cont-fat`, `cont-cal` (rientrano anche nel backup).
+
 ## Da fare
 
-- Calendario nella Contabilità, Resoconti, Fatturazione, Ricevute.
+- Invio delle fatture allo SDI (la Contabilità produce solo copie di cortesia).
 
 ## Prezzi automatici
 

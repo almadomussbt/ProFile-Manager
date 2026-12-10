@@ -168,6 +168,41 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
 .lock p.err{color:#c0392b}
 .sync{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 70px);z-index:41;background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-size:.9rem;cursor:pointer}
 .sync[hidden]{display:none}
+.imp.e{color:#1e7e46}
+.imp.u{color:#c0392b}
+.sub .sub{margin-left:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;vertical-align:middle}
+.dot.e{background:#1e7e46}
+.dot.u{background:#c0392b}
+.dot.p{background:var(--accent)}
+.ctg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}
+.ctg .h{font-size:.72rem;font-weight:600;color:var(--muted);text-align:center;padding-bottom:2px}
+.ctg button.d{min-height:54px;border:1px solid var(--line);border-radius:8px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:5px 2px;font-size:.88rem}
+.ctg button.d:hover{border-color:var(--accent)}
+.ctg button.d.oggi{border-color:var(--accent);font-weight:700}
+.ctg button.d.sel{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.ctg .dots{display:flex;gap:3px;margin-top:5px;height:7px}
+.ctg .dots .dot{width:7px;height:7px}
+.rowf{display:grid;grid-template-columns:1fr 64px 92px 84px 40px;gap:8px;align-items:end;margin-bottom:10px}
+@media(max-width:620px){.rowf{grid-template-columns:1fr 1fr 1fr}.rowf label:first-child{grid-column:1/-1}.rowf button{grid-column:1/-1;justify-self:end}}
+#printArea{display:none}
+.pd{font-family:Georgia,"Times New Roman",serif;color:#000;background:#fff;max-width:720px;margin:0 auto;line-height:1.45}
+.pd *{color:#000}
+.pd-h{border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:18px}
+.pd-h b{font-size:1.4em}
+.pd h2{font-size:1.35em;margin:0 0 4px}
+.pd table{width:100%;border-collapse:collapse;margin:12px 0}
+.pd th,.pd td{border-bottom:1px solid #999;padding:6px 4px;text-align:left;vertical-align:top}
+.pd .r{text-align:right}
+.pd .sg{margin-top:56px;display:flex;justify-content:flex-end}
+.pd .sg div{border-top:1px solid #000;width:45%;text-align:center;padding-top:4px;font-size:.85em}
+@media print{
+  :root{padding:0!important}
+  html,body{background:#fff!important}
+  body>*:not(#printArea){display:none!important}
+  body::before{display:none!important}
+  #printArea{display:block!important}
+}
 </style>
 </head>
 <body>
@@ -232,7 +267,14 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <a class="item" href="#prezzi" data-view="prezzi">Prezzi automatici</a>
     <a class="item" href="#coupon" data-view="coupon">Coupon</a>
     <div class="subcap">Conti e comunicazione</div>
-    <a class="item" href="#contabilita" data-view="contabilita">Contabilità</a>
+    <button class="item" id="contBtn" aria-expanded="false" aria-controls="contSub">Contabilità<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="sub" id="contSub">
+      <a class="item" href="#contabilita/entrate-uscite" data-view="contabilita/entrate-uscite">Entrate/Uscite</a>
+      <a class="item" href="#contabilita/ricevute" data-view="contabilita/ricevute">Ricevute</a>
+      <a class="item" href="#contabilita/fatture" data-view="contabilita/fatture">Fatture</a>
+      <a class="item" href="#contabilita/calcolatrice" data-view="contabilita/calcolatrice">Calcolatrice</a>
+      <a class="item" href="#contabilita/calendario" data-view="contabilita/calendario">Calendario</a>
+    </div>
     <a class="item" href="#mail" data-view="mail" id="mailItem">Mail<i class="badge" id="mailBadge" hidden></i></a>
   </div>
 </nav>
@@ -255,7 +297,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
       </button>
       <div id="anagBody" hidden>
         <p>I dati della struttura. Per ora restano salvati su questo dispositivo; passeranno a Firestore.</p>
-        <p><small>Versione dell’app: 10/12/2026 · mail pulizie dal server</small></p>
+        <p><small>Versione dell’app: 10/12/2026 · contabilità</small></p>
         <div class="box" id="anagView"></div>
         <div class="fields" id="anag" hidden></div>
         <div class="row" id="anagEdit" hidden>
@@ -666,17 +708,142 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <section class="card">
       <div class="crumb">Gestore</div>
       <h1>Contabilità</h1>
-      <p>Gli strumenti della contabilità del B&amp;B.</p>
+      <p>Entrate e uscite, ricevute, fatture, calcolatrice e calendario del B&amp;B.</p>
       <div class="chips" id="contTabs"></div>
     </section>
-    <section class="card">
-      <h2 id="contTitle"></h2>
-      <p id="contText"></p>
-      <div class="calc" id="calcBox" hidden>
-        <div class="cd"><small id="cexp"></small><b id="cdisp">0</b></div>
-        <div class="ck" id="ckeys"></div>
-      </div>
-    </section>
+
+    <div id="ct-entrate-uscite" class="stack" hidden>
+      <section class="card">
+        <h2>Riepilogo</h2>
+        <div class="fields" style="margin:12px 0 4px">
+          <label>Periodo<select id="mvPer"><option value="m">Mese</option><option value="a">Anno</option><option value="t">Tutto</option></select></label>
+          <label>Tipo<select id="mvTipoF"><option value="">Entrate e uscite</option><option value="E">Solo entrate</option><option value="U">Solo uscite</option></select></label>
+          <label>Appartamento<select id="mvRoomF"></select></label>
+        </div>
+        <div class="row" id="mvNav" style="align-items:center">
+          <button class="chip" id="mvPrev" aria-label="Periodo precedente">‹</button>
+          <b id="mvLbl" style="min-width:130px;text-align:center;text-transform:capitalize"></b>
+          <button class="chip" id="mvNext" aria-label="Periodo successivo">›</button>
+        </div>
+        <div class="box" id="mvSum"></div>
+        <div id="mvCats"></div>
+      </section>
+      <section class="card">
+        <h2 id="mvFormT">Nuovo movimento</h2>
+        <div class="fields">
+          <label>Data<input id="mvD" type="date"></label>
+          <label>Tipo<select id="mvT"><option value="E">Entrata</option><option value="U">Uscita</option></select></label>
+          <label>Categoria<select id="mvCat"></select></label>
+          <label>Importo €<input id="mvAmt" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Pagamento<select id="mvMet"></select></label>
+          <label>Appartamento (facoltativo)<select id="mvRoom"></select></label>
+          <label style="grid-column:1/-1">Descrizione<input id="mvDesc" autocomplete="off"></label>
+        </div>
+        <div class="row"><button class="btn" id="mvOk">Aggiungi</button><button class="btn ghost" id="mvNo" hidden>Annulla</button></div>
+      </section>
+      <section class="card">
+        <div class="row" style="justify-content:space-between;align-items:center"><h2>Movimenti</h2><div class="row"><button class="chip" id="mvImporta">Importa dalle prenotazioni</button><button class="chip" id="mvCsv">Scarica CSV</button></div></div>
+        <p style="font-size:.85rem;margin-top:4px">Le prenotazioni confermate con un importo si importano alla data di arrivo, una sola volta ciascuna.</p>
+        <div id="mvList"></div>
+      </section>
+    </div>
+
+    <div id="ct-ricevute" class="stack" hidden>
+      <section class="card">
+        <h2 id="rkFormT">Nuova ricevuta</h2>
+        <p style="font-size:.85rem">Ricevuta di pagamento di cortesia: non sostituisce scontrino o fattura quando sono dovuti.</p>
+        <div class="fields">
+          <label>Prenotazione (facoltativa)<select id="rkPren"></select></label>
+          <label>Data<input id="rkD" type="date"></label>
+          <label>Ricevuto da<input id="rkNome" autocomplete="off"></label>
+          <label>Importo €<input id="rkAmt" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Pagamento<select id="rkMet"></select></label>
+          <label>Appartamento<select id="rkRoom"></select></label>
+          <label style="grid-column:1/-1">Causale<input id="rkCausale" autocomplete="off" placeholder="Per esempio: saldo soggiorno"></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="rkReg" checked> Registra anche tra le entrate</label>
+        <div class="row"><button class="btn" id="rkOk">Crea ricevuta</button><button class="btn ghost" id="rkNo" hidden>Annulla</button></div>
+      </section>
+      <section class="card">
+        <h2>Ricevute emesse</h2>
+        <div id="rkList"></div>
+      </section>
+    </div>
+
+    <div id="ct-fatture" class="stack" hidden>
+      <section class="card">
+        <h2>Riepilogo fatture</h2>
+        <div class="box" id="ftSum"></div>
+      </section>
+      <section class="card">
+        <h2 id="ftFormT">Nuova fattura</h2>
+        <p style="font-size:.85rem">I dati della struttura sono presi da Gestore &gt; Anagrafica. Il documento è una copia di cortesia: non è la fattura elettronica da inviare allo SDI.</p>
+        <div class="fields">
+          <label>Prenotazione (facoltativa)<select id="ftPren"></select></label>
+          <label>Data<input id="ftD" type="date"></label>
+          <label>Scadenza pagamento (facoltativa)<input id="ftScad" type="date"></label>
+          <label>Cliente (nome o ragione sociale)<input id="ftCli" autocomplete="off"></label>
+          <label>Indirizzo del cliente<input id="ftInd" autocomplete="off"></label>
+          <label>P.IVA / Codice fiscale<input id="ftCf" autocomplete="off"></label>
+          <label>Codice SDI o PEC (facoltativo)<input id="ftSdi" autocomplete="off"></label>
+        </div>
+        <div class="gt">Righe</div>
+        <div id="ftRighe" style="margin-top:8px"></div>
+        <div class="row" style="margin:6px 0 12px"><button class="chip" id="ftAddRiga">+ Aggiungi riga</button></div>
+        <label class="chk"><input type="checkbox" id="ftLordo" checked> I prezzi sono comprensivi di IVA</label>
+        <div class="box" id="ftTot"></div>
+        <label>Note o dicitura (facoltative)<textarea id="ftNota" rows="2" placeholder="Per esempio: operazione esente IVA ai sensi di…"></textarea></label>
+        <div class="row" style="margin-top:14px"><button class="btn" id="ftOk">Crea fattura</button><button class="btn ghost" id="ftNo" hidden>Annulla</button></div>
+      </section>
+      <section class="card">
+        <h2>Fatture emesse</h2>
+        <div id="ftList"></div>
+      </section>
+    </div>
+
+    <div id="ct-calcolatrice" class="stack" hidden>
+      <section class="card">
+        <h2>Calcolatrice</h2>
+        <div class="calc" id="calcBox">
+          <div class="cd"><small id="cexp"></small><b id="cdisp">0</b></div>
+          <div class="ck" id="ckeys"></div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Calcolo IVA</h2>
+        <div class="fields" style="margin-bottom:6px">
+          <label>Importo €<input id="ivaAmt" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Aliquota IVA<select id="ivaAliq"><option value="4">4%</option><option value="5">5%</option><option value="10" selected>10%</option><option value="22">22%</option></select></label>
+        </div>
+        <div class="box" id="ivaOut"></div>
+      </section>
+    </div>
+
+    <div id="ct-calendario" class="stack" hidden>
+      <section class="card">
+        <div class="row" style="align-items:center;justify-content:space-between">
+          <button class="chip" id="clPrev" aria-label="Mese precedente">‹</button>
+          <b id="clLbl" style="text-transform:capitalize"></b>
+          <button class="chip" id="clNext" aria-label="Mese successivo">›</button>
+        </div>
+        <div class="box" id="clSum" style="margin-bottom:6px"></div>
+        <div class="ctg" id="clGrid"></div>
+        <p style="font-size:.8rem;margin-top:10px"><span class="dot e"></span> entrate &nbsp; <span class="dot u"></span> uscite &nbsp; <span class="dot p"></span> promemoria e scadenze fatture</p>
+      </section>
+      <section class="card">
+        <h2 id="clDayT"></h2>
+        <div id="clDay"></div>
+        <div class="fields" style="margin-bottom:8px">
+          <label style="grid-column:1/-1">Nuovo promemoria per questo giorno<input id="clTxt" autocomplete="off" placeholder="Per esempio: pagare la bolletta della luce"></label>
+          <label>Si ripete<select id="clRec"><option value="">Mai</option><option value="m">Ogni mese</option><option value="a">Ogni anno</option></select></label>
+        </div>
+        <button class="btn" id="clAdd">Aggiungi promemoria</button>
+      </section>
+      <section class="card">
+        <h2>Prossime scadenze</h2>
+        <div id="clNext30"></div>
+      </section>
+    </div>
   </div>
   <div id="accView" class="stack" hidden>
     <section class="card">
@@ -725,6 +892,8 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
 </div>
 <button class="sync" id="syncBtn" hidden>Dati aggiornati da un altro dispositivo. Tocca per ricaricare</button>
 
+<div id="printArea"></div>
+
 <script type="text/plain" id="appcode">
 /* Le pagine collegate: sostituisci il campo "url" con l'indirizzo reale (es. "index.html")
    e la voce di menu aprirà quella pagina invece del segnaposto. */
@@ -756,6 +925,11 @@ function toggleGest(force){
   $("gestSub").classList.toggle("open", open);
   $("gestBtn").setAttribute("aria-expanded", open);
 }
+function toggleCont(force){
+  const open = force ?? !$("contSub").classList.contains("open");
+  $("contSub").classList.toggle("open", open);
+  $("contBtn").setAttribute("aria-expanded", open);
+}
 function openAcc(open){
   accMenu.classList.toggle("open", open);
   accBtn.setAttribute("aria-expanded", open);
@@ -766,7 +940,7 @@ function toast(msg){
 }
 /* Schede del Gestore: aggiungi qui ogni nuova scheda {id, title, desc}.
    Compaiono in automatico nella home del Gestore e hanno il pulsante «Torna al Gestore». */
-const SCHEDE = [{ id: "prenotazioni", title: "Prenotazioni", desc: "Dal sito e dai portali" }, { id: "camere", title: "Appartamenti", desc: "Prezzi, pulizie, storico, note" }, { id: "contabilita", title: "Contabilità", desc: "Resoconti, fatture, ricevute, strumenti" }, { id: "mail", title: "Mail", desc: "Posta, avvisi e invii automatici" }, { id: "prezzi", title: "Prezzi automatici", desc: "Periodi, competitor e portali" }];
+const SCHEDE = [{ id: "prenotazioni", title: "Prenotazioni", desc: "Dal sito e dai portali" }, { id: "camere", title: "Appartamenti", desc: "Prezzi, pulizie, storico, note" }, { id: "contabilita", title: "Contabilità", desc: "Entrate/uscite, ricevute, fatture, calcolatrice, calendario" }, { id: "mail", title: "Mail", desc: "Posta, avvisi e invii automatici" }, { id: "prezzi", title: "Prezzi automatici", desc: "Periodi, competitor e portali" }];
 SCHEDE.forEach(s => { VIEWS[s.id] = { crumb: "Gestore", title: s.title, text: s.text || "Scheda in costruzione.", parent: "gestore", url: s.url || "" }; });
 /* Schede che hanno già la loro vista in VIEWS: qui servono solo per il riquadro nella home. */
 const SCHEDE_EXTRA = [{ id: "ical", title: "Calendari iCal", desc: "Sincronizza Booking, Airbnb e altri portali" }, { id: "storico", title: "Storico", desc: "Tutte le azioni in un elenco" }, { id: "coupon", title: "Coupon", desc: "Codici sconto con QR code" }];
@@ -1146,18 +1320,346 @@ const CK = [["C","op"],["⌫","op"],["%","op"],["÷","op"],["7"],["8"],["9"],["�
 $("ckeys").innerHTML = CK.map(([k, c]) => '<button class="' + (c || "") + '" data-k="' + k + '">' + k + '</button>').join("");
 $("ckeys").onclick = e => { const b = e.target.closest("[data-k]"); if (b) cPress(b.dataset.k); };
 
-/* ---- Contabilità: strumenti ---- */
-const TOOLS = [["resoconti", "Resoconti entrate/uscite"], ["fatturazione", "Fatturazione"], ["ricevute", "Ricevute"], ["calcolatrice", "Calcolatrice"], ["calendario", "Calendario"]];
-let contSel = "resoconti";
+/* ---- Contabilità ---- */
+const TOOLS = [["entrate-uscite", "Entrate/Uscite"], ["ricevute", "Ricevute"], ["fatture", "Fatture"], ["calcolatrice", "Calcolatrice"], ["calendario", "Calendario"]];
+let contSel = TOOLS[0][0];
+const ctArr = v => Array.isArray(v) ? v : [];
+let ctMov = ctArr(load("alma:cont-mov", [])), ctRic = ctArr(load("alma:cont-ric", [])), ctFat = ctArr(load("alma:cont-fat", [])), ctCal = ctArr(load("alma:cont-cal", []));
+const sMov = () => save("alma:cont-mov", ctMov), sRic = () => save("alma:cont-ric", ctRic), sFat = () => save("alma:cont-fat", ctFat), sCal = () => save("alma:cont-cal", ctCal);
+const ctR2 = x => Math.round((Number(x) || 0) * 100) / 100;
+const ctEu = x => ctR2(x).toLocaleString("it-IT", { style: "currency", currency: "EUR" });
+const ctId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const ctMonth = (ym, n) => { const [y, m] = ym.split("-").map(Number), d = new Date(y, m - 1 + n, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+const ctLbl = ym => { const [y, m] = ym.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("it-IT", { month: "long", year: "numeric" }); };
+const ctOpts = (arr, sel) => arr.map(x => '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>').join("");
+const ctNum = (arr, d) => { const y = d.slice(0, 4); let mx = 0; arr.forEach(x => { if (x.n && x.n.startsWith(y + "/")) mx = Math.max(mx, parseInt(x.n.split("/")[1], 10) || 0); }); return y + "/" + String(mx + 1).padStart(3, "0"); };
+const ctDl = (name, text) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };
+const ctCsv = rows => rows.map(r => r.map(c => '"' + String(c == null ? "" : c).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+const ctNumIt = x => ctR2(x).toFixed(2).replace(".", ",");
+let ctPend = null;
+
+const CAT_E = ["Soggiorno", "Caparra", "Altro"];
+const CAT_U = ["Pulizie", "Biancheria e forniture", "Utenze", "Commissioni portali", "Manutenzione", "Tasse e imposte", "Marketing", "Altro"];
+const METODI = ["Contanti", "Bonifico", "Carta", "Portale", "Altro"];
+const ctRooms = '<option value="">—</option>' + ROOMS.map(r => '<option>' + esc(r) + '</option>').join("");
+
+/* Stampa / PDF: il documento si compone in #printArea e si usa la stampa del browser (Salva come PDF) */
+function ctPrint(html, nome){
+  const old = document.title;
+  $("printArea").innerHTML = '<div class="pd">' + html + '</div>';
+  document.title = nome;
+  window.addEventListener("afterprint", () => { document.title = old; $("printArea").innerHTML = ""; }, { once: true });
+  window.print();
+}
+function ctHead(){
+  const a = anagData || {};
+  const loc = [a.cap, a.citta].filter(Boolean).join(" ") + (a.provincia ? " (" + a.provincia + ")" : "");
+  const ind = [a.indirizzo, loc.trim()].filter(Boolean).join(" · ");
+  return '<div class="pd-h"><b>' + esc(a.nome || "ALMA DOMUS") + '</b>' + (a.titolare ? '<div>' + esc(a.titolare) + '</div>' : '') + (ind ? '<div>' + esc(ind) + '</div>' : '') + (a.piva ? '<div>P.IVA / C.F. ' + esc(a.piva) + '</div>' : '') + ((a.telefono || a.email) ? '<div>' + esc([a.telefono, a.email].filter(Boolean).join(" · ")) + '</div>' : '') + '</div>';
+}
+
+/* ---------- Entrate / Uscite ---------- */
+let ctMese = today().slice(0, 7), mvEdit = null;
+const mvInPer = d => { const p = $("mvPer").value; return p === "t" || (p === "a" ? d.slice(0, 4) === ctMese.slice(0, 4) : d.slice(0, 7) === ctMese); };
+const mvCatOpts = (t, sel) => { $("mvCat").innerHTML = ctOpts(t === "U" ? CAT_U : CAT_E, sel); };
+function mvReset(){
+  mvEdit = null;
+  $("mvD").value = today(); $("mvT").value = "E"; mvCatOpts("E"); $("mvAmt").value = ""; $("mvMet").value = "Contanti"; $("mvRoom").value = ""; $("mvDesc").value = "";
+  $("mvFormT").textContent = "Nuovo movimento"; $("mvOk").textContent = "Aggiungi"; $("mvNo").hidden = true;
+}
+function renderMov(){
+  const per = $("mvPer").value, tipo = $("mvTipoF").value, room = $("mvRoomF").value;
+  $("mvNav").hidden = per === "t";
+  $("mvLbl").textContent = per === "a" ? ctMese.slice(0, 4) : ctLbl(ctMese);
+  const L = ctMov.filter(m => mvInPer(m.d) && (!tipo || m.t === tipo) && (!room || m.room === room)).sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
+  const E = L.filter(m => m.t === "E").reduce((s, m) => s + m.imp, 0), U = L.filter(m => m.t === "U").reduce((s, m) => s + m.imp, 0);
+  $("mvSum").innerHTML = '<div><small>Entrate</small><span class="imp e"><b>' + ctEu(E) + '</b></span></div><div><small>Uscite</small><span class="imp u"><b>' + ctEu(U) + '</b></span></div><div><small>Saldo</small><span class="imp ' + (E - U >= 0 ? "e" : "u") + '"><b>' + ctEu(E - U) + '</b></span></div>';
+  const cats = {};
+  L.forEach(m => { const k = m.t + "|" + m.cat; cats[k] = (cats[k] || 0) + m.imp; });
+  const blocco = (t, tit) => { const r = Object.entries(cats).filter(([k]) => k[0] === t).sort((a, b) => b[1] - a[1]); return r.length ? '<div class="gt">' + tit + '</div>' + r.map(([k, v]) => '<div class="bk"><b>' + esc(k.slice(2)) + '</b><span class="imp ' + (t === "E" ? "e" : "u") + '">' + ctEu(v) + '</span></div>').join("") : ""; };
+  $("mvCats").innerHTML = blocco("E", "Entrate per categoria") + blocco("U", "Uscite per categoria");
+  $("mvList").innerHTML = L.length ? L.map(m => {
+    const lk = m.fat ? "Fattura" : m.ric ? "Ricevuta" : "";
+    return '<div class="bk"><div><b>' + esc(m.desc || m.cat) + '</b><small>' + fmt(m.d) + ' · ' + esc(m.cat) + (m.met ? ' · ' + esc(m.met) : '') + (m.room ? ' · ' + esc(m.room) : '') + '</small></div><div class="row" style="align-items:center"><b class="imp ' + (m.t === "E" ? "e" : "u") + '">' + (m.t === "E" ? "+ " : "− ") + ctEu(m.imp) + '</b>'
+      + (lk ? '<span class="tag">' + lk + '</span>' : '<button class="chip" data-a="e" data-id="' + esc(m.id) + '">Modifica</button><button class="chip" data-a="x" data-id="' + esc(m.id) + '">' + (ctPend === "m" + m.id ? "Conferma?" : "Elimina") + '</button>') + '</div></div>';
+  }).join("") : '<div class="empty" style="margin-top:12px">Nessun movimento in questo periodo.</div>';
+}
+function mvInit(){
+  $("mvMet").innerHTML = ctOpts(METODI, "Contanti");
+  $("mvRoom").innerHTML = ctRooms;
+  $("mvRoomF").innerHTML = '<option value="">Tutti</option>' + ROOMS.map(r => '<option>' + esc(r) + '</option>').join("");
+  mvReset();
+}
+$("mvT").onchange = () => mvCatOpts($("mvT").value);
+["mvPer", "mvTipoF", "mvRoomF"].forEach(id => { $(id).onchange = renderMov; });
+$("mvPrev").onclick = () => { ctMese = ctMonth(ctMese, $("mvPer").value === "a" ? -12 : -1); renderMov(); };
+$("mvNext").onclick = () => { ctMese = ctMonth(ctMese, $("mvPer").value === "a" ? 12 : 1); renderMov(); };
+$("mvNo").onclick = mvReset;
+$("mvOk").onclick = () => {
+  const imp = ctR2($("mvAmt").value);
+  if (!(imp > 0)) return toast("Scrivi un importo maggiore di zero");
+  const dati = { d: $("mvD").value || today(), t: $("mvT").value, cat: $("mvCat").value, imp, met: $("mvMet").value, room: $("mvRoom").value, desc: $("mvDesc").value.trim() };
+  if (mvEdit) { const m = ctMov.find(x => x.id === mvEdit); if (m) Object.assign(m, dati); }
+  else ctMov.push({ id: ctId(), ...dati });
+  sMov(); toast(mvEdit ? "Movimento modificato" : "Movimento aggiunto");
+  if (dati.d.slice(0, 7) !== ctMese && $("mvPer").value === "m") ctMese = dati.d.slice(0, 7);
+  mvReset(); renderMov();
+};
+$("mvList").onclick = e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const id = b.dataset.id, m = ctMov.find(x => x.id === id); if (!m) return;
+  if (b.dataset.a === "e") {
+    mvEdit = id; $("mvD").value = m.d; $("mvT").value = m.t; mvCatOpts(m.t, m.cat); $("mvAmt").value = m.imp; $("mvMet").value = m.met || "Altro"; $("mvRoom").value = m.room || ""; $("mvDesc").value = m.desc || "";
+    $("mvFormT").textContent = "Modifica movimento"; $("mvOk").textContent = "Salva modifica"; $("mvNo").hidden = false;
+    $("mvFormT").scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (ctPend === "m" + id) { ctMov = ctMov.filter(x => x.id !== id); ctPend = null; sMov(); toast("Movimento eliminato"); renderMov(); }
+  else { ctPend = "m" + id; renderMov(); }
+};
+$("mvImporta").onclick = () => {
+  const gia = new Set(ctMov.filter(m => m.pren).map(m => m.pren));
+  const L = prenot.filter(b => b.status === "Confermata" && b.src !== "ical" && Number(b.importo) > 0 && b.ci && !gia.has(b.id) && mvInPer(b.ci));
+  if (!L.length) return toast("Nessuna prenotazione confermata con importo da importare in questo periodo");
+  L.forEach(b => ctMov.push({ id: ctId(), d: b.ci, t: "E", cat: "Soggiorno", desc: b.guest + " · " + (b.chan || "") + " · " + fmt(b.ci) + " → " + fmt(b.co), imp: ctR2(b.importo), met: "Altro", room: b.room || "", pren: b.id }));
+  sMov(); toast("Importate " + L.length + (L.length === 1 ? " prenotazione" : " prenotazioni")); renderMov();
+};
+$("mvCsv").onclick = () => {
+  const tipo = $("mvTipoF").value, room = $("mvRoomF").value;
+  const L = ctMov.filter(m => mvInPer(m.d) && (!tipo || m.t === tipo) && (!room || m.room === room)).sort((a, b) => a.d.localeCompare(b.d));
+  if (!L.length) return toast("Nessun movimento da scaricare");
+  ctDl("alma-movimenti.csv", ctCsv([["Data", "Tipo", "Categoria", "Descrizione", "Importo", "Pagamento", "Appartamento"]].concat(L.map(m => [m.d, m.t === "E" ? "Entrata" : "Uscita", m.cat, m.desc || "", ctNumIt(m.imp), m.met || "", m.room || ""]))));
+};
+
+/* ---------- Ricevute ---------- */
+let rkEdit = null;
+const rkBookOpts = sel => '<option value="">— nessuna —</option>' + prenot.filter(b => b.src !== "ical" && b.ci).sort((a, b) => b.ci.localeCompare(a.ci)).slice(0, 300).map(b => '<option value="' + esc(b.id) + '"' + (b.id === sel ? " selected" : "") + '>' + esc(b.guest) + ' · ' + esc(b.room || "") + ' · ' + fmt(b.ci) + '</option>').join("");
+function rkReset(){
+  rkEdit = null;
+  $("rkPren").innerHTML = rkBookOpts(""); $("rkD").value = today(); $("rkNome").value = ""; $("rkAmt").value = ""; $("rkMet").value = "Contanti"; $("rkRoom").value = ""; $("rkCausale").value = ""; $("rkReg").checked = true;
+  $("rkFormT").textContent = "Nuova ricevuta"; $("rkOk").textContent = "Crea ricevuta"; $("rkNo").hidden = true;
+}
+function ctSyncRic(r){
+  ctMov = ctMov.filter(m => m.ric !== r.id);
+  if (r.reg && !(r.pren && ctMov.some(m => m.pren === r.pren))) ctMov.push({ id: ctId(), d: r.d, t: "E", cat: "Soggiorno", desc: "Ricevuta " + r.n + " · " + r.nome, imp: r.imp, met: r.met, room: r.room || "", pren: r.pren || "", ric: r.id });
+}
+function renderRic(){
+  const L = ctRic.slice().sort((a, b) => b.d.localeCompare(a.d) || b.n.localeCompare(a.n));
+  $("rkList").innerHTML = L.length ? L.map(r => '<div class="bk"><div><b>N. ' + esc(r.n) + ' · ' + esc(r.nome) + '</b><small>' + fmt(r.d) + ' · ' + ctEu(r.imp) + ' · ' + esc(r.met) + (r.room ? ' · ' + esc(r.room) : '') + '</small>' + (r.causale ? '<small>' + esc(r.causale) + '</small>' : '') + '</div><div class="row"><button class="chip" data-a="p" data-id="' + esc(r.id) + '">Stampa / PDF</button><button class="chip" data-a="e" data-id="' + esc(r.id) + '">Modifica</button><button class="chip" data-a="x" data-id="' + esc(r.id) + '">' + (ctPend === "r" + r.id ? "Conferma?" : "Elimina") + '</button></div></div>').join("") : '<div class="empty" style="margin-top:12px">Nessuna ricevuta ancora.</div>';
+}
+function rkDoc(r){
+  return ctHead() + '<h2>Ricevuta n. ' + esc(r.n) + '</h2><div>Data: ' + fmt(r.d) + '</div>'
+    + '<table><tr><th style="width:32%">Ricevuto da</th><td>' + esc(r.nome) + '</td></tr><tr><th>Importo</th><td><b>' + ctEu(r.imp) + '</b></td></tr>'
+    + (r.causale ? '<tr><th>Causale</th><td>' + esc(r.causale) + '</td></tr>' : '') + '<tr><th>Modalità di pagamento</th><td>' + esc(r.met) + '</td></tr>'
+    + (r.room ? '<tr><th>Appartamento</th><td>' + esc(r.room) + '</td></tr>' : '') + '</table>'
+    + '<div class="sg"><div>Firma di chi riceve</div></div>';
+}
+$("rkPren").onchange = () => {
+  const b = prenot.find(x => x.id === $("rkPren").value); if (!b) return;
+  $("rkNome").value = b.guest || ""; if (Number(b.importo) > 0) $("rkAmt").value = b.importo;
+  $("rkCausale").value = "Soggiorno dal " + fmt(b.ci) + " al " + fmt(b.co) + " (" + nights(b.ci, b.co) + " notti)";
+  if (ROOMS.includes(b.room)) $("rkRoom").value = b.room;
+};
+$("rkNo").onclick = rkReset;
+$("rkOk").onclick = () => {
+  const nome = $("rkNome").value.trim(), imp = ctR2($("rkAmt").value);
+  if (!nome) return toast("Scrivi chi ha pagato");
+  if (!(imp > 0)) return toast("Scrivi l’importo");
+  const d = $("rkD").value || today();
+  const dati = { d, nome, imp, met: $("rkMet").value, causale: $("rkCausale").value.trim(), room: $("rkRoom").value, pren: $("rkPren").value, reg: $("rkReg").checked };
+  let r = rkEdit ? ctRic.find(x => x.id === rkEdit) : null;
+  if (r) Object.assign(r, dati); else { r = { id: ctId(), n: ctNum(ctRic, d), ...dati }; ctRic.push(r); }
+  ctSyncRic(r); sRic(); sMov(); toast("Ricevuta " + r.n + (rkEdit ? " modificata" : " creata"));
+  rkReset(); renderRic();
+};
+$("rkList").onclick = e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const id = b.dataset.id, r = ctRic.find(x => x.id === id); if (!r) return;
+  if (b.dataset.a === "p") ctPrint(rkDoc(r), "Ricevuta " + r.n.replace("/", "-"));
+  else if (b.dataset.a === "e") {
+    rkEdit = id; $("rkPren").innerHTML = rkBookOpts(r.pren || ""); $("rkD").value = r.d; $("rkNome").value = r.nome; $("rkAmt").value = r.imp; $("rkMet").value = r.met; $("rkRoom").value = r.room || ""; $("rkCausale").value = r.causale || ""; $("rkReg").checked = !!r.reg;
+    $("rkFormT").textContent = "Modifica ricevuta " + r.n; $("rkOk").textContent = "Salva modifica"; $("rkNo").hidden = false;
+    $("rkFormT").scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (ctPend === "r" + id) { ctRic = ctRic.filter(x => x.id !== id); ctMov = ctMov.filter(m => m.ric !== id); ctPend = null; sRic(); sMov(); toast("Ricevuta eliminata"); renderRic(); }
+  else { ctPend = "r" + id; renderRic(); }
+};
+
+/* ---------- Fatture ---------- */
+const IVA_OPZ = [0, 4, 5, 10, 22];
+let ftEdit = null, ftRighe = [{ d: "", q: 1, p: "", iva: 10 }];
+function ftCalc(righe, lordo){
+  const g = {};
+  righe.forEach(r => { const a = Number(r.iva) || 0; g[a] = (g[a] || 0) + (Number(r.q) || 0) * (Number(r.p) || 0); });
+  const rig = Object.keys(g).map(Number).sort((a, b) => a - b).map(a => {
+    const i = lordo ? ctR2(g[a] / (1 + a / 100)) : ctR2(g[a]);
+    const t = lordo ? ctR2(g[a] - i) : ctR2(i * a / 100);
+    return { a, i, t };
+  });
+  const imp = rig.reduce((s, x) => s + x.i, 0), iva = rig.reduce((s, x) => s + x.t, 0);
+  return { rig, imp: ctR2(imp), iva: ctR2(iva), tot: ctR2(imp + iva) };
+}
+function ftRender(){
+  $("ftRighe").innerHTML = ftRighe.map((r, i) => '<div class="rowf"><label>Descrizione<input data-i="' + i + '" data-k="d" value="' + esc(r.d) + '" autocomplete="off"></label><label>Qtà<input data-i="' + i + '" data-k="q" type="number" min="0" step="any" inputmode="decimal" value="' + esc(r.q) + '"></label><label>Prezzo €<input data-i="' + i + '" data-k="p" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(r.p) + '"></label><label>IVA<select data-i="' + i + '" data-k="iva">' + IVA_OPZ.map(a => '<option value="' + a + '"' + (Number(r.iva) === a ? " selected" : "") + '>' + a + '%</option>').join("") + '</select></label><button class="chip" data-del="' + i + '" aria-label="Togli la riga">✕</button></div>').join("");
+  ftTotali();
+}
+function ftTotali(){
+  const c = ftCalc(ftRighe, $("ftLordo").checked);
+  $("ftTot").innerHTML = '<div><small>Imponibile</small><span>' + ctEu(c.imp) + '</span></div><div><small>IVA</small><span>' + ctEu(c.iva) + '</span></div><div><small>Totale</small><span><b>' + ctEu(c.tot) + '</b></span></div>';
+}
+function ftReset(){
+  ftEdit = null; ftRighe = [{ d: "", q: 1, p: "", iva: 10 }];
+  $("ftPren").innerHTML = rkBookOpts(""); $("ftD").value = today(); $("ftScad").value = ""; $("ftCli").value = ""; $("ftInd").value = ""; $("ftCf").value = ""; $("ftSdi").value = ""; $("ftNota").value = ""; $("ftLordo").checked = true;
+  $("ftFormT").textContent = "Nuova fattura"; $("ftOk").textContent = "Crea fattura"; $("ftNo").hidden = true;
+  ftRender();
+}
+function ctSyncFat(f){
+  ctMov = ctMov.filter(m => m.fat !== f.id);
+  if (f.pag && !(f.pren && ctMov.some(m => m.pren === f.pren))) ctMov.push({ id: ctId(), d: f.dpag || today(), t: "E", cat: "Soggiorno", desc: "Fattura " + f.n + " · " + f.cli, imp: ftCalc(f.righe, f.lordo).tot, met: "Bonifico", room: "", pren: f.pren || "", fat: f.id });
+}
+function renderFat(){
+  const anno = today().slice(0, 4), tot = f => ftCalc(f.righe, f.lordo).tot;
+  const A = ctFat.filter(f => f.d.slice(0, 4) === anno), fatt = A.reduce((s, f) => s + tot(f), 0), inc = A.filter(f => f.pag).reduce((s, f) => s + tot(f), 0);
+  const aperte = ctFat.filter(f => !f.pag), daInc = aperte.reduce((s, f) => s + tot(f), 0);
+  $("ftSum").innerHTML = '<div><small>Fatturato ' + anno + '</small><span><b>' + ctEu(fatt) + '</b></span></div><div><small>Incassato ' + anno + '</small><span class="imp e"><b>' + ctEu(inc) + '</b></span></div><div><small>Da incassare (' + aperte.length + ')</small><span class="imp ' + (daInc > 0 ? "u" : "") + '"><b>' + ctEu(daInc) + '</b></span></div>';
+  const L = ctFat.slice().sort((a, b) => b.d.localeCompare(a.d) || b.n.localeCompare(a.n));
+  $("ftList").innerHTML = L.length ? L.map(f => {
+    const sc = !f.pag && f.scad && f.scad < today();
+    return '<div class="bk"><div><b>N. ' + esc(f.n) + ' · ' + esc(f.cli) + '</b><small>' + fmt(f.d) + ' · ' + ctEu(tot(f)) + (f.scad ? ' · scadenza ' + fmt(f.scad) : '') + '</small></div><div class="row" style="align-items:center"><span class="tag' + (f.pag ? '' : ' warn') + '">' + (f.pag ? 'Pagata' : sc ? 'Scaduta' : 'Da pagare') + '</span><button class="chip" data-a="p" data-id="' + esc(f.id) + '">Stampa / PDF</button><button class="chip" data-a="s" data-id="' + esc(f.id) + '">' + (f.pag ? 'Riapri' : 'Segna pagata') + '</button><button class="chip" data-a="e" data-id="' + esc(f.id) + '">Modifica</button><button class="chip" data-a="x" data-id="' + esc(f.id) + '">' + (ctPend === "f" + f.id ? "Conferma?" : "Elimina") + '</button></div></div>';
+  }).join("") : '<div class="empty" style="margin-top:12px">Nessuna fattura ancora.</div>';
+}
+function ftDoc(f){
+  const c = ftCalc(f.righe, f.lordo);
+  const riga = r => { const base = (Number(r.q) || 0) * (Number(r.p) || 0); return '<tr><td>' + esc(r.d) + '</td><td class="r">' + esc(r.q) + '</td><td class="r">' + ctEu(r.p) + '</td><td class="r">' + (Number(r.iva) || 0) + '%</td><td class="r">' + ctEu(base) + '</td></tr>'; };
+  return ctHead() + '<h2>Fattura n. ' + esc(f.n) + '</h2><div>Data: ' + fmt(f.d) + (f.scad ? ' · Scadenza: ' + fmt(f.scad) : '') + '</div>'
+    + '<div style="margin:14px 0"><small>Cliente</small><div><b>' + esc(f.cli) + '</b></div>' + (f.ind ? '<div>' + esc(f.ind) + '</div>' : '') + (f.cf ? '<div>P.IVA / C.F. ' + esc(f.cf) + '</div>' : '') + (f.sdi ? '<div>SDI / PEC: ' + esc(f.sdi) + '</div>' : '') + '</div>'
+    + '<table><tr><th>Descrizione</th><th class="r">Qtà</th><th class="r">Prezzo</th><th class="r">IVA</th><th class="r">Importo</th></tr>' + f.righe.map(riga).join("") + '</table>'
+    + '<div style="font-size:.85em;margin-bottom:6px">' + (f.lordo ? 'Prezzi comprensivi di IVA.' : 'Prezzi al netto di IVA.') + '</div>'
+    + '<table><tr><th>Aliquota</th><th class="r">Imponibile</th><th class="r">IVA</th></tr>' + c.rig.map(x => '<tr><td>' + x.a + '%</td><td class="r">' + ctEu(x.i) + '</td><td class="r">' + ctEu(x.t) + '</td></tr>').join("") + '</table>'
+    + '<div style="text-align:right;font-size:1.2em;margin-top:8px">Totale da pagare: <b>' + ctEu(c.tot) + '</b></div>'
+    + (f.nota ? '<div style="margin-top:14px;white-space:pre-wrap">' + esc(f.nota) + '</div>' : '')
+    + '<div style="margin-top:28px;font-size:.8em"><small>Copia di cortesia: non sostituisce la fattura elettronica trasmessa tramite il Sistema di Interscambio.</small></div>';
+}
+$("ftRighe").oninput = e => { const t = e.target, i = t.dataset.i; if (i == null) return; ftRighe[i][t.dataset.k] = t.value; ftTotali(); };
+$("ftRighe").onclick = e => { const b = e.target.closest("[data-del]"); if (!b) return; ftRighe.splice(Number(b.dataset.del), 1); if (!ftRighe.length) ftRighe.push({ d: "", q: 1, p: "", iva: 10 }); ftRender(); };
+$("ftAddRiga").onclick = () => { ftRighe.push({ d: "", q: 1, p: "", iva: 10 }); ftRender(); };
+$("ftLordo").onchange = ftTotali;
+$("ftPren").onchange = () => {
+  const b = prenot.find(x => x.id === $("ftPren").value); if (!b) return;
+  $("ftCli").value = b.guest || "";
+  ftRighe = [{ d: "Soggiorno " + (b.room || "") + " dal " + fmt(b.ci) + " al " + fmt(b.co) + " (" + nights(b.ci, b.co) + " notti)", q: 1, p: Number(b.importo) > 0 ? b.importo : "", iva: 10 }];
+  $("ftLordo").checked = true; ftRender();
+};
+$("ftNo").onclick = ftReset;
+$("ftOk").onclick = () => {
+  const cli = $("ftCli").value.trim();
+  if (!cli) return toast("Scrivi il nome del cliente");
+  const righe = ftRighe.filter(r => r.d.trim() || Number(r.p) > 0).map(r => ({ d: r.d.trim(), q: Number(r.q) || 0, p: ctR2(r.p), iva: Number(r.iva) || 0 }));
+  if (!righe.length) return toast("Aggiungi almeno una riga");
+  if (righe.some(r => !r.d || !(r.q > 0) || !(r.p > 0))) return toast("Ogni riga vuole descrizione, quantità e prezzo");
+  const d = $("ftD").value || today();
+  const dati = { d, scad: $("ftScad").value, cli, ind: $("ftInd").value.trim(), cf: $("ftCf").value.trim(), sdi: $("ftSdi").value.trim(), righe, lordo: $("ftLordo").checked, nota: $("ftNota").value.trim(), pren: $("ftPren").value };
+  let f = ftEdit ? ctFat.find(x => x.id === ftEdit) : null;
+  if (f) Object.assign(f, dati); else { f = { id: ctId(), n: ctNum(ctFat, d), pag: false, dpag: "", ...dati }; ctFat.push(f); }
+  ctSyncFat(f); sFat(); sMov(); toast("Fattura " + f.n + (ftEdit ? " modificata" : " creata"));
+  ftReset(); renderFat();
+};
+$("ftList").onclick = e => {
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const id = b.dataset.id, f = ctFat.find(x => x.id === id); if (!f) return;
+  const a = b.dataset.a;
+  if (a === "p") ctPrint(ftDoc(f), "Fattura " + f.n.replace("/", "-"));
+  else if (a === "s") { f.pag = !f.pag; f.dpag = f.pag ? today() : ""; ctSyncFat(f); sFat(); sMov(); toast(f.pag ? "Fattura pagata: aggiunta alle entrate" : "Fattura riaperta: tolta dalle entrate"); renderFat(); }
+  else if (a === "e") {
+    ftEdit = id; $("ftPren").innerHTML = rkBookOpts(f.pren || ""); $("ftD").value = f.d; $("ftScad").value = f.scad || ""; $("ftCli").value = f.cli; $("ftInd").value = f.ind || ""; $("ftCf").value = f.cf || ""; $("ftSdi").value = f.sdi || ""; $("ftNota").value = f.nota || ""; $("ftLordo").checked = !!f.lordo;
+    ftRighe = f.righe.map(r => ({ ...r })); ftRender();
+    $("ftFormT").textContent = "Modifica fattura " + f.n; $("ftOk").textContent = "Salva modifica"; $("ftNo").hidden = false;
+    $("ftFormT").scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (ctPend === "f" + id) { ctFat = ctFat.filter(x => x.id !== id); ctMov = ctMov.filter(m => m.fat !== id); ctPend = null; sFat(); sMov(); toast("Fattura eliminata"); renderFat(); }
+  else { ctPend = "f" + id; renderFat(); }
+};
+
+/* ---------- Calcolatrice: calcolo IVA ---------- */
+function ivaCalc(){
+  const x = Number($("ivaAmt").value), a = Number($("ivaAliq").value);
+  if (!(x > 0)) { $("ivaOut").innerHTML = '<div><small>Scrivi un importo</small><span>—</span></div>'; return; }
+  const i = ctR2(x / (1 + a / 100));
+  $("ivaOut").innerHTML = '<div><small>Se l’importo comprende l’IVA: imponibile</small><span><b>' + ctEu(i) + '</b></span></div><div><small>…e IVA</small><span>' + ctEu(x - i) + '</span></div><div><small>Se l’importo è senza IVA: IVA</small><span><b>' + ctEu(x * a / 100) + '</b></span></div><div><small>…e totale</small><span>' + ctEu(x + x * a / 100) + '</span></div>';
+}
+$("ivaAmt").oninput = $("ivaAliq").onchange = ivaCalc;
+
+/* ---------- Calendario ---------- */
+let ctCm = today().slice(0, 7), ctSelD = today(), clPend = null;
+function ctOcc(e, d){
+  if (d < e.d) return false;
+  if (!e.rec) return d === e.d;
+  const [y, m, dd] = d.split("-").map(Number), [, m0, d0] = e.d.split("-").map(Number), last = new Date(y, m, 0).getDate();
+  return e.rec === "m" ? dd === Math.min(d0, last) : e.rec === "a" ? m === m0 && dd === Math.min(d0, last) : false;
+}
+const clEv = d => ctCal.filter(e => ctOcc(e, d));
+const clScad = d => ctFat.filter(f => !f.pag && f.scad === d);
+function renderCalCt(){
+  $("clLbl").textContent = ctLbl(ctCm);
+  const [y, m] = ctCm.split("-").map(Number), n = new Date(y, m, 0).getDate(), off = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const M = ctMov.filter(x => x.d.slice(0, 7) === ctCm), E = M.filter(x => x.t === "E").reduce((s, x) => s + x.imp, 0), U = M.filter(x => x.t === "U").reduce((s, x) => s + x.imp, 0);
+  $("clSum").innerHTML = '<div><small>Entrate del mese</small><span class="imp e"><b>' + ctEu(E) + '</b></span></div><div><small>Uscite del mese</small><span class="imp u"><b>' + ctEu(U) + '</b></span></div><div><small>Saldo</small><span class="imp ' + (E - U >= 0 ? "e" : "u") + '"><b>' + ctEu(E - U) + '</b></span></div>';
+  let h = ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"].map(x => '<div class="h">' + x + '</div>').join("") + '<div></div>'.repeat(off);
+  for (let i = 1; i <= n; i++) {
+    const d = ctCm + "-" + String(i).padStart(2, "0"), dm = ctMov.filter(x => x.d === d);
+    const dots = (dm.some(x => x.t === "E") ? '<span class="dot e"></span>' : '') + (dm.some(x => x.t === "U") ? '<span class="dot u"></span>' : '') + ((clEv(d).length || clScad(d).length) ? '<span class="dot p"></span>' : '');
+    h += '<button class="d' + (d === today() ? " oggi" : "") + (d === ctSelD ? " sel" : "") + '" data-d="' + d + '">' + i + '<span class="dots">' + dots + '</span></button>';
+  }
+  $("clGrid").innerHTML = h;
+  clDay();
+  const righe = [];
+  ctFat.filter(f => !f.pag && f.scad && f.scad < today()).forEach(f => righe.push({ d: f.scad, t: "Fattura " + f.n + " scaduta · " + f.cli, v: ctEu(ftCalc(f.righe, f.lordo).tot), red: true }));
+  for (let k = 0; k < 30; k++) {
+    const dt = new Date(); dt.setDate(dt.getDate() + k); const d = iso(dt);
+    clEv(d).filter(e => !(e.done || []).includes(d)).forEach(e => righe.push({ d, t: e.t + (e.rec ? (e.rec === "m" ? " (ogni mese)" : " (ogni anno)") : "") }));
+    clScad(d).forEach(f => righe.push({ d, t: "Scade la fattura " + f.n + " · " + f.cli, v: ctEu(ftCalc(f.righe, f.lordo).tot) }));
+  }
+  $("clNext30").innerHTML = righe.length ? righe.slice(0, 20).map(r => '<div class="bk"><div><b' + (r.red ? ' style="color:#c0392b"' : '') + '>' + esc(r.t) + '</b><small>' + fmt(r.d) + '</small></div>' + (r.v ? '<b>' + r.v + '</b>' : '') + '</div>').join("") : '<div class="empty" style="margin-top:8px">Nessuna scadenza nei prossimi 30 giorni.</div>';
+}
+function clDay(){
+  $("clDayT").textContent = fmt(ctSelD);
+  const dm = ctMov.filter(x => x.d === ctSelD), ev = clEv(ctSelD), sc = clScad(ctSelD);
+  let h = "";
+  dm.forEach(x => { h += '<div class="bk"><div><b>' + esc(x.desc || x.cat) + '</b><small>' + esc(x.cat) + '</small></div><b class="imp ' + (x.t === "E" ? "e" : "u") + '">' + (x.t === "E" ? "+ " : "− ") + ctEu(x.imp) + '</b></div>'; });
+  sc.forEach(f => { h += '<div class="bk"><div><b>Scade la fattura ' + esc(f.n) + '</b><small>' + esc(f.cli) + '</small></div><b>' + ctEu(ftCalc(f.righe, f.lordo).tot) + '</b></div>'; });
+  ev.forEach(e => { const fatto = (e.done || []).includes(ctSelD); h += '<div class="bk"><label class="chk" style="margin:0"><input type="checkbox" data-f="' + esc(e.id) + '"' + (fatto ? " checked" : "") + '><span' + (fatto ? ' style="text-decoration:line-through;opacity:.6"' : '') + '>' + esc(e.t) + (e.rec ? ' <small>(' + (e.rec === "m" ? "ogni mese" : "ogni anno") + ')</small>' : '') + '</span></label><button class="chip" data-x="' + esc(e.id) + '">' + (clPend === e.id ? "Conferma?" : "Elimina") + '</button></div>'; });
+  $("clDay").innerHTML = h || '<div class="empty" style="margin-bottom:12px">Niente in questo giorno.</div>';
+}
+$("clPrev").onclick = () => { ctCm = ctMonth(ctCm, -1); renderCalCt(); };
+$("clNext").onclick = () => { ctCm = ctMonth(ctCm, 1); renderCalCt(); };
+$("clGrid").onclick = e => { const b = e.target.closest("[data-d]"); if (!b) return; ctSelD = b.dataset.d; clPend = null; renderCalCt(); };
+$("clAdd").onclick = () => {
+  const t = $("clTxt").value.trim(); if (!t) return toast("Scrivi il promemoria");
+  ctCal.push({ id: ctId(), d: ctSelD, t, rec: $("clRec").value, done: [] }); sCal();
+  $("clTxt").value = ""; $("clRec").value = ""; toast("Promemoria aggiunto"); renderCalCt();
+};
+$("clDay").onclick = e => {
+  const x = e.target.closest("[data-x]");
+  if (x) { const id = x.dataset.x; if (clPend === id) { ctCal = ctCal.filter(v => v.id !== id); clPend = null; sCal(); toast("Promemoria eliminato"); } else clPend = id; return renderCalCt(); }
+};
+$("clDay").onchange = e => {
+  const c = e.target.closest("[data-f]"); if (!c) return;
+  const ev = ctCal.find(v => v.id === c.dataset.f); if (!ev) return;
+  ev.done = ev.done || [];
+  ev.done = c.checked ? ev.done.concat(ctSelD) : ev.done.filter(d => d !== ctSelD);
+  sCal(); renderCalCt();
+};
+
+/* ---------- Scheda Contabilità ---------- */
 function renderCont(){
   $("contTabs").innerHTML = TOOLS.map(([id, n]) => '<button class="chip' + (id === contSel ? ' on' : '') + '" data-t="' + id + '">' + n + '</button>').join("");
-  $("contTitle").textContent = TOOLS.find(x => x[0] === contSel)[1];
-  const calc = contSel === "calcolatrice";
-  $("calcBox").hidden = !calc;
-  $("contText").hidden = calc;
-  $("contText").textContent = contSel === "calendario" ? "Sezione in costruzione: la struttureremo più avanti." : "Sezione in costruzione.";
+  TOOLS.forEach(([id]) => { $("ct-" + id).hidden = id !== contSel; });
+  ctPend = null; clPend = null;
+  if (contSel === "entrate-uscite") renderMov();
+  else if (contSel === "ricevute") { if (!rkEdit) $("rkPren").innerHTML = rkBookOpts(""); renderRic(); }
+  else if (contSel === "fatture") { if (!ftEdit) $("ftPren").innerHTML = rkBookOpts(""); renderFat(); }
+  else if (contSel === "calcolatrice") ivaCalc();
+  else if (contSel === "calendario") renderCalCt();
 }
-$("contTabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) { contSel = b.dataset.t; renderCont(); } };
+$("contTabs").onclick = e => { const b = e.target.closest("[data-t]"); if (b) location.hash = "contabilita/" + b.dataset.t; };
+$("rkMet").innerHTML = ctOpts(METODI, "Contanti"); $("rkRoom").innerHTML = ctRooms;
+mvInit(); rkReset(); ftReset();
 
 $("prenView").appendChild($("bkForm"));
 { const t = document.createElement("b"); t.id = "bkTitle"; t.style.gridColumn = "1/-1"; $("bkForm").prepend(t); }
@@ -2257,7 +2759,9 @@ renderPortali(); renderFilter(); renderBk();
 renderAnagrafica(); renderSchede();
 
 function show(name){
-  const key = VIEWS[name] ? name : "gestore";
+  const [base, sub] = String(name || "").split("/");
+  const key = VIEWS[base] ? base : "gestore";
+  if (key === "contabilita" && TOOLS.some(t => t[0] === sub)) contSel = sub;
   const v = VIEWS[key];
   if (v.url) { location.href = v.url; return; }
   $("gestoreHome").hidden = !v.home;
@@ -2287,7 +2791,9 @@ function show(name){
     $("title").textContent = v.title;
     $("text").textContent = v.text;
   }
-  document.querySelectorAll("[data-view]").forEach(a => a.classList.toggle("active", a.dataset.view === key));
+  const full = key === "contabilita" ? "contabilita/" + contSel : key;
+  document.querySelectorAll("[data-view]").forEach(a => a.classList.toggle("active", a.dataset.view === full));
+  if (key === "contabilita") toggleCont(true);
   if (key === "sito" || key === "sito-edit") toggleSito(true);
   if (v.home || v.parent) toggleGest(true);
   window.scrollTo(0, 0);
@@ -2297,6 +2803,7 @@ burger.onclick = () => openDrawer(true);
 $("closeDrawer").onclick = overlay.onclick = () => openDrawer(false);
 $("sitoBtn").onclick = () => toggleSito();
 $("gestBtn").onclick = () => toggleGest();
+$("contBtn").onclick = () => toggleCont();
 accBtn.onclick = e => { e.stopPropagation(); openAcc(!accMenu.classList.contains("open")); };
 document.addEventListener("click", e => { if (!e.target.closest(".account")) openAcc(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { openDrawer(false); openAcc(false); } });
