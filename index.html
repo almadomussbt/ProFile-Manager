@@ -741,8 +741,19 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
         </div>
         <div class="row"><button class="btn" id="mvOk">Aggiungi</button><button class="btn ghost" id="mvNo" hidden>Annulla</button></div>
       </section>
+      <section class="card" id="mvImpCard" hidden>
+        <h2>Importa da file o testo</h2>
+        <p style="font-size:.85rem">Una riga per movimento, nell’ordine: <b>data, tipo, categoria, importo, pagamento, appartamento, descrizione</b> (descrizione facoltativa). Separatori accettati: punto e virgola, tabulazione, barra verticale o virgola. Date come 25/12/2026 o 2026-12-25; tipo: entrata/uscita (anche E/U, + / −); importi anche con la virgola (12,50). Una prima riga con i titoli delle colonne è accettata, anche in ordine diverso. Esempio: <code>25/12/2026;uscita;Pulizie;45,00;Contanti;Camera 1;Pulizia finale</code></p>
+        <div class="fields">
+          <label>File (.txt, .csv, .tsv)<input type="file" id="mvFileIn" accept=".txt,.csv,.tsv,text/plain,text/csv"></label>
+          <label style="grid-column:1/-1">…oppure incolla qui il testo<textarea id="mvImpTxt" rows="5"></textarea></label>
+        </div>
+        <div class="row"><button class="btn" id="mvImpChk">Controlla</button><button class="btn ghost" id="mvImpClose">Chiudi</button></div>
+        <div id="mvImpOut" style="margin-top:12px"></div>
+        <button class="btn" id="mvImpGo" hidden style="margin-top:10px">Importa</button>
+      </section>
       <section class="card">
-        <div class="row" style="justify-content:space-between;align-items:center"><h2>Movimenti</h2><div class="row"><button class="chip" id="mvImporta">Importa dalle prenotazioni</button><button class="chip" id="mvCsv">Scarica CSV</button></div></div>
+        <div class="row" style="justify-content:space-between;align-items:center"><h2>Movimenti</h2><div class="row"><button class="chip" id="mvImporta">Importa dalle prenotazioni</button><button class="chip" id="mvFile">Importa da file o testo</button><button class="chip" id="mvCsv">Scarica CSV</button></div></div>
         <p style="font-size:.85rem;margin-top:4px">Le prenotazioni confermate con un importo si importano alla data di arrivo, una sola volta ciascuna.</p>
         <div id="mvList"></div>
       </section>
@@ -1361,7 +1372,7 @@ function ctHead(){
 /* ---------- Entrate / Uscite ---------- */
 let ctMese = today().slice(0, 7), mvEdit = null;
 const mvInPer = d => { const p = $("mvPer").value; return p === "t" || (p === "a" ? d.slice(0, 4) === ctMese.slice(0, 4) : d.slice(0, 7) === ctMese); };
-const mvCatOpts = (t, sel) => { $("mvCat").innerHTML = ctOpts(t === "U" ? CAT_U : CAT_E, sel); };
+const mvCatOpts = (t, sel) => { const L = (t === "U" ? CAT_U : CAT_E).slice(); if (sel && !L.includes(sel)) L.push(sel); $("mvCat").innerHTML = ctOpts(L, sel); };
 function mvReset(){
   mvEdit = null;
   $("mvD").value = today(); $("mvT").value = "E"; mvCatOpts("E"); $("mvAmt").value = ""; $("mvMet").value = "Contanti"; $("mvRoom").value = ""; $("mvDesc").value = "";
@@ -1421,6 +1432,92 @@ $("mvImporta").onclick = () => {
   if (!L.length) return toast("Nessuna prenotazione confermata con importo da importare in questo periodo");
   L.forEach(b => ctMov.push({ id: ctId(), d: b.ci, t: "E", cat: "Soggiorno", desc: b.guest + " · " + (b.chan || "") + " · " + fmt(b.ci) + " → " + fmt(b.co), imp: ctR2(b.importo), met: "Altro", room: b.room || "", pren: b.id }));
   sMov(); toast("Importate " + L.length + (L.length === 1 ? " prenotazione" : " prenotazioni")); renderMov();
+};
+
+/* importazione di movimenti da file o testo */
+let mvImpOk = [];
+function ctSplit(l, sep){
+  const out = []; let c = "", q = false;
+  for (let i = 0; i < l.length; i++) {
+    const ch = l[i];
+    if (ch === '"') { if (q && l[i + 1] === '"') { c += '"'; i++; } else q = !q; }
+    else if (ch === sep && !q) { out.push(c.trim()); c = ""; }
+    else c += ch;
+  }
+  out.push(c.trim()); return out;
+}
+function ctData(x){
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(x), y, mo, d;
+  if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(x))) { d = +m[1]; mo = +m[2]; y = +m[3]; if (y < 100) y += 2000; }
+  else return "";
+  const t = new Date(y, mo - 1, d);
+  return t.getFullYear() === y && t.getMonth() === mo - 1 && t.getDate() === d ? y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0") : "";
+}
+function ctImporto(x){
+  let v = String(x).replace(/[€\s]/g, "").replace(/^[+−-]/, "");
+  if (v.includes(",") && v.includes(".")) v = v.replace(/\./g, "").replace(",", ".");
+  else if (v.includes(",")) v = v.replace(",", ".");
+  const n = Number(v); return v !== "" && isFinite(n) ? ctR2(n) : NaN;
+}
+function mvParse(txt){
+  const lines = txt.replace(/^\ufeff/, "").split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+  const ok = [], err = [], warn = [];
+  if (!lines.length) return { ok, err, warn };
+  const cnt = c => lines[0].split(c).length - 1;
+  const sep = ["\t", ";", "|"].find(c => cnt(c) >= 2) || ",";
+  let col = { d: 0, t: 1, cat: 2, imp: 3, met: 4, room: 5, desc: 6 }, start = 0;
+  const h = ctSplit(lines[0], sep);
+  if (!ctData(h[0])) {
+    start = 1; col = {};
+    const nome = { data: "d", tipo: "t", categoria: "cat", importo: "imp", pagamento: "met", metodo: "met", appartamento: "room", camera: "room", descrizione: "desc", causale: "desc", note: "desc" };
+    h.forEach((x, i) => { const k = nome[x.toLowerCase()]; if (k && col[k] == null) col[k] = i; });
+    if (col.d == null || col.t == null || col.imp == null) { err.push("Prima riga: non riconosco i titoli delle colonne (servono almeno data, tipo, importo)"); return { ok, err, warn }; }
+  }
+  const ex = new Set(ctMov.map(m => [m.d, m.t, m.imp, m.desc || "", m.room || ""].join("|")));
+  let dup = 0;
+  for (let i = start; i < lines.length; i++) {
+    const c = ctSplit(lines[i], sep), g = k => col[k] == null ? "" : (c[col[k]] || ""), n = i + 1;
+    const d = ctData(g("d")); if (!d) { err.push("Riga " + n + ": data non valida"); continue; }
+    const tt = g("t").toLowerCase(); const t = /^(e|entrat|incass|\+)/.test(tt) ? "E" : /^(u|uscit|spes|cost|pagament|-|−)/.test(tt) ? "U" : "";
+    if (!t) { err.push("Riga " + n + ": tipo non riconosciuto (scrivi entrata o uscita)"); continue; }
+    const imp = ctImporto(g("imp")); if (!(imp > 0)) { err.push("Riga " + n + ": importo non valido"); continue; }
+    const lista = t === "U" ? CAT_U : CAT_E, cg = g("cat");
+    const cat = lista.find(x => x.toLowerCase() === cg.toLowerCase()) || cg || "Altro";
+    const met = METODI.find(x => x.toLowerCase() === g("met").toLowerCase()) || "Altro";
+    const rg = g("room"), room = ROOMS.find(x => x.toLowerCase() === rg.toLowerCase()) || "";
+    if (rg && !room) warn.push("Riga " + n + ": appartamento «" + rg + "» non riconosciuto, lasciato vuoto");
+    const r = { id: ctId(), d, t, cat, imp, met, room, desc: g("desc") };
+    const k = [r.d, r.t, r.imp, r.desc, r.room].join("|");
+    if (ex.has(k)) { dup++; continue; }
+    ex.add(k); ok.push(r);
+  }
+  if (dup) warn.unshift(dup + (dup === 1 ? " riga già presente, saltata" : " righe già presenti, saltate"));
+  return { ok, err, warn };
+}
+function mvImpShow(txt){
+  const r = mvParse(txt); mvImpOk = r.ok;
+  const E = r.ok.filter(x => x.t === "E").reduce((s, x) => s + x.imp, 0), U = r.ok.filter(x => x.t === "U").reduce((s, x) => s + x.imp, 0);
+  const lista = (a, c) => a.length ? '<div style="font-size:.85rem;color:' + c + ';margin-top:6px">' + a.slice(0, 15).map(esc).join("<br>") + (a.length > 15 ? "<br>…e altre " + (a.length - 15) : "") + '</div>' : "";
+  $("mvImpOut").innerHTML = '<div class="box"><div><small>Righe da importare</small><span><b>' + r.ok.length + '</b></span></div><div><small>Entrate</small><span class="imp e"><b>' + ctEu(E) + '</b></span></div><div><small>Uscite</small><span class="imp u"><b>' + ctEu(U) + '</b></span></div></div>' + lista(r.err, "#c0392b") + lista(r.warn, "var(--muted)");
+  $("mvImpGo").hidden = !r.ok.length; $("mvImpGo").textContent = "Importa " + r.ok.length + (r.ok.length === 1 ? " movimento" : " movimenti");
+  if (!r.ok.length && !r.err.length && !r.warn.length) $("mvImpOut").innerHTML = '<div class="empty">Non c’è niente da leggere.</div>';
+}
+$("mvFile").onclick = () => { $("mvImpCard").hidden = false; $("mvImpCard").scrollIntoView({ behavior: "smooth", block: "start" }); };
+$("mvImpClose").onclick = () => { $("mvImpCard").hidden = true; $("mvImpOut").innerHTML = ""; $("mvImpTxt").value = ""; $("mvFileIn").value = ""; $("mvImpGo").hidden = true; mvImpOk = []; };
+$("mvFileIn").onchange = () => {
+  const f = $("mvFileIn").files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => { $("mvImpTxt").value = String(fr.result); mvImpShow(String(fr.result)); };
+  fr.onerror = () => toast("Non riesco a leggere il file");
+  fr.readAsText(f);
+};
+$("mvImpChk").onclick = () => mvImpShow($("mvImpTxt").value);
+$("mvImpGo").onclick = () => {
+  if (!mvImpOk.length) return;
+  const n = mvImpOk.length; ctMov.push(...mvImpOk); sMov(); mvImpOk = [];
+  const d = ctMov[ctMov.length - 1].d; if ($("mvPer").value === "m") ctMese = d.slice(0, 7);
+  $("mvImpClose").onclick(); toast("Importati " + n + (n === 1 ? " movimento" : " movimenti")); renderMov();
 };
 $("mvCsv").onclick = () => {
   const tipo = $("mvTipoF").value, room = $("mvRoomF").value;
