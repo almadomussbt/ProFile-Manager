@@ -246,8 +246,8 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
     <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
   </button>
   <div class="sub" id="sitoSub">
-    <a class="item" href="#sito" data-view="sito">Sito</a>
-    <a class="item" href="#sito-edit" data-view="sito-edit">Edit</a>
+    <a class="item" href="sito.html" target="_blank" rel="noopener" data-ext>Sito</a>
+    <a class="item" href="sito-admin.html" target="_blank" rel="noopener" data-ext>Edit</a>
   </div>
 
   <button class="item" id="gestBtn" aria-expanded="false" aria-controls="gestSub">
@@ -913,8 +913,6 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
 /* Le pagine collegate: sostituisci il campo "url" con l'indirizzo reale (es. "index.html")
    e la voce di menu aprirà quella pagina invece del segnaposto. */
 const VIEWS = {
-  "sito":      { crumb: "Sito",   title: "Sito",              text: "Qui si aprirà la pagina del sito.",              url: "" },
-  "sito-edit": { crumb: "Sito",   title: "Modifica del sito", text: "Qui si aprirà la pagina di modifica del sito.",  url: "" },
   "gestore":   { crumb: "Gestore",title: "Gestore", home: true, url: "" },
   "account":   { crumb: "Account",title: "Gestione account",  text: "Qui si gestiranno i dati dell’account.",         url: "" },
   "storico":   { crumb: "Gestore",title: "Storico", text: "", parent: "gestore", url: "" },
@@ -2924,6 +2922,7 @@ function show(name){
 
 burger.onclick = () => openDrawer(true);
 $("closeDrawer").onclick = overlay.onclick = () => openDrawer(false);
+document.querySelectorAll("a[data-ext]").forEach(a => a.addEventListener("click", () => setTimeout(() => openDrawer(false), 0)));
 $("sitoBtn").onclick = () => toggleSito();
 $("gestBtn").onclick = () => toggleGest();
 $("contBtn").onclick = () => toggleCont();
