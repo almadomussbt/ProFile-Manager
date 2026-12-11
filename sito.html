@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALMA DOMUS</title>
+<meta name="description" content="">
+<style>
+:root{--c:#9a5b3c;--t:#2b2622;--m:#6d645d;--bg:#fbf8f5;--l:#e7dfd7;--w:#fff;--fh:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root.serif{--fh:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--t);font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+img{display:block;max-width:100%}
+a{color:var(--c)}
+h1,h2,h3{font-family:var(--fh);line-height:1.2;margin:0 0 .5em;font-weight:600}
+h2{font-size:clamp(1.6rem,4vw,2.2rem);text-align:center}
+p{margin:0 0 1em}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+section{padding:64px 0}
+section.alt{background:var(--w)}
+.sub{color:var(--m);text-align:center;max-width:640px;margin:-.2em auto 2em}
+header.top{position:sticky;top:0;z-index:20;background:rgba(251,248,245,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--l)}
+header.top .wrap{display:flex;align-items:center;gap:20px;min-height:56px}
+header.top b{font-family:var(--fh);font-size:1.15rem;letter-spacing:.04em;white-space:nowrap}
+header.top nav{display:flex;gap:18px;overflow-x:auto;margin-left:auto;scrollbar-width:none}
+header.top nav::-webkit-scrollbar{display:none}
+header.top nav a{text-decoration:none;color:var(--t);font-size:.92rem;white-space:nowrap;padding:6px 0}
+header.top nav a:hover{color:var(--c)}
+.hero{position:relative;min-height:70vh;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;background:linear-gradient(135deg,var(--c),#2b2622);overflow:hidden;padding:80px 0}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.5))}
+.hero .wrap{position:relative;z-index:1;max-width:760px}
+.hero h1{font-size:clamp(2.2rem,7vw,4rem);margin-bottom:.3em}
+.hero p{font-size:1.15rem;opacity:.95}
+.btn{display:inline-block;background:var(--c);color:#fff;text-decoration:none;font-weight:600;padding:13px 26px;border-radius:999px;border:0;font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.btn.o{background:transparent;color:var(--c);border:2px solid var(--c)}
+.hero .btn{background:#fff;color:var(--t);margin-top:12px}
+.intro{max-width:720px;margin:0 auto;text-align:center}
+.grid{display:grid;gap:28px}
+.apt{background:var(--w);border:1px solid var(--l);border-radius:18px;overflow:hidden;display:grid;grid-template-columns:1fr}
+@media(min-width:820px){.apt{grid-template-columns:1.1fr 1fr}.apt:nth-child(even) .gal{order:2}}
+.gal .main{display:block;width:100%;padding:0;border:0;background:var(--l);cursor:zoom-in;aspect-ratio:4/3}
+.gal .main img,.gal .th img{width:100%;height:100%;object-fit:cover}
+.gal .th{display:flex;gap:6px;padding:6px;overflow-x:auto}
+.gal .th button{flex:none;width:72px;height:54px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:var(--l);cursor:pointer}
+.gal .th button:hover{border-color:var(--c)}
+.apt .bd{padding:26px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.chips li{background:var(--bg);border:1px solid var(--l);border-radius:999px;padding:3px 12px;font-size:.88rem}
+.prezzo{font-weight:600;color:var(--c);margin:0 0 14px}
+.srv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px}
+.srv div{text-align:center;padding:18px}
+.srv .ic{font-size:2rem;line-height:1;margin-bottom:8px}
+.srv h3{font-size:1.05rem;margin-bottom:.2em}
+.srv p{color:var(--m);font-size:.95rem;margin:0}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.gl button{padding:0;border:0;background:var(--l);border-radius:12px;overflow:hidden;aspect-ratio:4/3;cursor:zoom-in}
+.gl img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.gl button:hover img{transform:scale(1.04)}
+.pos{display:grid;gap:26px;align-items:start}
+@media(min-width:820px){.pos{grid-template-columns:1fr 1.3fr}}
+.map{background:var(--l);border-radius:16px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;overflow:hidden}
+.map iframe{width:100%;height:340px;border:0;border-radius:12px}
+.map small{color:var(--m)}
+.ct{text-align:center;max-width:640px;margin:0 auto}
+.ct .acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:22px 0}
+footer{background:#2b2622;color:#d9d0c7;padding:36px 0;font-size:.9rem;text-align:center}
+footer a{color:#fff}
+footer p{margin:0 0 .5em}
+.vuoto{min-height:70vh;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--m);padding:20px}
+#lb{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+#lb[hidden]{display:none}
+#lb img{max-width:94vw;max-height:88vh;object-fit:contain}
+#lb button{position:absolute;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:50%;width:46px;height:46px;font-size:1.5rem;cursor:pointer}
+#lb .x{top:14px;right:14px}#lb .p{left:12px;top:50%}#lb .n{right:12px;top:50%}
+#priv{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+#priv[hidden]{display:none}
+#priv div{background:#fff;border-radius:14px;max-width:640px;max-height:84vh;overflow:auto;padding:24px;color:var(--t);text-align:left}
+</style>
+</head>
+<body>
+<div id="app"><div class="vuoto"><p>Caricamento…</p></div></div>
+<div id="lb" hidden role="dialog" aria-label="Foto ingrandita"><button class="x" aria-label="Chiudi">×</button><button class="p" aria-label="Foto precedente">‹</button><img alt=""><button class="n" aria-label="Foto successiva">›</button></div>
+<div id="priv" hidden role="dialog" aria-label="Informativa sulla privacy"><div><h3>Informativa sulla privacy</h3><div id="privTxt"></div><p><button class="btn o" id="privX">Chiudi</button></p></div></div>
+<noscript><p style="padding:20px">Per vedere questo sito serve JavaScript.</p></noscript>
+
+<script>
+(function () {
+  var P = "alma-domus-3e27c", K = "AIzaSyBzzefGBSV3v_pPPHKtaobI1stM2dPw2Hs";
+  var DOCP = "projects/" + P + "/databases/(default)/documents", BASE = "https://firestore.googleapis.com/v1/" + DOCP;
+  var ANT = location.hash === "#anteprima";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var par = function (t) { t = String(t || "").trim(); return t ? t.split(/\n{2,}/).map(function (x) { return "<p>" + esc(x).replace(/\n/g, "<br>") + "</p>"; }).join("") : ""; };
+  var safeUrl = function (u) { u = String(u || "").trim(); return /^https?:\/\//i.test(u) || /^richiesta\.html\?/.test(u) ? u : ""; };
+  var digits = function (t) { return String(t || "").replace(/[^\d+]/g, ""); };
+  var IM = {}, GROUPS = {}, C = null;
+
+  /* ---- cache delle foto: gli id non cambiano mai, quindi si scaricano una volta sola ---- */
+  var idb = (function () {
+    var p; var open = function () { return p || (p = new Promise(function (res, rej) { var r = indexedDB.open("sito-img", 1); r.onupgradeneeded = function () { r.result.createObjectStore("i"); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; })); };
+    return {
+      get: function (id) { return open().then(function (db) { return new Promise(function (res) { var q = db.transaction("i").objectStore("i").get(id); q.onsuccess = function () { res(q.result); }; q.onerror = function () { res(null); }; }); }).catch(function () { return null; }); },
+      set: function (id, v) { return open().then(function (db) { db.transaction("i", "readwrite").objectStore("i").put(v, id); }).catch(function () {}); }
+    };
+  })();
+
+  function apply(ids) {
+    ids.forEach(function (id) {
+      if (!IM[id]) return;
+      document.querySelectorAll('img[data-id="' + id + '"]').forEach(function (el) { if (el.getAttribute("src") !== IM[id]) el.src = IM[id]; });
+    });
+  }
+  async function loadImgs(ids) {
+    ids = Array.from(new Set(ids)).filter(function (x) { return x && !IM[x]; });
+    var need = [];
+    await Promise.all(ids.map(async function (id) { var v = await idb.get(id); if (v) IM[id] = v; else need.push(id); }));
+    apply(ids);
+    for (var i = 0; i < need.length; i += 4) {
+      var part = need.slice(i, i + 4);
+      try {
+        var r = await fetch(BASE + ":batchGet?key=" + K, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ documents: part.map(function (x) { return DOCP + "/sito/i_" + x; }) }) });
+        var j = await r.json();
+        j.forEach(function (o) { if (o.found) { var id = o.found.name.split("/i_").pop(), d = o.found.fields && o.found.fields.d && o.found.fields.d.stringValue; if (d) { IM[id] = d; idb.set(id, d); } } });
+        apply(part);
+      } catch (e) {}
+    }
+  }
+
+  var im = function (id, alt) { return '<img data-id="' + esc(id) + '" alt="' + esc(alt || "") + '" decoding="async"' + (IM[id] ? ' src="' + IM[id] + '"' : "") + ">"; };
+  var arr = function (x) { return Array.isArray(x) ? x : []; };
+
+  function render(c) {
+    C = c; GROUPS = {};
+    var m = c.mostra || {}, vis = function (k) { return m[k] !== false; };
+    var ap = arr(c.appartamenti), sv = arr(c.servizi && c.servizi.voci), gl = arr(c.galleria && c.galleria.img);
+    var ct = c.contatti || {}, po = c.posizione || {}, hero = c.hero || {}, intro = c.intro || {}, pie = c.piede || {};
+    var sec = {
+      intro: vis("intro") && (intro.titolo || intro.testo),
+      appartamenti: vis("appartamenti") && ap.length,
+      servizi: vis("servizi") && sv.length,
+      galleria: vis("galleria") && gl.length,
+      posizione: vis("posizione") && (po.indirizzo || po.testo),
+      contatti: vis("contatti") && (ct.tel || ct.wa || ct.mail || ct.testo || ct.orari || safeUrl(ct.link))
+    };
+    var root = document.documentElement;
+    root.style.setProperty("--c", /^#[0-9a-f]{6}$/i.test(c.tema && c.tema.colore) ? c.tema.colore : "#9a5b3c");
+    root.classList.toggle("serif", !c.tema || c.tema.stile !== "sans");
+    var nome = c.nome || "ALMA DOMUS";
+    document.title = (c.seo && c.seo.titolo) || nome;
+    document.querySelector('meta[name="description"]').setAttribute("content", (c.seo && c.seo.descrizione) || "");
+
+    var nav = [["appartamenti", "Appartamenti"], ["servizi", "Servizi"], ["galleria", "Galleria"], ["posizione", "Dove siamo"], ["contatti", "Contatti"]].filter(function (x) { return sec[x[0]]; });
+    var h = '<header class="top"><div class="wrap"><b>' + esc(nome) + '</b><nav aria-label="Sezioni">' + nav.map(function (x) { return '<a href="#' + x[0] + '">' + x[1] + "</a>"; }).join("") + "</nav></div></header>";
+
+    var heroImg = arr(hero.img)[0], goto = sec.appartamenti ? "#appartamenti" : sec.contatti ? "#contatti" : "";
+    h += '<div class="hero">' + (heroImg ? im(heroImg, "") : "") + '<div class="wrap"><h1>' + esc(hero.titolo || nome) + "</h1>" + par(hero.testo || c.slogan) + (hero.cta && goto ? '<a class="btn" href="' + goto + '">' + esc(hero.cta) + "</a>" : "") + "</div></div>";
+
+    if (sec.intro) h += '<section><div class="wrap intro">' + (intro.titolo ? "<h2>" + esc(intro.titolo) + "</h2>" : "") + par(intro.testo) + "</div></section>";
+
+    if (sec.appartamenti) {
+      h += '<section class="alt" id="appartamenti"><div class="wrap"><h2>' + esc((c.titoli && c.titoli.appartamenti) || "I nostri appartamenti") + '</h2><div class="grid">';
+      ap.forEach(function (a, i) {
+        var ids = arr(a.img); GROUPS["a" + i] = ids;
+        var chips = [[a.ospiti, "ospiti"], [a.camere, "camere da letto"], [a.bagni, "bagni"], [a.mq, "m²"]].filter(function (x) { return String(x[0] || "").trim(); }).map(function (x) { return "<li>" + esc(String(x[0]).trim()) + " " + x[1] + "</li>"; }).join("");
+        var link = safeUrl(a.link);
+        h += '<article class="apt"><div class="gal">' + (ids.length ? '<button class="main" data-lb="a' + i + '" data-i="0" aria-label="Ingrandisci la foto">' + im(ids[0], a.nome) + "</button>" : "") + (ids.length > 1 ? '<div class="th">' + ids.map(function (x, j) { return '<button data-th="' + j + '" data-g="a' + i + '" aria-label="Foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div>" : "") + '</div><div class="bd"><h3>' + esc(a.nome) + "</h3>" + (chips ? '<ul class="chips">' + chips + "</ul>" : "") + par(a.descr) + (a.prezzo ? '<p class="prezzo">' + esc(a.prezzo) + "</p>" : "") + (link ? '<a class="btn" href="' + esc(link) + '">Richiedi la prenotazione</a>' : sec.contatti ? '<a class="btn o" href="#contatti">Contattaci</a>' : "") + "</div></article>";
+      });
+      h += "</div></div></section>";
+    }
+
+    if (sec.servizi) h += '<section id="servizi"><div class="wrap"><h2>' + esc((c.servizi && c.servizi.titolo) || "Servizi") + '</h2><div class="srv">' + sv.map(function (s) { return "<div>" + (s.ic ? '<div class="ic" aria-hidden="true">' + esc(s.ic) + "</div>" : "") + "<h3>" + esc(s.t) + "</h3>" + (s.d ? "<p>" + esc(s.d) + "</p>" : "") + "</div>"; }).join("") + "</div></div></section>";
+
+    if (sec.galleria) { GROUPS.g = gl; h += '<section class="alt" id="galleria"><div class="wrap"><h2>' + esc(c.galleria.titolo || "Galleria") + '</h2><div class="gl">' + gl.map(function (x, j) { return '<button data-lb="g" data-i="' + j + '" aria-label="Ingrandisci la foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div></div></section>"; }
+
+    if (sec.posizione) {
+      var q = encodeURIComponent(po.indirizzo || "");
+      h += '<section id="posizione"><div class="wrap"><h2>' + esc(po.titolo || "Dove siamo") + '</h2><div class="pos"><div>' + (po.indirizzo ? "<p><b>" + esc(po.indirizzo) + "</b></p>" : "") + par(po.testo) + (po.indirizzo ? '<p><a href="https://www.google.com/maps/search/?api=1&query=' + q + '" target="_blank" rel="noopener">Apri in Google Maps</a></p>' : "") + "</div>" + (po.indirizzo ? '<div class="map" id="map"><button class="btn o" id="mapBtn">Mostra la mappa</button><small>Caricando la mappa si accettano i cookie di Google.</small></div>' : "") + "</div></div></section>";
+    }
+
+    if (sec.contatti) {
+      var tel = digits(ct.tel), wa = String(ct.wa || "").replace(/\D/g, ""), mail = String(ct.mail || "").trim(), rl = safeUrl(ct.link);
+      h += '<section class="alt" id="contatti"><div class="wrap ct"><h2>' + esc(ct.titolo || "Contatti") + "</h2>" + par(ct.testo) + '<div class="acts">' + (rl ? '<a class="btn" href="' + esc(rl) + '">Richiedi disponibilità</a>' : "") + (tel ? '<a class="btn o" href="tel:' + esc(tel) + '">Chiama ' + esc(ct.tel) + "</a>" : "") + (wa ? '<a class="btn o" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + (/^\S+@\S+\.\S+$/.test(mail) ? '<a class="btn o" href="mailto:' + esc(mail) + '">' + esc(mail) + "</a>" : "") + "</div>" + (ct.orari ? '<p style="color:var(--m)">' + esc(ct.orari).replace(/\n/g, "<br>") + "</p>" : "") + "</div></section>";
+    }
+
+    var legale = [pie.ragione, pie.piva ? "P.IVA " + pie.piva : "", pie.cin ? "CIN " + pie.cin : ""].filter(Boolean).map(esc).join(" · ");
+    h += "<footer><div class=\"wrap\">" + (pie.testo ? "<p>" + esc(pie.testo) + "</p>" : "") + (legale ? "<p>" + legale + "</p>" : "") + "<p>" + (String(pie.privacy || "").trim() ? '<a href="#" id="privBtn">Informativa sulla privacy</a> · ' : "") + "© " + new Date().getFullYear() + " " + esc(nome) + "</p></div></footer>";
+
+    $("app").innerHTML = h;
+    $("privTxt").innerHTML = par(pie.privacy);
+
+    /* dati strutturati per i motori di ricerca */
+    var old = document.getElementById("ld"); if (old) old.remove();
+    var ld = { "@context": "https://schema.org", "@type": "LodgingBusiness", name: nome };
+    if (c.seo && c.seo.descrizione) ld.description = c.seo.descrizione;
+    if (ct.tel) ld.telephone = ct.tel; if (ct.mail) ld.email = ct.mail;
+    if (po.indirizzo) ld.address = { "@type": "PostalAddress", streetAddress: po.indirizzo };
+    var s = document.createElement("script"); s.type = "application/ld+json"; s.id = "ld"; s.textContent = JSON.stringify(ld).replace(/</g, "\\u003c"); document.head.appendChild(s);
+
+    var prio = [].concat(arr(hero.img), ap.map(function (a) { return arr(a.img)[0]; }));
+    var all = prio.concat(ap.reduce(function (t, a) { return t.concat(arr(a.img)); }, []), gl);
+    apply(all);
+    if (!ANT) loadImgs(prio).then(function () { return loadImgs(all); });
+  }
+
+  function vuoto() { $("app").innerHTML = '<div class="vuoto"><div><h1 style="font-family:var(--fh)">ALMA DOMUS</h1><p>Il sito è in preparazione. Torna presto a trovarci.</p></div></div>'; }
+
+  /* ---- eventi ---- */
+  var lb = { g: "", i: 0 };
+  function lbShow() { var ids = GROUPS[lb.g] || []; if (!ids.length) return; lb.i = (lb.i + ids.length) % ids.length; var el = $("lb").querySelector("img"); el.src = IM[ids[lb.i]] || ""; $("lb").hidden = false; }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("button,a"); if (!t) return;
+    if (t.dataset.lb) { lb.g = t.dataset.lb; lb.i = +t.dataset.i; lbShow(); }
+    else if (t.dataset.th) {
+      var art = t.closest(".apt"), main = art.querySelector(".main"), ids = GROUPS[t.dataset.g] || [], j = +t.dataset.th;
+      main.dataset.i = j; var img = main.querySelector("img"); img.dataset.id = ids[j]; if (IM[ids[j]]) img.src = IM[ids[j]];
+    }
+    else if (t.id === "mapBtn") { var q = encodeURIComponent((C.posizione || {}).indirizzo || ""); $("map").innerHTML = '<iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mappa" src="https://www.google.com/maps?q=' + q + '&output=embed"></iframe>'; }
+    else if (t.id === "privBtn") { e.preventDefault(); $("priv").hidden = false; }
+    else if (t.id === "privX") $("priv").hidden = true;
+    else if (t.classList.contains("x") && t.parentNode.id === "lb") $("lb").hidden = true;
+    else if (t.classList.contains("p") && t.parentNode.id === "lb") { lb.i--; lbShow(); }
+    else if (t.classList.contains("n") && t.parentNode.id === "lb") { lb.i++; lbShow(); }
+  });
+  $("lb").addEventListener("click", function (e) { if (e.target === $("lb")) $("lb").hidden = true; });
+  document.addEventListener("keydown", function (e) {
+    if ($("lb").hidden) { if (e.key === "Escape") $("priv").hidden = true; return; }
+    if (e.key === "Escape") $("lb").hidden = true; else if (e.key === "ArrowLeft") { lb.i--; lbShow(); } else if (e.key === "ArrowRight") { lb.i++; lbShow(); }
+  });
+
+  /* ---- avvio ---- */
+  if (ANT) {
+    /* anteprima dentro l'editor: riceve i contenuti dalla pagina di modifica (stessa origine) */
+    window.addEventListener("message", function (e) {
+      if (e.origin !== location.origin || !e.data) return;
+      if (e.data.tipo === "imgs") { Object.assign(IM, e.data.imgs || {}); apply(Object.keys(e.data.imgs || {})); }
+      if (e.data.tipo === "c" && e.data.c) render(e.data.c);
+    });
+    if (window.parent !== window) window.parent.postMessage({ tipo: "pronto" }, location.origin);
+    return;
+  }
+  var cache = null;
+  try { cache = JSON.parse(localStorage.getItem("sito:c") || "null"); } catch (e) {}
+  if (cache) render(cache);
+  fetch(BASE + "/sito/contenuto?key=" + K).then(function (r) { return r.status === 404 ? null : r.json(); }).then(function (j) {
+    var v = j && j.fields && j.fields.v && j.fields.v.stringValue;
+    if (!v) { if (!cache) vuoto(); return; }
+    if (localStorage.getItem("sito:c") === v) return;
+    try { var c = JSON.parse(v); localStorage.setItem("sito:c", v); render(c); } catch (e) { if (!cache) vuoto(); }
+  }).catch(function () { if (!cache) vuoto(); });
+})();
+</script>
+</body>
+</html>

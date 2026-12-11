@@ -82,6 +82,28 @@ Scheda **Gestore > Contabilità**, con sottomenu nel menu laterale: Entrate/Usci
 Ricevute e fatture, per non contare due volte lo stesso incasso, non creano una nuova entrata se la prenotazione collegata ne ha già una. Stampa/PDF: dal pulsante si apre la stampa del browser, scegli «Salva come PDF».
 Documenti Firestore usati: `cont-mov`, `cont-ric`, `cont-fat`, `cont-cal`, `cont-note` (rientrano anche nel backup).
 
+## Sito internet
+
+Due pagine separate, nella stessa cartella dell'app:
+
+- `sito.html`: il sito pubblico (indirizzo da dare agli ospiti).
+- `sito-admin.html`: la pagina riservata per modificarlo (stesso account di ProFile Manager). Ha un'anteprima dal vivo; «Salva e pubblica» aggiorna subito il sito pubblico. Non è indicizzata dai motori di ricerca.
+
+Si modificano: nome, colore e stile, apertura con foto, presentazione, appartamenti (testi, dati, prezzo, foto, link di richiesta prenotazione), servizi, galleria, mappa, contatti, piè di pagina e informativa privacy. Le sezioni vuote o disattivate non compaiono.
+
+I contenuti stanno in Firestore, nella raccolta `sito` (`contenuto` e una scheda `i_<id>` per ogni foto, già ridimensionata a max 1600 px). La pagina pubblica li legge senza SDK, via REST, e salva le foto nel browser del visitatore. Niente cookie e niente servizi esterni, tranne la mappa di Google, che si carica solo se il visitatore preme «Mostra la mappa».
+
+**Regole di Firestore da aggiungere (una volta, dalla console, dentro `match /databases/{database}/documents`)**, lasciando le regole già presenti:
+
+```
+match /sito/{doc} {
+  allow read: if true;
+  allow write: if request.auth != null && request.auth.token.email == "info.almadomus@gmail.com";
+}
+```
+
+Se la chiave API del progetto è limitata a certi domini, aggiungi anche quello del sito pubblico.
+
 ## Da fare
 
 - Invio delle fatture allo SDI (la Contabilità produce solo copie di cortesia).

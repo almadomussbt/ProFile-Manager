@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function mail() { return request.auth.token.email.lower(); }
+    function owner() { return request.auth != null && mail() == "info.almadomus@gmail.com"; }
+    function utente() { return request.auth != null && exists(/databases/$(database)/documents/utenti/$(mail())); }
+    function admin() { return owner() || (utente() && get(/databases/$(database)/documents/utenti/$(mail())).data.admin == true); }
+
+    match /alma/{doc} {
+      allow read, write: if owner() || utente();
+    }
+    match /utenti/{email} {
+      allow read: if admin() || (request.auth != null && mail() == email);
+      allow write: if admin();
+      allow update: if request.auth != null && mail() == email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['primo']);
+    }
+
+    // SITO INTERNET: lettura pubblica, modifica solo del titolare
+    match /sito/{doc} {
+      allow read: if true;
+      allow write: if owner();
+    }
+  }
+}
