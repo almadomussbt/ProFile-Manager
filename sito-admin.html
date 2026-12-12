@@ -17,6 +17,7 @@ input,select,textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;
 input[type=checkbox]{display:inline-block;width:20px;min-height:20px;margin:0 8px 0 0;vertical-align:middle}
 input[type=color]{padding:3px;width:64px}
 textarea{resize:vertical}
+textarea.ml{resize:none;overflow:hidden;min-height:44px}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 button{font:inherit;cursor:pointer}
 .btn{padding:11px 18px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700}
@@ -86,10 +87,11 @@ iframe{width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid v
   <div class="wrap" id="wrap">
     <div id="form">
       <div class="avviso" id="legale" hidden></div>
+      <p class="hint" style="margin:0 0 12px">In tutti i campi di testo puoi andare a capo con Invio: nel sito la riga va a capo nello stesso punto. Nei testi lunghi, una riga vuota crea un nuovo paragrafo.</p>
 
       <details class="sec" open><summary>Generale e aspetto</summary><div class="in">
         <label>Nome della struttura<input data-p="nome"></label>
-        <label>Frase di presentazione<input data-p="slogan" placeholder="Compare sotto il titolo se non scrivi un testo di apertura"></label>
+        <label>Frase di presentazione<textarea class="ml" rows="1" data-p="slogan" placeholder="Compare sotto il titolo se non scrivi un testo di apertura"></textarea></label>
         <label>Colore principale <span class="hint">(bottoni e dettagli)</span><input type="color" data-p="tema.colore"></label>
         <div class="cols" id="cols"></div>
         <label>Stile dei titoli<select data-p="tema.stile"><option value="serif">Classico (con grazie)</option><option value="sans">Moderno (senza grazie)</option></select></label>
@@ -98,7 +100,7 @@ iframe{width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid v
       </div></details>
 
       <details class="sec"><summary>Apertura (prima schermata)</summary><div class="in">
-        <label>Titolo<input data-p="hero.titolo"></label>
+        <label>Titolo<textarea class="ml" rows="1" data-p="hero.titolo"></textarea></label>
         <label>Testo<textarea data-p="hero.testo" rows="3"></textarea></label>
         <label>Testo del bottone <span class="hint">(lascia vuoto per non mostrarlo)</span><input data-p="hero.cta"></label>
         <label>Foto di copertina</label>
@@ -107,40 +109,40 @@ iframe{width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid v
 
       <details class="sec"><summary>Presentazione</summary><div class="in">
         <label><input type="checkbox" data-p="mostra.intro">Mostra questa sezione</label>
-        <label>Titolo<input data-p="intro.titolo"></label>
+        <label>Titolo<textarea class="ml" rows="1" data-p="intro.titolo"></textarea></label>
         <label>Testo <span class="hint">(una riga vuota separa i paragrafi)</span><textarea data-p="intro.testo" rows="6"></textarea></label>
       </div></details>
 
       <details class="sec"><summary>Appartamenti</summary><div class="in">
         <label><input type="checkbox" data-p="mostra.appartamenti">Mostra questa sezione</label>
-        <label>Titolo della sezione<input data-p="titoli.appartamenti"></label>
+        <label>Titolo della sezione<textarea class="ml" rows="1" data-p="titoli.appartamenti"></textarea></label>
         <div id="listApp"></div>
         <p><button class="btn g" id="addApp">+ Aggiungi appartamento</button></p>
       </div></details>
 
       <details class="sec"><summary>Servizi</summary><div class="in">
         <label><input type="checkbox" data-p="mostra.servizi">Mostra questa sezione</label>
-        <label>Titolo<input data-p="servizi.titolo"></label>
+        <label>Titolo<textarea class="ml" rows="1" data-p="servizi.titolo"></textarea></label>
         <div id="listSrv"></div>
         <p><button class="btn g" id="addSrv">+ Aggiungi servizio</button></p>
       </div></details>
 
       <details class="sec"><summary>Galleria</summary><div class="in">
         <label><input type="checkbox" data-p="mostra.galleria">Mostra questa sezione</label>
-        <label>Titolo<input data-p="galleria.titolo"></label>
+        <label>Titolo<textarea class="ml" rows="1" data-p="galleria.titolo"></textarea></label>
         <div class="ph" data-ph="galleria.img"></div>
       </div></details>
 
       <details class="sec"><summary>Dove siamo</summary><div class="in">
         <label><input type="checkbox" data-p="mostra.posizione">Mostra questa sezione</label>
-        <label>Titolo<input data-p="posizione.titolo"></label>
+        <label>Titolo<textarea class="ml" rows="1" data-p="posizione.titolo"></textarea></label>
         <label>Indirizzo <span class="hint">(serve per la mappa)</span><input data-p="posizione.indirizzo" autocomplete="off"></label>
         <label>Come raggiungerci<textarea data-p="posizione.testo" rows="4"></textarea></label>
       </div></details>
 
       <details class="sec"><summary>Contatti</summary><div class="in">
         <label><input type="checkbox" data-p="mostra.contatti">Mostra questa sezione</label>
-        <label>Titolo<input data-p="contatti.titolo"></label>
+        <label>Titolo<textarea class="ml" rows="1" data-p="contatti.titolo"></textarea></label>
         <label>Testo<textarea data-p="contatti.testo" rows="3"></textarea></label>
         <div class="row2">
           <label>Telefono<input data-p="contatti.tel" type="tel"></label>
@@ -163,7 +165,7 @@ iframe{width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid v
           <label>CIN <span class="hint">se previsto per la tua struttura</span><input data-p="piede.cin"></label>
           <label>CIR / codice regionale <span class="hint">se previsto</span><input data-p="piede.cir"></label>
         </div>
-        <label>Testo libero in fondo al sito<input data-p="piede.testo"></label>
+        <label>Testo libero in fondo al sito<textarea class="ml" rows="1" data-p="piede.testo"></textarea></label>
         <label>Informativa privacy personalizzata <span class="hint">(facoltativa: se la lasci vuota il sito usa il modello completo, già pronto)</span><textarea data-p="piede.privacy" rows="6"></textarea></label>
       </div></details>
 
@@ -274,12 +276,14 @@ async function carica() {
 }
 
 /* ---------- form ---------- */
+function cresci(el) { el.style.height = "auto"; const h = el.scrollHeight; if (h > 0) el.style.height = (h + 2) + "px"; }
+document.addEventListener("toggle", e => { if (e.target.matches && e.target.matches("details")) e.target.querySelectorAll("textarea.ml").forEach(cresci); }, true);
 function riempi(root) {
-  root.querySelectorAll("[data-p]").forEach(el => { const v = get(C, el.dataset.p); if (el.type === "checkbox") el.checked = v !== false; else el.value = v == null ? "" : v; });
+  root.querySelectorAll("[data-p]").forEach(el => { const v = get(C, el.dataset.p); if (el.type === "checkbox") el.checked = v !== false; else el.value = v == null ? "" : v; if (el.classList && el.classList.contains("ml")) cresci(el); });
 }
 document.addEventListener("input", e => {
   const t = e.target; if (!t.dataset || !t.dataset.p) return;
-  set(C, t.dataset.p, t.type === "checkbox" ? t.checked : t.value); cambiato();
+  set(C, t.dataset.p, t.type === "checkbox" ? t.checked : t.value); if (t.classList.contains("ml")) cresci(t); cambiato();
 });
 const COLORI = ["#9a5b3c", "#7a4b2a", "#2f6f5e", "#2c5d8a", "#7b3f61", "#b0412e", "#444b54"];
 function colori() {
@@ -294,9 +298,9 @@ function listaApp() {
   $("listApp").innerHTML = C.appartamenti.map((a, i) => {
     const p = "appartamenti." + i + ".";
     return '<div class="it"><div class="ith"><b>' + esc(a.nome || "Appartamento") + '</b><button class="btn g s" data-m="app" data-a="su" data-i="' + i + '" aria-label="Sposta su">↑</button><button class="btn g s" data-m="app" data-a="giu" data-i="' + i + '" aria-label="Sposta giù">↓</button><button class="btn g s" data-m="app" data-a="del" data-i="' + i + '">Elimina</button></div>'
-      + '<label>Nome<input data-p="' + p + 'nome"></label><label>Descrizione<textarea data-p="' + p + 'descr" rows="4"></textarea></label>'
+      + '<label>Nome<textarea class="ml" rows="1" data-p="' + p + 'nome"></textarea></label><label>Descrizione<textarea data-p="' + p + 'descr" rows="4"></textarea></label>'
       + '<div class="row2"><label>Ospiti<input data-p="' + p + 'ospiti" inputmode="numeric"></label><label>Camere da letto<input data-p="' + p + 'camere" inputmode="numeric"></label><label>Bagni<input data-p="' + p + 'bagni" inputmode="numeric"></label><label>Metri quadri<input data-p="' + p + 'mq" inputmode="numeric"></label></div>'
-      + '<label>Prezzo <span class="hint">(testo libero, es. da € 80 a notte)</span><input data-p="' + p + 'prezzo"></label>'
+      + '<label>Prezzo <span class="hint">(testo libero, es. da € 80 a notte)</span><textarea class="ml" rows="1" data-p="' + p + 'prezzo"></textarea></label>'
       + '<label>Link per richiedere la prenotazione <span class="hint">(da Prenotazioni)</span><input data-p="' + p + 'link" type="url" autocomplete="off"></label>'
       + '<label>Foto</label><div class="ph" data-ph="' + p + 'img"></div></div>';
   }).join("");
@@ -305,7 +309,7 @@ function listaSrv() {
   $("listSrv").innerHTML = C.servizi.voci.map((s, i) => {
     const p = "servizi.voci." + i + ".";
     return '<div class="it"><div class="ith"><b>' + esc(s.t || "Servizio") + '</b><button class="btn g s" data-m="srv" data-a="su" data-i="' + i + '" aria-label="Sposta su">↑</button><button class="btn g s" data-m="srv" data-a="giu" data-i="' + i + '" aria-label="Sposta giù">↓</button><button class="btn g s" data-m="srv" data-a="del" data-i="' + i + '">Elimina</button></div>'
-      + '<div class="row2"><label>Emoji<input data-p="' + p + 'ic" maxlength="4" placeholder="📶"></label><label>Titolo<input data-p="' + p + 't"></label></div><label>Descrizione (facoltativa)<input data-p="' + p + 'd"></label></div>';
+      + '<div class="row2"><label>Emoji<input data-p="' + p + 'ic" maxlength="4" placeholder="📶"></label><label>Titolo<textarea class="ml" rows="1" data-p="' + p + 't"></textarea></label></div><label>Descrizione (facoltativa)<textarea class="ml" rows="1" data-p="' + p + 'd"></textarea></label></div>';
   }).join("");
 }
 document.addEventListener("click", e => {

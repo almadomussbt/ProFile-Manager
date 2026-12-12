@@ -94,6 +94,7 @@ footer p{margin:0 0 .5em}
   var ANT = location.hash === "#anteprima";
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var br = function (t) { return esc(t).replace(/\r?\n/g, "<br>"); };
   var par = function (t) { t = String(t || "").trim(); return t ? t.split(/\n{2,}/).map(function (x) { return "<p>" + esc(x).replace(/\n/g, "<br>") + "</p>"; }).join("") : ""; };
   var safeUrl = function (u) { u = String(u || "").trim(); return /^https?:\/\//i.test(u) || /^richiesta\.html\?/.test(u) ? u : ""; };
   var digits = function (t) { return String(t || "").replace(/[^\d+]/g, ""); };
@@ -157,37 +158,37 @@ footer p{margin:0 0 .5em}
     var h = '<header class="top"><div class="wrap"><b>' + esc(nome) + '</b><nav aria-label="Sezioni">' + nav.map(function (x) { return '<a href="#' + x[0] + '">' + x[1] + "</a>"; }).join("") + "</nav></div></header>";
 
     var heroImg = arr(hero.img)[0], goto = sec.appartamenti ? "#appartamenti" : sec.contatti ? "#contatti" : "";
-    h += '<div class="hero">' + (heroImg ? im(heroImg, "") : "") + '<div class="wrap"><h1>' + esc(hero.titolo || nome) + "</h1>" + par(hero.testo || c.slogan) + (hero.cta && goto ? '<a class="btn" href="' + goto + '">' + esc(hero.cta) + "</a>" : "") + "</div></div>";
+    h += '<div class="hero">' + (heroImg ? im(heroImg, "") : "") + '<div class="wrap"><h1>' + br(hero.titolo || nome) + "</h1>" + par(hero.testo || c.slogan) + (hero.cta && goto ? '<a class="btn" href="' + goto + '">' + esc(hero.cta) + "</a>" : "") + "</div></div>";
 
-    if (sec.intro) h += '<section><div class="wrap intro">' + (intro.titolo ? "<h2>" + esc(intro.titolo) + "</h2>" : "") + par(intro.testo) + "</div></section>";
+    if (sec.intro) h += '<section><div class="wrap intro">' + (intro.titolo ? "<h2>" + br(intro.titolo) + "</h2>" : "") + par(intro.testo) + "</div></section>";
 
     if (sec.appartamenti) {
-      h += '<section class="alt" id="appartamenti"><div class="wrap"><h2>' + esc((c.titoli && c.titoli.appartamenti) || "I nostri appartamenti") + '</h2><div class="grid">';
+      h += '<section class="alt" id="appartamenti"><div class="wrap"><h2>' + br((c.titoli && c.titoli.appartamenti) || "I nostri appartamenti") + '</h2><div class="grid">';
       ap.forEach(function (a, i) {
         var ids = arr(a.img); GROUPS["a" + i] = ids;
         var chips = [[a.ospiti, "ospiti"], [a.camere, "camere da letto"], [a.bagni, "bagni"], [a.mq, "m²"]].filter(function (x) { return String(x[0] || "").trim(); }).map(function (x) { return "<li>" + esc(String(x[0]).trim()) + " " + x[1] + "</li>"; }).join("");
         var link = safeUrl(a.link);
-        h += '<article class="apt"><div class="gal">' + (ids.length ? '<button class="main" data-lb="a' + i + '" data-i="0" aria-label="Ingrandisci la foto">' + im(ids[0], a.nome) + "</button>" : "") + (ids.length > 1 ? '<div class="th">' + ids.map(function (x, j) { return '<button data-th="' + j + '" data-g="a' + i + '" aria-label="Foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div>" : "") + '</div><div class="bd"><h3>' + esc(a.nome) + "</h3>" + (chips ? '<ul class="chips">' + chips + "</ul>" : "") + par(a.descr) + (a.prezzo ? '<p class="prezzo">' + esc(a.prezzo) + "</p>" : "") + (link ? '<a class="btn" href="' + esc(link) + '">Richiedi la prenotazione</a>' : sec.contatti ? '<a class="btn o" href="#contatti">Contattaci</a>' : "") + "</div></article>";
+        h += '<article class="apt"><div class="gal">' + (ids.length ? '<button class="main" data-lb="a' + i + '" data-i="0" aria-label="Ingrandisci la foto">' + im(ids[0], a.nome) + "</button>" : "") + (ids.length > 1 ? '<div class="th">' + ids.map(function (x, j) { return '<button data-th="' + j + '" data-g="a' + i + '" aria-label="Foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div>" : "") + '</div><div class="bd"><h3>' + br(a.nome) + "</h3>" + (chips ? '<ul class="chips">' + chips + "</ul>" : "") + par(a.descr) + (a.prezzo ? '<p class="prezzo">' + br(a.prezzo) + "</p>" : "") + (link ? '<a class="btn" href="' + esc(link) + '">Richiedi la prenotazione</a>' : sec.contatti ? '<a class="btn o" href="#contatti">Contattaci</a>' : "") + "</div></article>";
       });
       h += "</div></div></section>";
     }
 
-    if (sec.servizi) h += '<section id="servizi"><div class="wrap"><h2>' + esc((c.servizi && c.servizi.titolo) || "Servizi") + '</h2><div class="srv">' + sv.map(function (s) { return "<div>" + (s.ic ? '<div class="ic" aria-hidden="true">' + esc(s.ic) + "</div>" : "") + "<h3>" + esc(s.t) + "</h3>" + (s.d ? "<p>" + esc(s.d) + "</p>" : "") + "</div>"; }).join("") + "</div></div></section>";
+    if (sec.servizi) h += '<section id="servizi"><div class="wrap"><h2>' + br((c.servizi && c.servizi.titolo) || "Servizi") + '</h2><div class="srv">' + sv.map(function (s) { return "<div>" + (s.ic ? '<div class="ic" aria-hidden="true">' + esc(s.ic) + "</div>" : "") + "<h3>" + br(s.t) + "</h3>" + (s.d ? "<p>" + br(s.d) + "</p>" : "") + "</div>"; }).join("") + "</div></div></section>";
 
-    if (sec.galleria) { GROUPS.g = gl; h += '<section class="alt" id="galleria"><div class="wrap"><h2>' + esc(c.galleria.titolo || "Galleria") + '</h2><div class="gl">' + gl.map(function (x, j) { return '<button data-lb="g" data-i="' + j + '" aria-label="Ingrandisci la foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div></div></section>"; }
+    if (sec.galleria) { GROUPS.g = gl; h += '<section class="alt" id="galleria"><div class="wrap"><h2>' + br(c.galleria.titolo || "Galleria") + '</h2><div class="gl">' + gl.map(function (x, j) { return '<button data-lb="g" data-i="' + j + '" aria-label="Ingrandisci la foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div></div></section>"; }
 
     if (sec.posizione) {
       var q = encodeURIComponent(po.indirizzo || "");
-      h += '<section id="posizione"><div class="wrap"><h2>' + esc(po.titolo || "Dove siamo") + '</h2><div class="pos"><div>' + (po.indirizzo ? "<p><b>" + esc(po.indirizzo) + "</b></p>" : "") + par(po.testo) + (po.indirizzo ? '<p><a href="https://www.google.com/maps/search/?api=1&query=' + q + '" target="_blank" rel="noopener">Apri in Google Maps</a></p>' : "") + "</div>" + (po.indirizzo ? '<div class="map" id="map"><small>Per mostrare la mappa si carica un contenuto di Google, che può installare cookie e conoscere il tuo indirizzo IP. <a href="privacy.html#cookie">Maggiori informazioni</a></small><button class="btn" id="mapBtn">Acconsento e mostra la mappa</button><label class="mchk"><input type="checkbox" id="mapRic"> Ricorda la mia scelta</label></div>' : "") + "</div></div></section>";
+      h += '<section id="posizione"><div class="wrap"><h2>' + br(po.titolo || "Dove siamo") + '</h2><div class="pos"><div>' + (po.indirizzo ? "<p><b>" + esc(po.indirizzo) + "</b></p>" : "") + par(po.testo) + (po.indirizzo ? '<p><a href="https://www.google.com/maps/search/?api=1&query=' + q + '" target="_blank" rel="noopener">Apri in Google Maps</a></p>' : "") + "</div>" + (po.indirizzo ? '<div class="map" id="map"><small>Per mostrare la mappa si carica un contenuto di Google, che può installare cookie e conoscere il tuo indirizzo IP. <a href="privacy.html#cookie">Maggiori informazioni</a></small><button class="btn" id="mapBtn">Acconsento e mostra la mappa</button><label class="mchk"><input type="checkbox" id="mapRic"> Ricorda la mia scelta</label></div>' : "") + "</div></div></section>";
     }
 
     if (sec.contatti) {
       var tel = digits(ct.tel), wa = String(ct.wa || "").replace(/\D/g, ""), mail = String(ct.mail || "").trim(), rl = safeUrl(ct.link);
-      h += '<section class="alt" id="contatti"><div class="wrap ct"><h2>' + esc(ct.titolo || "Contatti") + "</h2>" + par(ct.testo) + '<div class="acts">' + (rl ? '<a class="btn" href="' + esc(rl) + '">Richiedi disponibilità</a>' : "") + (tel ? '<a class="btn o" href="tel:' + esc(tel) + '">Chiama ' + esc(ct.tel) + "</a>" : "") + (wa ? '<a class="btn o" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + (/^\S+@\S+\.\S+$/.test(mail) ? '<a class="btn o" href="mailto:' + esc(mail) + '">' + esc(mail) + "</a>" : "") + "</div>" + (ct.orari ? '<p style="color:var(--m)">' + esc(ct.orari).replace(/\n/g, "<br>") + "</p>" : "") + "</div></section>";
+      h += '<section class="alt" id="contatti"><div class="wrap ct"><h2>' + br(ct.titolo || "Contatti") + "</h2>" + par(ct.testo) + '<div class="acts">' + (rl ? '<a class="btn" href="' + esc(rl) + '">Richiedi disponibilità</a>' : "") + (tel ? '<a class="btn o" href="tel:' + esc(tel) + '">Chiama ' + esc(ct.tel) + "</a>" : "") + (wa ? '<a class="btn o" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + (/^\S+@\S+\.\S+$/.test(mail) ? '<a class="btn o" href="mailto:' + esc(mail) + '">' + esc(mail) + "</a>" : "") + "</div>" + (ct.orari ? '<p style="color:var(--m)">' + esc(ct.orari).replace(/\n/g, "<br>") + "</p>" : "") + "</div></section>";
     }
 
     var legale = [pie.ragione, pie.sede, pie.piva ? "P.IVA " + pie.piva : "", pie.cin ? "CIN " + pie.cin : "", pie.cir ? "CIR " + pie.cir : "", pie.pec ? "PEC " + pie.pec : ""].filter(Boolean).map(esc).join(" · ");
-    h += "<footer><div class=\"wrap\">" + (pie.testo ? "<p>" + esc(pie.testo) + "</p>" : "") + (legale ? "<p>" + legale + "</p>" : "") + "<p>" + '<a href="privacy.html">Privacy e cookie</a> · © ' + "" + new Date().getFullYear() + " " + esc(nome) + "</p></div></footer>";
+    h += "<footer><div class=\"wrap\">" + (pie.testo ? "<p>" + br(pie.testo) + "</p>" : "") + (legale ? "<p>" + legale + "</p>" : "") + "<p>" + '<a href="privacy.html">Privacy e cookie</a> · © ' + "" + new Date().getFullYear() + " " + esc(nome) + "</p></div></footer>";
 
     $("app").innerHTML = h;
 
