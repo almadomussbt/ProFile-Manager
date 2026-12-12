@@ -104,6 +104,21 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
 .lk button:hover{background:var(--accent-soft)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .chip{border:1px solid var(--line);border-radius:999px;background:transparent;padding:6px 14px;font-size:.88rem}
+.gsearch{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:19}
+.gsbox{display:flex;align-items:center;gap:8px;height:46px;padding:0 6px 0 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.gsbox:focus-within{border-color:var(--accent)}
+.gsbox svg{width:20px;height:20px;color:var(--muted)}
+.gsbox input{flex:1;min-width:0;height:100%;border:0;padding:0;background:transparent;color:var(--text);font:inherit;outline:none;box-shadow:none}
+.gsout{position:absolute;left:0;right:0;top:52px;max-height:min(70vh,560px);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.gsout h4{margin:10px 10px 4px;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gsr{display:block;width:100%;text-align:left;border:0;background:transparent;padding:9px 10px;border-radius:10px}
+.gsr:hover,.gsr:focus-visible{background:var(--accent-soft);outline:none}
+.gsr b{display:block;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsr small{display:block;color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsr mark{background:var(--accent-soft);color:inherit;border-radius:3px;font-weight:700}
+.recenti{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.recenti a{flex:1 1 0;min-width:96px;text-align:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:.9rem}
+.recenti a:hover{border-color:var(--accent)}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
 .bk{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--line)}
 .bk b{display:block}
@@ -281,6 +296,14 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
 </nav>
 
 <main class="stack">
+  <div class="gsearch" id="gsearch">
+    <div class="gsbox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="gsQ" type="search" placeholder="Cerca: prenotazioni, mail, nomi, date, importi…" autocomplete="off" enterkeyhint="search" aria-label="Cerca in tutto il Gestore">
+      <button class="icon-btn" id="gsX" hidden aria-label="Cancella la ricerca" style="width:36px;height:36px">×</button>
+    </div>
+    <div class="gsout" id="gsOut" hidden></div>
+  </div>
   <section class="card conf" id="confBox" role="alert" hidden></section>
   <a class="back" id="back" href="#gestore" hidden><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Torna al Gestore</a>
 
@@ -291,6 +314,42 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
   </div>
 
   <div id="gestoreHome" class="stack" hidden>
+    <section class="card" id="recentiCard" hidden>
+      <small>Ultime pagine viste</small>
+      <div class="recenti" id="recenti"></div>
+    </section>
+    <section class="card">
+      <button class="acc-head sm" data-acc="accDisp" aria-expanded="true"><b>Appartamenti · disponibilità</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="accbody" id="accDisp">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <p id="calRange"></p>
+        <div class="row"><button class="chip" id="calPrev" aria-label="Indietro">‹</button><button class="chip" id="calNext" aria-label="Avanti">›</button></div>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="box" id="calSel" hidden style="margin-top:12px">
+        <b id="calSelT"></b>
+        <p id="calSelW" style="margin:6px 0 0" hidden></p>
+        <div class="row" style="margin-top:10px;flex-wrap:wrap">
+          <button class="btn" id="calSelBk">Nuova prenotazione</button>
+          <button class="btn ghost" id="calSelPr">Inserisci prezzo</button>
+          <button class="btn ghost" id="calSelRm">Togli prezzo</button>
+          <button class="btn ghost" id="calSelX">Annulla selezione</button>
+        </div>
+        <div id="calPrBox" hidden style="margin-top:10px">
+          <div class="fields"><label>Prezzo a notte (€)<input id="calPrVal" type="number" min="0" step="0.5" inputmode="decimal"></label></div>
+          <button class="btn" id="calPrOk" style="margin-top:8px">Salva prezzo</button>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="calAll" style="width:auto"> Applica il prezzo a tutti gli appartamenti</label>
+      </div>
+      <div class="box" id="icDet" hidden style="margin-top:12px">
+        <b id="icDetT"></b>
+        <p id="icDetP" style="margin:6px 0 0"></p>
+        <button class="btn ghost" id="icDetX" style="margin-top:10px">Chiudi</button>
+      </div>
+      <p style="margin-top:10px">Colore pieno: confermata. Colore chiaro: in attesa. Nelle caselle libere vedi il prezzo a notte (in blu se l’hai scelto tu). Tocca una casella libera per una prenotazione di una notte, una occupata per modificarla.</p>
+      <p><b>Più date:</b> su cellulare tieni premuto su una data e poi tocca le altre; su PC premi Maiusc per scegliere da una data a un’altra, Ctrl per scegliere date singole. Poi scegli se inserire un prezzo o una prenotazione per quelle date.</p>
+      </div>
+    </section>
     <section class="card">
       <button class="acc-head" id="anagHead" aria-expanded="false" aria-controls="anagBody">
         <span><small>Anagrafica</small><b id="anagName">ALMA DOMUS</b></span>
@@ -350,38 +409,6 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
         <input id="lnUrl" placeholder="Indirizzo https://…" inputmode="url" style="flex:2 1 200px">
         <button class="btn ghost" id="lnAdd">Aggiungi</button>
       </div>
-      </div>
-    </section>
-    <section class="card">
-      <button class="acc-head sm" data-acc="accDisp" aria-expanded="false"><b>Disponibilità appartamenti</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="accbody" id="accDisp" hidden>
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <p id="calRange"></p>
-        <div class="row"><button class="chip" id="calPrev" aria-label="Indietro">‹</button><button class="chip" id="calNext" aria-label="Avanti">›</button></div>
-      </div>
-      <div class="cal" id="cal"></div>
-      <div class="box" id="calSel" hidden style="margin-top:12px">
-        <b id="calSelT"></b>
-        <p id="calSelW" style="margin:6px 0 0" hidden></p>
-        <div class="row" style="margin-top:10px;flex-wrap:wrap">
-          <button class="btn" id="calSelBk">Nuova prenotazione</button>
-          <button class="btn ghost" id="calSelPr">Inserisci prezzo</button>
-          <button class="btn ghost" id="calSelRm">Togli prezzo</button>
-          <button class="btn ghost" id="calSelX">Annulla selezione</button>
-        </div>
-        <div id="calPrBox" hidden style="margin-top:10px">
-          <div class="fields"><label>Prezzo a notte (€)<input id="calPrVal" type="number" min="0" step="0.5" inputmode="decimal"></label></div>
-          <button class="btn" id="calPrOk" style="margin-top:8px">Salva prezzo</button>
-        </div>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="calAll" style="width:auto"> Applica il prezzo a tutti gli appartamenti</label>
-      </div>
-      <div class="box" id="icDet" hidden style="margin-top:12px">
-        <b id="icDetT"></b>
-        <p id="icDetP" style="margin:6px 0 0"></p>
-        <button class="btn ghost" id="icDetX" style="margin-top:10px">Chiudi</button>
-      </div>
-      <p style="margin-top:10px">Colore pieno: confermata. Colore chiaro: in attesa. Nelle caselle libere vedi il prezzo a notte (in blu se l’hai scelto tu). Tocca una casella libera per una prenotazione di una notte, una occupata per modificarla.</p>
-      <p><b>Più date:</b> su cellulare tieni premuto su una data e poi tocca le altre; su PC premi Maiusc per scegliere da una data a un’altra, Ctrl per scegliere date singole. Poi scegli se inserire un prezzo o una prenotazione per quelle date.</p>
       </div>
     </section>
     <section class="card">
@@ -1164,6 +1191,7 @@ function mostraIcal(b){
 $("icDetX").onclick = () => { $("icDet").hidden = true; };
 function openForm(b){
   if (b && b.src === "ical") return mostraIcal(b);
+  if ($("prenView").hidden) { history.pushState(null, "", "#prenotazioni"); show("prenotazioni"); }
   if (b && b.src === "web") return toast("Richiesta dal modulo: usa Conferma o Annulla nell’elenco prenotazioni");
   editId = b ? b.id : null;
   const v = b || { guest: "", chan: "Sito", ci: "", co: "", n: "2", room: ROOMS[0], status: "Confermata", note: "", mail: "" };
@@ -2879,6 +2907,129 @@ renderPortali(); renderFilter(); renderBk();
 
 renderAnagrafica(); renderSchede();
 
+/* ---- Ricerca globale: cerca in tutto (prenotazioni, mail, contabilità, storico, coupon, note…) ---- */
+const GS_MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+const GS_SEGRETI = /^(tok|token|app|pwd|pass|password|secret|segreto|chiave|key)$/i;
+const GS_ORD = ["Prenotazioni", "Mail ricevute", "Mail inviate", "Avvisi", "Entrate/Uscite", "Ricevute", "Fatture", "Promemoria", "Note calendario", "Appartamenti", "Coupon", "Storico", "Account", "Portali", "Anagrafica", "Prezzi automatici", "Pagine", "Prenotazioni eliminate", "Altri dati"];
+const gsNorm = s => String(s == null ? "" : s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const gsWhen = t => { try { return isNaN(new Date(t)) ? "" : mlWhen(t); } catch (e) { return ""; } };
+function gsFlat(v, out, d){
+  if (v == null || d > 4) return;
+  if (typeof v === "number") { out.push(String(v), String(v).replace(".", ",")); return; }
+  if (typeof v === "string") {
+    out.push(v);
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v);
+    if (m) {
+      const g = +m[3], me = +m[2] - 1;
+      if (me >= 0 && me < 12) { const nm = GS_MESI[me]; out.push(m[3] + "/" + m[2] + "/" + m[1], g + "/" + (me + 1) + "/" + m[1], m[3] + "-" + m[2] + "-" + m[1], m[3] + "/" + m[2], g + " " + nm + " " + m[1], g + " " + nm.slice(0, 3) + " " + m[1], g + " " + nm); }
+    }
+    return;
+  }
+  if (Array.isArray(v)) { v.slice(0, 500).forEach(x => gsFlat(x, out, d + 1)); return; }
+  if (typeof v === "object") Object.keys(v).forEach(k => {
+    if (GS_SEGRETI.test(k)) return;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(k)) gsFlat(k, out, d + 1);
+    gsFlat(v[k], out, d + 1);
+  });
+}
+const gsTit = (o, ks, f) => { for (const k of ks) if (o && typeof o[k] === "string" && o[k].trim()) return o[k].trim(); return f; };
+function gsGo(t){ if (location.hash.slice(1) !== t) history.pushState(null, "", "#" + t); show(t); }
+function gsIndex(){
+  const R = [];
+  const add = (g, t, s, obj, go) => { try { const o = []; gsFlat(obj, o, 0); t = String(t == null ? "" : t); s = String(s == null ? "" : s); R.push({ g, t, s, h: gsNorm(o.join(" | ") + " | " + g + " | " + t + " | " + s), go }); } catch (e) {} };
+  const sez = (fn) => { try { fn(); } catch (e) {} };
+  sez(() => prenot.forEach(b => add("Prenotazioni", b.guest || "(senza nome)", [fmt(b.ci) + " → " + fmt(b.co), b.room, b.chan, b.status, b.importo > 0 ? "€" + b.importo : ""].filter(Boolean).join(" · "), b,
+    () => { if (b.src === "ical") { gsGo("gestore"); mostraIcal(b); } else { gsGo("prenotazioni"); openForm(b); } })));
+  sez(() => cestino.forEach(g => add("Prenotazioni eliminate", g.guest || "(senza nome)", [fmt(g.ci) + " → " + fmt(g.co), g.room, "eliminata il " + fmt(g.delAt)].filter(Boolean).join(" · "), g, () => gsGo("prenotazioni"))));
+  sez(() => { const d = mlData();
+    d.posta.forEach(m => add("Mail ricevute", m.oggetto || "(senza oggetto)", [m.da, gsWhen(m.data)].filter(Boolean).join(" · "), m, () => { mlTab = "arrivo"; mlOpen = m.id; gsGo("mail"); }));
+    d.avvisi.forEach(a => add("Avvisi", a.titolo || "Avviso", [gsWhen(a.t), a.testo].filter(Boolean).join(" · "), a, () => { mlTab = "avvisi"; gsGo("mail"); }));
+    d.log.forEach(v => add("Mail inviate", v.oggetto || "(senza oggetto)", [gsWhen(v.t), v.a ? "A: " + v.a : ""].filter(Boolean).join(" · "), v, () => { mlTab = "inviate"; gsGo("mail"); }));
+  });
+  sez(() => ctMov.forEach(m => add("Entrate/Uscite", m.desc || m.cat || "Movimento", [fmt(m.d), m.t === "E" ? "Entrata" : "Uscita", "€" + m.imp, m.cat, m.room].filter(Boolean).join(" · "), m, () => { ctMese = (m.d || today()).slice(0, 7); gsGo("contabilita/entrate-uscite"); })));
+  sez(() => ctRic.forEach(r => add("Ricevute", "Ricevuta " + (r.n || "") + (r.nome ? " · " + r.nome : ""), [fmt(r.d), "€" + r.imp, r.met, r.room].filter(Boolean).join(" · "), r, () => gsGo("contabilita/ricevute"))));
+  sez(() => ctFat.forEach(f => { let tot = ""; try { tot = "€" + ftCalc(f.righe, f.lordo).tot; } catch (e) {} add("Fatture", "Fattura " + (f.n || "") + (f.cli ? " · " + f.cli : ""), [fmt(f.d), tot, f.pag ? "pagata" : "da pagare"].filter(Boolean).join(" · "), f, () => gsGo("contabilita/fatture")); }));
+  sez(() => ctCal.forEach(e => add("Promemoria", e.t || "Promemoria", fmt(e.d), e, () => { ctCm = (e.d || today()).slice(0, 7); ctSelD = e.d || today(); gsGo("contabilita/calendario"); })));
+  sez(() => Object.keys(ctNote).forEach(d => add("Note calendario", ctNote[d], fmt(d), { d, t: ctNote[d] }, () => { ctCm = d.slice(0, 7); ctSelD = d; gsGo("contabilita/calendario"); })));
+  sez(() => ROOMS.forEach(r => { let c = {}; try { c = C(r) || {}; } catch (e) {} add("Appartamenti", r, "Prezzi, note, pulizie", { r, c }, () => { camSel = r; gsGo("camere"); }); }));
+  sez(() => coupons.forEach(c => add("Coupon", c.codice || c.id, "Coupon" + (c.usi ? " · usi: " + c.usi : ""), c, () => { cpOpen[c.id] = true; gsGo("coupon"); })));
+  sez(() => storia.forEach(e => add("Storico", e.x || e.a || "Azione", [gsWhen(e.t), e.a, e.u, e.r].filter(Boolean).join(" · "), e, () => gsGo("storico"))));
+  sez(() => accounts.forEach(a => add("Account", a.nome || a.mail, a.mail + (a.admin ? " · amministratore" : ""), { nome: a.nome, mail: a.mail }, () => { acOpen.add(a.id); gsGo("account"); })));
+  sez(() => portali.forEach(p => add("Portali", p.n, p.u, p, () => gsGo("prenotazioni"))));
+  sez(() => add("Anagrafica", anagData.nome || "Anagrafica", "Dati della struttura", anagData, () => { gsGo("gestore"); $("anagBody").hidden = false; $("anagHead").setAttribute("aria-expanded", "true"); }));
+  sez(() => { (pz.periodi || []).forEach((p, i) => add("Prezzi automatici", gsTit(p, ["nome", "n", "titolo", "t"], "Periodo " + (i + 1)), "Periodo", p, () => gsGo("prezzi")));
+    ((pzComp || {}).elenco || []).forEach((c, i) => add("Prezzi automatici", gsTit(c, ["nome", "n", "titolo", "t"], "Competitor " + (i + 1)), "Competitor", c, () => gsGo("prezzi"))); });
+  sez(() => { SCHEDE.concat(SCHEDE_EXTRA).forEach(s => add("Pagine", s.title, s.desc, s, () => gsGo(s.id))); TOOLS.forEach(t => add("Pagine", t[1], "Contabilità", {}, () => gsGo("contabilita/" + t[0]))); });
+  sez(() => {
+    const gia = new Set(["alma:prenotazioni", "alma:cestino", "alma:portali", "alma:stanze", "alma:camere", "alma:cont-mov", "alma:cont-ric", "alma:cont-fat", "alma:cont-cal", "alma:cont-note", "alma:storico", "alma:coupon", "alma:account", "alma:mail-posta", "alma:mail-alert", "alma:mail-log", "alma:anagrafica", "alma:prezzi-auto", "alma:prezzi-comp"]);
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i); if (!k || !k.startsWith("alma:") || gia.has(k) || /ical|backup|letti|recenti|stato|log|auto|tok|-n$/i.test(k)) continue;
+      const v = load(k, null); if (v == null || typeof v !== "object") continue;
+      const nome = k.slice(5);
+      if (Array.isArray(v)) v.slice(0, 300).forEach(el => { if (el && typeof el === "object") add("Altri dati", gsTit(el, ["nome", "n", "titolo", "t", "desc"], nome), nome, el, () => gsGo("gestore")); });
+      else add("Altri dati", nome, "Dati salvati", v, () => gsGo("gestore"));
+    }
+  });
+  return R;
+}
+let gsRes = [], gsTok = [], gsMore = {};
+function gsHl(txt, T){
+  let h = esc(txt);
+  T.forEach(t => { if (t.length < 2) return; try { h = h.replace(new RegExp("(" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?![^<]*>)", "gi"), "<mark>$1</mark>"); } catch (e) {} });
+  return h;
+}
+function gsDraw(){
+  const out = $("gsOut"), q = $("gsQ").value.trim();
+  $("gsX").hidden = !q;
+  if (!q) { out.hidden = true; return; }
+  gsTok = gsNorm(q).split(/\s+/).filter(Boolean);
+  const tutti = gsIndex().filter(r => gsTok.every(t => r.h.includes(t)));
+  const titolo = r => gsTok.every(t => gsNorm(r.t).includes(t)) ? 0 : 1;
+  gsRes = [];
+  const grp = {}; tutti.forEach(r => { (grp[r.g] = grp[r.g] || []).push(r); });
+  let html = "";
+  GS_ORD.concat(Object.keys(grp).filter(g => !GS_ORD.includes(g))).forEach(g => {
+    const l = grp[g]; if (!l) return;
+    l.sort((a, b) => titolo(a) - titolo(b));
+    const n = gsMore[g] ? l.length : 6;
+    html += '<h4>' + esc(g) + ' · ' + l.length + '</h4>';
+    l.slice(0, n).forEach(r => { gsRes.push(r); html += '<button class="gsr" data-i="' + (gsRes.length - 1) + '"><b>' + gsHl(r.t, gsTok) + '</b>' + (r.s ? '<small>' + gsHl(r.s, gsTok) + '</small>' : "") + '</button>'; });
+    if (l.length > n) html += '<button class="chip" data-gm="' + esc(g) + '" style="margin:4px 10px">Mostra altri ' + (l.length - n) + '</button>';
+  });
+  out.innerHTML = (tutti.length ? '<p style="padding:4px 10px">' + tutti.length + (tutti.length === 1 ? " risultato" : " risultati") + '</p>' + html : '<p style="padding:10px">Nessun risultato per «' + esc(q) + '».</p>');
+  out.hidden = false;
+}
+let gsT = null;
+$("gsQ").addEventListener("input", () => { gsMore = {}; clearTimeout(gsT); gsT = setTimeout(gsDraw, 120); });
+$("gsQ").addEventListener("focus", () => { if ($("gsQ").value.trim()) gsDraw(); });
+$("gsQ").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(gsT); gsDraw(); const b = $("gsOut").querySelector(".gsr"); if (b && e.shiftKey === false && gsRes.length === 1) b.click(); } });
+$("gsX").onclick = () => { $("gsQ").value = ""; gsMore = {}; gsDraw(); $("gsQ").focus(); };
+$("gsOut").addEventListener("click", e => {
+  const m = e.target.closest("[data-gm]"); if (m) { gsMore[m.dataset.gm] = true; return gsDraw(); }
+  const b = e.target.closest(".gsr"); if (!b) return;
+  const r = gsRes[+b.dataset.i]; if (!r) return;
+  $("gsOut").hidden = true; r.go();
+});
+document.addEventListener("click", e => { if (!e.target.closest("#gsearch")) $("gsOut").hidden = true; });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") $("gsOut").hidden = true;
+  if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || "")) && !e.target.isContentEditable && !$("gsearch").hidden) { e.preventDefault(); $("gsQ").focus(); }
+});
+const REC_KEY = "alma:recenti";
+function recList(){ try { const l = JSON.parse(localStorage.getItem(REC_KEY) || "[]"); return Array.isArray(l) ? l.filter(x => typeof x === "string").slice(0, 3) : []; } catch (e) { return []; } }
+function recLabel(f){
+  const [b, s2] = f.split("/");
+  if (b === "contabilita") { const t = TOOLS.find(x => x[0] === s2); return t ? t[1] : (VIEWS[b] || {}).title; }
+  return (VIEWS[b] || {}).title;
+}
+function recAdd(f){
+  try { localStorage.setItem(REC_KEY, JSON.stringify([f].concat(recList().filter(x => x !== f)).slice(0, 3))); } catch (e) {}
+}
+function renderRecenti(){
+  const l = recList().filter(f => recLabel(f));
+  $("recentiCard").hidden = !l.length;
+  $("recenti").innerHTML = l.map(f => '<a href="#' + f + '">' + esc(recLabel(f)) + '</a>').join("");
+}
 function show(name){
   const [base, sub] = String(name || "").split("/");
   const key = VIEWS[base] ? base : "gestore";
@@ -2906,6 +3057,7 @@ function show(name){
   if (key === "prezzi") pzRender();
   if (key === "prenotazioni") renderWLinks();
   renderConf();
+  $("gsearch").hidden = key === "account"; $("gsOut").hidden = true;
   $("back").hidden = !v.parent;
   if (!v.home) {
     $("crumb").textContent = v.crumb;
@@ -2913,6 +3065,8 @@ function show(name){
     $("text").textContent = v.text;
   }
   const full = key === "contabilita" ? "contabilita/" + contSel : key;
+  if (!v.home) recAdd(full);
+  if (v.home) renderRecenti();
   document.querySelectorAll("[data-view]").forEach(a => a.classList.toggle("active", a.dataset.view === full));
   if (key === "contabilita") toggleCont(true);
   if (key === "sito" || key === "sito-edit") toggleSito(true);
