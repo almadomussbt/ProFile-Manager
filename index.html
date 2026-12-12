@@ -116,6 +116,11 @@ a.btn{display:inline-block;text-decoration:none;text-align:center;cursor:pointer
 .gsr b{display:block;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gsr small{display:block;color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gsr mark{background:var(--accent-soft);color:inherit;border-radius:3px;font-weight:700}
+.card.gcal{padding:10px}
+.gcal .cal{margin-top:0}
+.cal .cr{font-size:.66rem;font-weight:600;color:var(--muted);white-space:nowrap;text-align:left;letter-spacing:-.1px}
+.cal .cn{display:flex;gap:4px;margin-top:3px}
+.cal .cn button{border:1px solid var(--line);background:transparent;border-radius:6px;width:28px;height:24px;line-height:1;padding:0;font-size:1rem;color:var(--text)}
 .recenti{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .recenti a{flex:1 1 0;min-width:96px;text-align:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:.9rem}
 .recenti a:hover{border-color:var(--accent)}
@@ -318,13 +323,7 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
       <small>Ultime pagine viste</small>
       <div class="recenti" id="recenti"></div>
     </section>
-    <section class="card">
-      <button class="acc-head sm" data-acc="accDisp" aria-expanded="true"><b>Appartamenti · disponibilità</b><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="accbody" id="accDisp">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <p id="calRange"></p>
-        <div class="row"><button class="chip" id="calPrev" aria-label="Indietro">‹</button><button class="chip" id="calNext" aria-label="Avanti">›</button></div>
-      </div>
+    <section class="card gcal">
       <div class="cal" id="cal"></div>
       <div class="box" id="calSel" hidden style="margin-top:12px">
         <b id="calSelT"></b>
@@ -345,9 +344,6 @@ svg.qr{width:220px;max-width:100%;height:auto;aspect-ratio:1;stroke:none;stroke-
         <b id="icDetT"></b>
         <p id="icDetP" style="margin:6px 0 0"></p>
         <button class="btn ghost" id="icDetX" style="margin-top:10px">Chiudi</button>
-      </div>
-      <p style="margin-top:10px">Colore pieno: confermata. Colore chiaro: in attesa. Nelle caselle libere vedi il prezzo a notte (in blu se l’hai scelto tu). Tocca una casella libera per una prenotazione di una notte, una occupata per modificarla.</p>
-      <p><b>Più date:</b> su cellulare tieni premuto su una data e poi tocca le altre; su PC premi Maiusc per scegliere da una data a un’altra, Ctrl per scegliere date singole. Poi scegli se inserire un prezzo o una prenotazione per quelle date.</p>
       </div>
     </section>
     <section class="card">
@@ -1075,17 +1071,17 @@ function tariffa(room, g){
   } catch (e) {}
   try { const st = +((C(room).prezzi || {}).Sito); return st > 0 ? { p: st, man: false } : null; } catch (e) { return null; }
 }
+const CAL_N = 30, cbrev = g => g.slice(8, 10) + "/" + g.slice(5, 7) + "/" + g.slice(2, 4);
 function renderCal(){
   const s = new Date(); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() + calOff);
-  const days = Array.from({ length: 28 }, (_, i) => { const d = new Date(s); d.setDate(s.getDate() + i); return d; }), keys = days.map(iso);
+  const days = Array.from({ length: CAL_N }, (_, i) => { const d = new Date(s); d.setDate(s.getDate() + i); return d; }), keys = days.map(iso);
   const A = prenot.filter(b => b.status !== "Annullata");
-  $("calRange").textContent = fmt(keys[0]) + " – " + fmt(keys[27]);
   const body = ROOMS.map(r => {
     let tds = "", i = 0;
-    while (i < 28) {
+    while (i < CAL_N) {
       const k = keys[i], b = A.find(x => x.room === r && x.ci <= k && k < x.co);
       if (b) {
-        let n = 1; while (i + n < 28 && b.ci <= keys[i + n] && keys[i + n] < b.co) n++;
+        let n = 1; while (i + n < CAL_N && b.ci <= keys[i + n] && keys[i + n] < b.co) n++;
         const tip = b.guest + " · " + b.chan + " · " + fmt(b.ci) + " → " + fmt(b.co) + (b.importo > 0 ? " · €" + b.importo : "") + (b.src === "ical" && b.note ? " · " + b.note : "");
         tds += '<td colspan="' + n + '" data-r="' + esc(r) + '" data-d="' + k + '" data-id="' + esc(b.id) + '" class="' + (b.status === "Confermata" ? "on" : "pend") + '" title="' + esc(tip) + '"><span class="nm" style="max-width:' + (n * 46 + (n - 1) * 2 - 6) + 'px">' + esc(b.guest) + '</span>' + (b.importo > 0 ? '<span class="px">€' + eurS(b.importo) + '</span>' : '<span class="px">' + esc(b.chan) + '</span>') + '</td>';
         i += n;
@@ -1097,7 +1093,7 @@ function renderCal(){
     }
     return '<tr><td class="r">' + esc(r) + '</td>' + tds + '</tr>';
   }).join("");
-  $("cal").innerHTML = '<table><tr><th class="r"></th>' + days.map(d => '<th>' + d.getDate() + '<br>' + "DLMMGVS"[d.getDay()] + '</th>').join("") + '</tr>' + body + '</table>';
+  $("cal").innerHTML = '<table><tr><th class="r"><div class="cr">' + cbrev(keys[0]) + " " + cbrev(keys[CAL_N - 1]) + '</div><div class="cn"><button data-cn="-14" aria-label="Indietro">‹</button><button data-cn="14" aria-label="Avanti">›</button></div></th>' + days.map(d => '<th>' + d.getDate() + '<br>' + "DLMMGVS"[d.getDay()] + '</th>').join("") + '</tr>' + body + '</table>';
   renderSel();
 }
 /* ---- selezione di più date ---- */
@@ -1138,6 +1134,7 @@ $("cal").addEventListener("pointermove", e => { if (Math.abs(e.clientX - lpX) > 
 ["pointerup", "pointercancel"].forEach(ev => $("cal").addEventListener(ev, () => { clearTimeout(lpT); setTimeout(() => { lpFired = false; }, 350); }));
 $("cal").addEventListener("contextmenu", e => e.preventDefault());
 $("cal").addEventListener("click", e => {
+  const nb = e.target.closest("[data-cn]"); if (nb) { calOff += +nb.dataset.cn; return renderCal(); }
   if (lpFired) { lpFired = false; return; }
   const td = e.target.closest("td[data-d]"); if (!td) return;
   const b = td.dataset.id && prenot.find(x => x.id === td.dataset.id);
@@ -1180,7 +1177,6 @@ $("calSelRm").onclick = () => {
 /* dettaglio (sola lettura) di una prenotazione arrivata dal calendario di un portale */
 function mostraIcal(b){
   const nn = nights(b.ci, b.co), tit = (b.note || "").trim();
-  const ac = $("accDisp"); if (ac.hidden) { ac.hidden = false; document.querySelector('[data-acc="accDisp"]').setAttribute("aria-expanded", "true"); }
   $("icDetT").textContent = b.chan + " · " + b.room;
   let t = "Dal " + fmt(b.ci) + " al " + fmt(b.co) + " (" + nn + (nn === 1 ? " notte" : " notti") + "). Titolo scritto dal portale: " + (tit ? "«" + tit + "»" : "nessuno") + ".";
   if (nn > 90) t += " Dura più di 90 notti: probabilmente è una chiusura del calendario e non una prenotazione.";
@@ -2901,8 +2897,6 @@ async function wDecide(id, stato){
 }
 renderBadge();
 
-$("calPrev").onclick = () => { calOff -= 14; renderCal(); };
-$("calNext").onclick = () => { calOff += 14; renderCal(); };
 renderPortali(); renderFilter(); renderBk();
 
 renderAnagrafica(); renderSchede();
