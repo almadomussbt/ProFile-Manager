@@ -104,6 +104,18 @@ match /sito/{doc} {
 
 Se la chiave API del progetto è limitata a certi domini, aggiungi anche quello del sito pubblico.
 
+## Privacy, cookie e font (sito pubblico)
+
+- **Font nel repository**: cartella `fonts/` (Inter e Fraunces, licenza SIL OFL, testo in `fonts/LICENSE-FONTS.txt`). Il sito non carica font da Google Fonts né da altri servizi.
+- **Nessun cookie di profilazione né statistiche.** Il sito salva sul dispositivo solo dati tecnici (testi e foto già scaricati, per velocità): non serve il consenso. Una politica di sicurezza (CSP) impedisce al sito di contattare servizi diversi da quelli previsti: i contenuti da Firestore e, solo dopo il consenso, la mappa di Google.
+- **Mappa di Google**: si carica solo dopo «Acconsento e mostra la mappa» (con la possibilità di ricordare la scelta). Il consenso si può revocare da `privacy.html`, sezione Cookie.
+- **`privacy.html`**: informativa privacy (artt. 13-14 GDPR) e cookie, già scritta e compilata da sola con i dati del titolare inseriti in `sito-admin.html` > «Dati legali…». Se scrivi un testo personalizzato in quella scheda, sostituisce il modello.
+- **Modulo di richiesta (`richiesta.html`)**: invece del «consenso» c'è la presa visione dell'informativa, con il link a `privacy.html` (la base giuridica è la richiesta dell'ospite, non il consenso). Il campo inviato allo script resta `consenso`.
+- **Piè di pagina del sito**: titolare, sede, P.IVA, CIN, CIR, PEC e link «Privacy e cookie». L'editor avvisa se mancano i dati obbligatori.
+- `firebase.json`: font con cache lunga e intestazioni di sicurezza; `sito-admin.html` non indicizzabile.
+
+**Da verificare tu (o con il commercialista/consulente privacy)**: i tempi di conservazione scritti nell'informativa (12 mesi per le richieste non concluse, 10 anni per i documenti contabili), l'elenco dei fornitori, e che il testo corrisponda a come gestisci davvero i dati degli ospiti (Alloggiati Web, imposta di soggiorno, archivio dei documenti). Con Google va accettato il contratto sul trattamento dei dati (DPA) dalle impostazioni di Google Workspace / Firebase.
+
 ## Da fare
 
 - Invio delle fatture allo SDI (la Contabilità produce solo copie di cortesia).

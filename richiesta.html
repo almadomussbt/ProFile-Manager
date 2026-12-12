@@ -59,7 +59,7 @@ button:disabled{opacity:.6;cursor:default}
       <label>Codice coupon (facoltativo)<input id="coupon" autocomplete="off" autocapitalize="characters" maxlength="30" placeholder="ALMA-XXXXXX"></label>
       <p class="cp" id="cpMsg" role="status" hidden></p>
       <div class="hp" aria-hidden="true"><label>Non compilare questo campo<input id="sito" tabindex="-1" autocomplete="off"></label></div>
-      <label class="chk"><input id="consenso" type="checkbox" required><span>Acconsento al trattamento dei miei dati personali al solo scopo di rispondere a questa richiesta.</span></label>
+      <label class="chk"><input id="consenso" type="checkbox" required><span>Ho letto l’<a href="privacy.html" target="_blank" rel="noopener">informativa sulla privacy</a>. I miei dati saranno usati solo per rispondere a questa richiesta e gestire l’eventuale prenotazione.</span></label>
       <button id="go" type="submit">Invia la richiesta</button>
       <p class="msg err" id="err" role="alert" hidden></p>
       <p class="note">La richiesta non è una prenotazione confermata: ti risponderemo via email appena possibile.</p>
@@ -167,7 +167,7 @@ button:disabled{opacity:.6;cursor:default}
     if (d.guest.length < 2) return err("Scrivi nome e cognome.");
     if (!/^\S+@\S+\.\S+$/.test(d.mail)) return err("Controlla l’indirizzo email.");
     if (d.coupon && cpOk === false) return err("Il coupon non è valido: correggi il codice o toglilo per continuare.");
-    if (!d.consenso) return err("Serve il consenso al trattamento dei dati.");
+    if (!d.consenso) return err("Conferma di aver letto l’informativa sulla privacy.");
     $("go").disabled = true; $("go").textContent = "Invio in corso…";
     fetch(S, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(d) })
       .then(function (r) { return r.json(); })

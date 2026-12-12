@@ -55,6 +55,7 @@ details.sec>.in{padding:0 16px 16px}
 .ph .add{width:84px;height:64px;border:2px dashed var(--line);border-radius:8px;background:none;color:var(--muted);font-size:.8rem}
 .cols{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .cols button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}
+.avviso{background:#fff3cd;color:#664d03;border:1px solid #ffe69c;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:.92rem}
 iframe{width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid var(--line);border-radius:12px;background:#fff}
 </style>
 </head>
@@ -84,6 +85,7 @@ iframe{width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid v
   <div class="seg"><button class="btn g on" data-v="mod">Modifica</button><button class="btn g" data-v="ant">Anteprima</button></div>
   <div class="wrap" id="wrap">
     <div id="form">
+      <div class="avviso" id="legale" hidden></div>
 
       <details class="sec" open><summary>Generale e aspetto</summary><div class="in">
         <label>Nome della struttura<input data-p="nome"></label>
@@ -149,14 +151,20 @@ iframe{width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid v
         <label>Link per richiedere la disponibilità <span class="hint">(facoltativo: incolla un link generato in Prenotazioni)</span><input data-p="contatti.link" type="url" autocomplete="off"></label>
       </div></details>
 
-      <details class="sec"><summary>Piè di pagina e privacy</summary><div class="in">
-        <label>Testo libero<input data-p="piede.testo"></label>
+      <details class="sec"><summary>Dati legali, piè di pagina e privacy</summary><div class="in">
+        <p class="hint">Questi dati compaiono in fondo al sito e nell’informativa privacy (pagina <a href="privacy.html" target="_blank" rel="noopener">privacy.html</a>), che si compila da sola.</p>
         <label>Ragione sociale o titolare<input data-p="piede.ragione"></label>
+        <label>Sede legale (indirizzo completo)<input data-p="piede.sede" autocomplete="off"></label>
         <div class="row2">
-          <label>Partita IVA<input data-p="piede.piva"></label>
-          <label>CIN <span class="hint">se previsto per la tua struttura</span><input data-p="piede.cin"></label>
+          <label>Partita IVA / codice fiscale<input data-p="piede.piva"></label>
+          <label>PEC <span class="hint">(facoltativa)</span><input data-p="piede.pec" type="email"></label>
         </div>
-        <label>Informativa sulla privacy <span class="hint">(se la scrivi, compare il link in fondo al sito)</span><textarea data-p="piede.privacy" rows="6"></textarea></label>
+        <div class="row2">
+          <label>CIN <span class="hint">se previsto per la tua struttura</span><input data-p="piede.cin"></label>
+          <label>CIR / codice regionale <span class="hint">se previsto</span><input data-p="piede.cir"></label>
+        </div>
+        <label>Testo libero in fondo al sito<input data-p="piede.testo"></label>
+        <label>Informativa privacy personalizzata <span class="hint">(facoltativa: se la lasci vuota il sito usa il modello completo, già pronto)</span><textarea data-p="piede.privacy" rows="6"></textarea></label>
       </div></details>
 
       <p class="hint" id="spazio"></p>
@@ -192,7 +200,7 @@ const DEF = () => ({
   galleria: { titolo: "Galleria", img: [] },
   posizione: { titolo: "Dove siamo", indirizzo: "", testo: "" },
   contatti: { titolo: "Contatti", testo: "", tel: "", wa: "", mail: "", orari: "", link: "" },
-  piede: { testo: "", ragione: "", piva: "", cin: "", privacy: "" },
+  piede: { testo: "", ragione: "", sede: "", piva: "", cin: "", cir: "", pec: "", privacy: "" },
   mostra: { intro: true, appartamenti: true, servizi: true, galleria: true, posizione: true, contatti: true }
 });
 function id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -220,7 +228,17 @@ A.onAuthStateChanged(auth, u => { if (u) { $("login").hidden = true; $("ed").hid
 
 /* ---------- stato ---------- */
 function stato(t, cls) { $("stato").textContent = t; $("stato").className = cls || ""; }
+function legale() {
+  const m = [];
+  if (!(C.piede.ragione || "").trim()) m.push("ragione sociale o titolare");
+  if (!(C.piede.sede || "").trim()) m.push("sede legale");
+  if (!(C.piede.piva || "").trim()) m.push("partita IVA / codice fiscale");
+  if (!(C.contatti.mail || "").trim()) m.push("email di contatto (sezione Contatti)");
+  $("legale").hidden = !m.length;
+  $("legale").innerHTML = m.length ? "<b>Prima di pubblicare completa i dati legali:</b> " + m.map(esc).join(", ") + ". Servono nel piè di pagina e nell’informativa privacy." : "";
+}
 function cambiato() {
+  legale();
   sporco = true; stato("Modifiche non salvate", "sporco");
   clearTimeout(tm); tm = setTimeout(anteprima, 150);
   const ids = idsUsati(); let b = 0; ids.forEach(x => { b += (imgs.get(x) || "").length; });
@@ -250,7 +268,7 @@ async function carica() {
   } catch (e) {
     stato(e.code === "permission-denied" ? "Accesso negato: controlla le regole di Firestore" : "Caricamento non riuscito", "sporco");
   }
-  disegna(); sporco = false; anteprima();
+  disegna(); legale(); sporco = false; anteprima();
   const ids = idsUsati(); let b = 0; ids.forEach(x => { b += (imgs.get(x) || "").length; });
   $("spazio").textContent = ids.size + " foto · circa " + (b / 1048576).toFixed(1) + " MB";
 }
