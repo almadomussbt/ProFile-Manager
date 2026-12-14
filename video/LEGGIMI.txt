@@ -1,0 +1,2 @@
+Metti qui i video del sito (formato .mp4 o .webm).
+Poi, nell'editor del sito, aggiungi un blocco "Video" e scrivi il nome del file, per esempio: video/appartamento-1.mp4
