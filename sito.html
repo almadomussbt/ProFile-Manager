@@ -77,7 +77,7 @@ header.top nav a:hover{color:var(--c)}
 .ct .acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:22px 0}
 .intro.sx{text-align:left}.intro.sx h2,.tf h2,.bt.sx{text-align:left}.bt{text-align:center}section.sm{padding:20px 0}
 .tf{display:grid;gap:28px;align-items:center}@media(min-width:820px){.tf{grid-template-columns:1fr 1fr}.tf.r .im{order:2}}.tf .im img{width:100%;border-radius:16px}
-.ct h2{text-align:center}.abt{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}.dsc{margin-bottom:12px}.vd{max-width:900px}.vid{display:block;width:100%;max-height:80vh;background:#000;border-radius:16px}
+.ct h2{text-align:center}.ah{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}.ah h3{margin:0}.abt{display:flex;gap:8px}.abt .btn{padding:8px 16px;font-size:.9rem}.dsc{margin-top:12px}.vd{max-width:900px}.vid{display:block;width:100%;max-height:80vh;background:#000;border-radius:16px}
 footer{background:#2b2622;color:#d9d0c7;padding:36px 0;font-size:.9rem;text-align:center}
 footer a{color:#fff}
 footer p{margin:0 0 .5em}
@@ -184,8 +184,8 @@ function migra(c){
         arr(b.voci).forEach(function (a, i) {
           var ids = arr(a.img), k = "a" + bi + "_" + i; GROUPS[k] = ids;
           var chips = [[a.ospiti, "ospiti"], [a.camere, "camere da letto"], [a.bagni, "bagni"], [a.mq, "m²"]].filter(function (x) { return String(x[0] || "").trim(); }).map(function (x) { return "<li>" + esc(String(x[0]).trim()) + " " + x[1] + "</li>"; }).join("");
-          var link = safeUrl(a.link);
-          h += '<article class="apt"><div class="gal">' + (ids.length ? '<button class="main" data-lb="' + k + '" data-i="0" aria-label="Ingrandisci la foto">' + im(ids[0], a.nome) + "</button>" : "") + (ids.length > 1 ? '<div class="th">' + ids.map(function (x, j) { return '<button data-th="' + j + '" data-g="' + k + '" aria-label="Foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div>" : "") + '</div><div class="bd"><h3>' + br(a.nome) + "</h3>" + (chips ? '<ul class="chips">' + chips + "</ul>" : "") + (String(a.descr || "").trim() ? '<div class="dsc" hidden>' + par(a.descr) + "</div>" : "") + (a.prezzo ? '<p class="prezzo">' + br(a.prezzo) + "</p>" : "") + '<div class="abt">' + (String(a.descr || "").trim() ? '<button class="btn o" data-sc aria-expanded="false">Scopri</button>' : "") + (safeUrl(a.pagina) ? '<a class="btn" href="' + esc(safeUrl(a.pagina)) + '">Esplora</a>' : "") + (link ? '<a class="btn o" href="' + esc(link) + '">Richiedi la prenotazione</a>' : "") + "</div></div></article>";
+          var link = safeUrl(a.link), esp = safeUrl(a.pagina), info = !!(chips || String(a.descr || "").trim() || a.prezzo || link);
+          h += '<article class="apt"><div class="gal">' + (ids.length ? '<button class="main" data-lb="' + k + '" data-i="0" aria-label="Ingrandisci la foto">' + im(ids[0], a.nome) + "</button>" : "") + (ids.length > 1 ? '<div class="th">' + ids.map(function (x, j) { return '<button data-th="' + j + '" data-g="' + k + '" aria-label="Foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div>" : "") + '</div><div class="bd"><div class="ah"><h3>' + br(a.nome) + "</h3>" + (info ? '<div class="abt"><button class="btn o" data-sc aria-expanded="false">Scopri</button>' + (esp ? '<a class="btn" href="' + esc(esp) + '">Esplora</a>' : "") + "</div>" : (esp ? '<div class="abt"><a class="btn" href="' + esc(esp) + '">Esplora</a></div>' : "")) + "</div>" + (info ? '<div class="dsc" hidden>' + (chips ? '<ul class="chips">' + chips + "</ul>" : "") + par(a.descr) + (a.prezzo ? '<p class="prezzo">' + br(a.prezzo) + "</p>" : "") + (link ? '<a class="btn o" href="' + esc(link) + '">Richiedi la prenotazione</a>' : "") + "</div>" : "") + "</div></article>";
         });
         return S(b, h + "</div>");
       },
