@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Modifica il sito · ALMA DOMUS</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#1b1f27;--muted:#5d6675;--line:#d9dde4;--accent:#2456d6;--err:#c0392b;--ok:#1e7e46}
 @media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1d2128;--text:#eef0f3;--muted:#a0a8b6;--line:#343a45;--accent:#6b93ff;--err:#ff7b6b;--ok:#5fd08a}}
@@ -57,6 +61,7 @@ details.sec>.in{padding:0 16px 16px}
 .cols{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .cols button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}
 .avviso{background:#fff3cd;color:#664d03;border:1px solid #ffe69c;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:.92rem}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bar select{flex:1;min-width:150px;margin:0}
 iframe{width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid var(--line);border-radius:12px;background:#fff}
 </style>
 </head>
@@ -87,9 +92,16 @@ iframe{width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid v
   <div class="wrap" id="wrap">
     <div id="form">
       <div class="avviso" id="legale" hidden></div>
-      <p class="hint" style="margin:0 0 12px">In tutti i campi di testo puoi andare a capo con Invio: nel sito la riga va a capo nello stesso punto. Nei testi lunghi, una riga vuota crea un nuovo paragrafo.</p>
+      <p class="hint" style="margin:0 0 12px">In tutti i campi di testo puoi andare a capo con Invio: nel sito la riga va a capo nello stesso punto. Nei testi lunghi, una riga vuota crea un nuovo paragrafo. Nei testi puoi scrivere **grassetto** e [testo del link](https://indirizzo).</p>
 
-      <details class="sec" open><summary>Generale e aspetto</summary><div class="in">
+      <div class="it" style="margin-top:0;background:var(--card)"><b>Pagine del sito</b>
+        <div class="bar" style="margin-top:8px"><select id="pgSel" aria-label="Pagina da modificare"></select><button class="btn g s" id="addPg">+ Nuova pagina</button></div>
+        <div class="bar" id="pgb" style="margin-top:8px"></div><div id="pgf"></div></div>
+      <h2 style="font-size:1.05rem;margin:18px 2px 0">Contenuto della pagina</h2>
+      <div id="listB" style="margin-top:10px"></div>
+      <div class="it" style="background:var(--card)"><label style="margin-top:0">Aggiungi un blocco alla pagina<select id="newB"></select></label><p style="margin:10px 0 0"><button class="btn" id="addB">+ Aggiungi blocco</button></p></div>
+      <h2 style="font-size:1.05rem;margin:22px 2px 10px">Impostazioni generali</h2>
+      <details class="sec"><summary>Generale e aspetto</summary><div class="in">
         <label>Nome della struttura<input data-p="nome"></label>
         <label>Frase di presentazione<textarea class="ml" rows="1" data-p="slogan" placeholder="Compare sotto il titolo se non scrivi un testo di apertura"></textarea></label>
         <label>Colore principale <span class="hint">(bottoni e dettagli)</span><input type="color" data-p="tema.colore"></label>
@@ -97,60 +109,6 @@ iframe{width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid v
         <label>Stile dei titoli<select data-p="tema.stile"><option value="serif">Classico (con grazie)</option><option value="sans">Moderno (senza grazie)</option></select></label>
         <label>Titolo della scheda del browser<input data-p="seo.titolo" placeholder="Esempio: ALMA DOMUS · Appartamenti per le vacanze"></label>
         <label>Descrizione per Google <span class="hint">(circa 150 caratteri)</span><textarea data-p="seo.descrizione" rows="2" maxlength="300"></textarea></label>
-      </div></details>
-
-      <details class="sec"><summary>Apertura (prima schermata)</summary><div class="in">
-        <label>Titolo<textarea class="ml" rows="1" data-p="hero.titolo"></textarea></label>
-        <label>Testo<textarea data-p="hero.testo" rows="3"></textarea></label>
-        <label>Testo del bottone <span class="hint">(lascia vuoto per non mostrarlo)</span><input data-p="hero.cta"></label>
-        <label>Foto di copertina</label>
-        <div class="ph" data-ph="hero.img" data-max="1"></div>
-      </div></details>
-
-      <details class="sec"><summary>Presentazione</summary><div class="in">
-        <label><input type="checkbox" data-p="mostra.intro">Mostra questa sezione</label>
-        <label>Titolo<textarea class="ml" rows="1" data-p="intro.titolo"></textarea></label>
-        <label>Testo <span class="hint">(una riga vuota separa i paragrafi)</span><textarea data-p="intro.testo" rows="6"></textarea></label>
-      </div></details>
-
-      <details class="sec"><summary>Appartamenti</summary><div class="in">
-        <label><input type="checkbox" data-p="mostra.appartamenti">Mostra questa sezione</label>
-        <label>Titolo della sezione<textarea class="ml" rows="1" data-p="titoli.appartamenti"></textarea></label>
-        <div id="listApp"></div>
-        <p><button class="btn g" id="addApp">+ Aggiungi appartamento</button></p>
-      </div></details>
-
-      <details class="sec"><summary>Servizi</summary><div class="in">
-        <label><input type="checkbox" data-p="mostra.servizi">Mostra questa sezione</label>
-        <label>Titolo<textarea class="ml" rows="1" data-p="servizi.titolo"></textarea></label>
-        <div id="listSrv"></div>
-        <p><button class="btn g" id="addSrv">+ Aggiungi servizio</button></p>
-      </div></details>
-
-      <details class="sec"><summary>Galleria</summary><div class="in">
-        <label><input type="checkbox" data-p="mostra.galleria">Mostra questa sezione</label>
-        <label>Titolo<textarea class="ml" rows="1" data-p="galleria.titolo"></textarea></label>
-        <div class="ph" data-ph="galleria.img"></div>
-      </div></details>
-
-      <details class="sec"><summary>Dove siamo</summary><div class="in">
-        <label><input type="checkbox" data-p="mostra.posizione">Mostra questa sezione</label>
-        <label>Titolo<textarea class="ml" rows="1" data-p="posizione.titolo"></textarea></label>
-        <label>Indirizzo <span class="hint">(serve per la mappa)</span><input data-p="posizione.indirizzo" autocomplete="off"></label>
-        <label>Come raggiungerci<textarea data-p="posizione.testo" rows="4"></textarea></label>
-      </div></details>
-
-      <details class="sec"><summary>Contatti</summary><div class="in">
-        <label><input type="checkbox" data-p="mostra.contatti">Mostra questa sezione</label>
-        <label>Titolo<textarea class="ml" rows="1" data-p="contatti.titolo"></textarea></label>
-        <label>Testo<textarea data-p="contatti.testo" rows="3"></textarea></label>
-        <div class="row2">
-          <label>Telefono<input data-p="contatti.tel" type="tel"></label>
-          <label>WhatsApp <span class="hint">con prefisso, es. 393331234567</span><input data-p="contatti.wa" inputmode="numeric"></label>
-        </div>
-        <label>Email<input data-p="contatti.mail" type="email"></label>
-        <label>Orari o note<textarea data-p="contatti.orari" rows="2"></textarea></label>
-        <label>Link per richiedere la disponibilità <span class="hint">(facoltativo: incolla un link generato in Prenotazioni)</span><input data-p="contatti.link" type="url" autocomplete="off"></label>
       </div></details>
 
       <details class="sec"><summary>Dati legali, piè di pagina e privacy</summary><div class="in">
@@ -190,25 +148,51 @@ const base = "https://www.gstatic.com/firebasejs/10.14.1/";
 const [{ initializeApp }, A, F] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
 const app = initializeApp(firebaseConfig), auth = A.getAuth(app), db = F.getFirestore(app);
 
+const TIPI = { hero: "Copertina (foto grande con titolo)", testo: "Testo (titolo e paragrafi)", testofoto: "Testo con foto", galleria: "Foto / galleria", bottone: "Bottone", appartamenti: "Appartamenti", servizi: "Servizi", mappa: "Dove siamo (mappa)", contatti: "Contatti", video: "Video (file nel repository)", spazio: "Spazio vuoto" };
+const NUOVO = {
+  hero: () => ({ titolo: "Titolo", testo: "", cta: "", ctaLink: "", img: [] }),
+  testo: () => ({ titolo: "", testo: "", al: "c", alt: false }),
+  testofoto: () => ({ titolo: "", testo: "", lato: "s", alt: false, img: [] }),
+  galleria: () => ({ titolo: "", alt: false, img: [] }),
+  bottone: () => ({ testo: "Scopri di più", link: "", al: "c", alt: false }),
+  appartamenti: () => ({ titolo: "I nostri appartamenti", alt: true, voci: [] }),
+  servizi: () => ({ titolo: "Servizi", alt: false, voci: [] }),
+  mappa: () => ({ titolo: "Dove siamo", indirizzo: "", testo: "", alt: false }),
+  contatti: () => ({ titolo: "Contatti", testo: "", tel: "", wa: "", mail: "", orari: "", link: "", alt: true }),
+  video: () => ({ titolo: "", file: "", alt: false }),
+  spazio: () => ({ h: 40 })
+};
+const blocco = t => Object.assign({ id: id(), t, menu: "" }, NUOVO[t]());
 const DEF = () => ({
   nome: "ALMA DOMUS", slogan: "",
   tema: { colore: "#9a5b3c", stile: "serif" },
   seo: { titolo: "ALMA DOMUS", descrizione: "" },
-  hero: { titolo: "Benvenuti ad ALMA DOMUS", testo: "", cta: "Scopri gli appartamenti", img: [] },
-  intro: { titolo: "La nostra casa", testo: "" },
-  titoli: { appartamenti: "I nostri appartamenti" },
-  appartamenti: [1, 2, 3].map(n => ({ id: id(), nome: "Appartamento " + n, descr: "", ospiti: "", camere: "", bagni: "", mq: "", prezzo: "", link: "", img: [] })),
-  servizi: { titolo: "Servizi", voci: [] },
-  galleria: { titolo: "Galleria", img: [] },
-  posizione: { titolo: "Dove siamo", indirizzo: "", testo: "" },
-  contatti: { titolo: "Contatti", testo: "", tel: "", wa: "", mail: "", orari: "", link: "" },
   piede: { testo: "", ragione: "", sede: "", piva: "", cin: "", cir: "", pec: "", privacy: "" },
-  mostra: { intro: true, appartamenti: true, servizi: true, galleria: true, posizione: true, contatti: true }
+  pagine: [{ id: id(), titolo: "Home", slug: "", menu: true, blocchi: [Object.assign(blocco("hero"), { titolo: "Benvenuti ad ALMA DOMUS" }), blocco("testo")] }]
 });
 function id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function migra(c){
+  if(Array.isArray(c.pagine))return c;
+  var m=c.mostra||{},a=function(x){return Array.isArray(x)?x:[]},u=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)},B=[],iA=u(),iC=u();
+  var h=c.hero||{},ap=a(c.appartamenti),sv=a(c.servizi&&c.servizi.voci),gl=a(c.galleria&&c.galleria.img),po=c.posizione||{},ct=c.contatti||{},it=c.intro||{};
+  var add=function(t,o){B.push(Object.assign({id:u(),t:t,menu:"",alt:false},o))};
+  add("hero",{titolo:h.titolo||"",testo:h.testo||c.slogan||"",cta:h.cta||"",ctaLink:h.cta?"#b"+(m.appartamenti!==false&&ap.length?iA:iC):"",img:a(h.img)});
+  if(m.intro!==false&&(it.titolo||it.testo))add("testo",{titolo:it.titolo||"",testo:it.testo||"",al:"c"});
+  if(m.appartamenti!==false&&ap.length)B.push({id:iA,t:"appartamenti",menu:"Appartamenti",alt:true,titolo:(c.titoli&&c.titoli.appartamenti)||"I nostri appartamenti",voci:ap});
+  if(m.servizi!==false&&sv.length)add("servizi",{menu:"Servizi",titolo:(c.servizi&&c.servizi.titolo)||"Servizi",voci:sv});
+  if(m.galleria!==false&&gl.length)add("galleria",{menu:"Galleria",alt:true,titolo:(c.galleria&&c.galleria.titolo)||"Galleria",img:gl});
+  if(m.posizione!==false&&(po.indirizzo||po.testo))add("mappa",{menu:"Dove siamo",titolo:po.titolo||"Dove siamo",indirizzo:po.indirizzo||"",testo:po.testo||""});
+  if(m.contatti!==false)B.push({id:iC,t:"contatti",menu:"Contatti",alt:true,titolo:ct.titolo||"Contatti",testo:ct.testo||"",tel:ct.tel||"",wa:ct.wa||"",mail:ct.mail||"",orari:ct.orari||"",link:ct.link||""});
+  return{nome:c.nome,slogan:c.slogan,tema:c.tema,seo:c.seo,piede:c.piede,pagine:[{id:u(),titolo:"Home",slug:"",menu:true,blocchi:B}]};
+}
+
 const merge = (d, s) => { if (Array.isArray(d) || typeof d !== "object" || d == null) return s === undefined ? d : s; const o = {}; for (const k of Object.keys(d)) o[k] = merge(d[k], s && typeof s === "object" ? s[k] : undefined); if (s && typeof s === "object") for (const k of Object.keys(s)) if (!(k in o)) o[k] = s[k]; return o; };
 const get = (o, p) => p.split(".").reduce((a, k) => a == null ? a : a[k], o);
 const set = (o, p, v) => { const ks = p.split("."), l = ks.pop(); ks.reduce((a, k) => a[k], o)[l] = v; };
+const imgIds = (o, s = new Set()) => { if (Array.isArray(o)) o.forEach(x => imgIds(x, s)); else if (o && typeof o === "object") for (const k in o) { if (k === "img" && Array.isArray(o[k])) o[k].forEach(x => s.add(x)); else imgIds(o[k], s); } return s; };
+let PI = 0; const OPEN = new Set();
+const pag = () => C.pagine[PI];
+const slug = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 let C = DEF(), imgs = new Map(), savedIds = new Set(), sporco = false, frPronto = false, sentImgs = new Set(), tm = null;
 
@@ -230,12 +214,13 @@ A.onAuthStateChanged(auth, u => { if (u) { $("login").hidden = true; $("ed").hid
 
 /* ---------- stato ---------- */
 function stato(t, cls) { $("stato").textContent = t; $("stato").className = cls || ""; }
+const trovaMail = () => { const b = C.pagine.flatMap(p => p.blocchi).find(x => x.t === "contatti" && (x.mail || "").trim()); return b ? b.mail : ""; };
 function legale() {
   const m = [];
   if (!(C.piede.ragione || "").trim()) m.push("ragione sociale o titolare");
   if (!(C.piede.sede || "").trim()) m.push("sede legale");
   if (!(C.piede.piva || "").trim()) m.push("partita IVA / codice fiscale");
-  if (!(C.contatti.mail || "").trim()) m.push("email di contatto (sezione Contatti)");
+  if (!trovaMail()) m.push("email di contatto (blocco Contatti)");
   $("legale").hidden = !m.length;
   $("legale").innerHTML = m.length ? "<b>Prima di pubblicare completa i dati legali:</b> " + m.map(esc).join(", ") + ". Servono nel piè di pagina e nell’informativa privacy." : "";
 }
@@ -247,14 +232,14 @@ function cambiato() {
   $("spazio").textContent = ids.size + " foto · circa " + (b / 1048576).toFixed(1) + " MB";
 }
 window.addEventListener("beforeunload", e => { if (sporco) { e.preventDefault(); e.returnValue = ""; } });
-const idsUsati = () => { const s = new Set(); (C.hero.img || []).forEach(x => s.add(x)); (C.galleria.img || []).forEach(x => s.add(x)); C.appartamenti.forEach(a => (a.img || []).forEach(x => s.add(x))); return s; };
+const idsUsati = () => imgIds(C.pagine);
 
 /* ---------- anteprima ---------- */
 function anteprima() {
   const w = $("fr").contentWindow; if (!w || !frPronto) return;
   const nuove = {}; idsUsati().forEach(x => { if (!sentImgs.has(x) && imgs.has(x)) { nuove[x] = imgs.get(x); sentImgs.add(x); } });
   if (Object.keys(nuove).length) w.postMessage({ tipo: "imgs", imgs: nuove }, location.origin);
-  w.postMessage({ tipo: "c", c: JSON.parse(JSON.stringify(C)) }, location.origin);
+  w.postMessage({ tipo: "c", p: pag().id, c: JSON.parse(JSON.stringify(C)) }, location.origin);
 }
 window.addEventListener("message", e => { if (e.origin === location.origin && e.data && e.data.tipo === "pronto") { frPronto = true; sentImgs = new Set(); anteprima(); } });
 
@@ -263,7 +248,7 @@ async function carica() {
   stato("Caricamento…");
   try {
     const s = await F.getDoc(F.doc(db, "sito", "contenuto"));
-    if (s.exists()) C = merge(DEF(), JSON.parse(s.data().v));
+    if (s.exists()) C = merge(DEF(), migra(JSON.parse(s.data().v))); PI = 0;
     const ids = idsUsati();
     await Promise.all([...ids].map(async x => { try { const d = await F.getDoc(F.doc(db, "sito", "i_" + x)); if (d.exists()) { imgs.set(x, d.data().d); savedIds.add(x); } } catch (e) {} }));
     stato(s.exists() ? "Pubblicato" : "Il sito non è ancora pubblicato");
@@ -283,7 +268,7 @@ function riempi(root) {
 }
 document.addEventListener("input", e => {
   const t = e.target; if (!t.dataset || !t.dataset.p) return;
-  set(C, t.dataset.p, t.type === "checkbox" ? t.checked : t.value); if (t.classList.contains("ml")) cresci(t); cambiato();
+  let v = t.type === "checkbox" ? t.checked : t.value; if (/\.slug$/.test(t.dataset.p)) { v = slug(v); t.value = v; } set(C, t.dataset.p, v); if (t.dataset.p === "pagine." + PI + ".titolo") $("pgSel").options[PI].textContent = (PI ? "" : "🏠 ") + (v || "Pagina"); if (t.classList.contains("ml")) cresci(t); cambiato();
 });
 const COLORI = ["#9a5b3c", "#7a4b2a", "#2f6f5e", "#2c5d8a", "#7b3f61", "#b0412e", "#444b54"];
 function colori() {
@@ -291,36 +276,65 @@ function colori() {
 }
 $("cols").onclick = e => { const b = e.target.closest("[data-col]"); if (!b) return; C.tema.colore = b.dataset.col; riempi($("form")); cambiato(); };
 
-function disegna() {
-  colori(); listaApp(); listaSrv(); riempi($("form")); document.querySelectorAll(".ph[data-ph]").forEach(foto);
+const L = (lab, el, hint) => '<label>' + lab + (hint ? ' <span class="hint">(' + hint + ')</span>' : '') + el + '</label>';
+const I = (p, ex) => '<input data-p="' + p + '" ' + (ex || '') + '>';
+const T = (p, r, ml) => '<textarea ' + (ml ? 'class="ml" ' : '') + 'rows="' + r + '" data-p="' + p + '"></textarea>';
+const CK = (p, lab) => '<label><input type="checkbox" data-p="' + p + '">' + lab + '</label>';
+const SEL = (p, o) => '<select data-p="' + p + '">' + o.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select>';
+const PH = (p, max) => '<div class="ph" data-ph="' + p + '"' + (max ? ' data-max="' + max + '"' : '') + '></div>';
+const LINKSEL = p => '<select data-lk="' + p + '"><option value="">Scegli una destinazione nel sito…</option>' + C.pagine.map((x, i) => '<option value="' + (i ? 'sito.html?p=' + esc(x.slug) : 'sito.html') + '">Pagina: ' + esc(x.titolo || "Pagina") + '</option>').join('') + pag().blocchi.map(b => '<option value="#b' + esc(b.id) + '">Sezione: ' + esc(nomeB(b)) + '</option>').join('') + '</select>';
+const nomeB = b => { const x = String(b.titolo || b.testo || b.menu || "").split("\n")[0].slice(0, 30); return (TIPI[b.t] || b.t).split(" (")[0] + (x ? " · " + x : ""); };
+const AL = p => L("Allineamento", SEL(p + "al", [["c", "Centrato"], ["s", "A sinistra"]]));
+function campi(b, p, i) {
+  const M = L("Nome nel menu in alto", I(p + "menu"), "facoltativo: aggiunge un link a questo blocco"), SF = CK(p + "alt", "Sfondo bianco");
+  const TX = L("Testo", T(p + "testo", 6), "una riga vuota separa i paragrafi; **grassetto**; [testo](https://link)");
+  switch (b.t) {
+    case "hero": return L("Titolo", T(p + "titolo", 1, 1)) + L("Testo", T(p + "testo", 3)) + L("Testo del bottone", I(p + "cta"), "vuoto = nessun bottone") + L("Link del bottone", I(p + "ctaLink", 'placeholder="https://…"') + LINKSEL(p + "ctaLink")) + "<label>Foto di copertina</label>" + PH(p + "img", 1) + M;
+    case "testo": return L("Titolo", T(p + "titolo", 1, 1)) + TX + AL(p) + SF + M;
+    case "testofoto": return L("Titolo", T(p + "titolo", 1, 1)) + TX + "<label>Foto</label>" + PH(p + "img", 1) + L("Posizione della foto", SEL(p + "lato", [["s", "A sinistra"], ["d", "A destra"]])) + SF + M;
+    case "galleria": return L("Titolo", T(p + "titolo", 1, 1)) + "<label>Foto</label>" + PH(p + "img") + SF + M;
+    case "bottone": return L("Testo del bottone", I(p + "testo")) + L("Link", I(p + "link", 'placeholder="https://…"') + LINKSEL(p + "link")) + AL(p) + SF + M;
+    case "appartamenti": case "servizi": return L("Titolo", T(p + "titolo", 1, 1)) + '<div>' + b.voci.map((v, j) => voce(b, v, p + "voci." + j + ".", i, j)).join("") + '</div><p><button class="btn g" data-add="1" data-b="' + i + '">+ Aggiungi ' + (b.t === "servizi" ? "servizio" : "appartamento") + '</button></p>' + SF + M;
+    case "mappa": return L("Titolo", T(p + "titolo", 1, 1)) + L("Indirizzo", I(p + "indirizzo", 'autocomplete="off"'), "serve per la mappa") + L("Come raggiungerci", T(p + "testo", 4)) + SF + M;
+    case "contatti": return L("Titolo", T(p + "titolo", 1, 1)) + L("Testo", T(p + "testo", 3)) + '<div class="row2">' + L("Telefono", I(p + "tel", 'type="tel"')) + L("WhatsApp", I(p + "wa", 'inputmode="numeric"'), "con prefisso, es. 393331234567") + '</div>' + L("Email", I(p + "mail", 'type="email"')) + L("Orari o note", T(p + "orari", 2)) + L("Link per richiedere la disponibilità", I(p + "link", 'type="url" autocomplete="off"'), "facoltativo") + SF + M;
+    case "video": return L("Titolo", T(p + "titolo", 1, 1)) + L("Nome del file", I(p + "file", 'placeholder="video/appartamento-1.mp4" autocomplete="off"'), "il file va caricato nella cartella video del repository; solo .mp4 o .webm") + SF + M;
+    case "spazio": return L("Altezza in pixel", I(p + "h", 'inputmode="numeric"'));
+  }
+  return "";
 }
-function listaApp() {
-  $("listApp").innerHTML = C.appartamenti.map((a, i) => {
-    const p = "appartamenti." + i + ".";
-    return '<div class="it"><div class="ith"><b>' + esc(a.nome || "Appartamento") + '</b><button class="btn g s" data-m="app" data-a="su" data-i="' + i + '" aria-label="Sposta su">↑</button><button class="btn g s" data-m="app" data-a="giu" data-i="' + i + '" aria-label="Sposta giù">↓</button><button class="btn g s" data-m="app" data-a="del" data-i="' + i + '">Elimina</button></div>'
-      + '<label>Nome<textarea class="ml" rows="1" data-p="' + p + 'nome"></textarea></label><label>Descrizione<textarea data-p="' + p + 'descr" rows="4"></textarea></label>'
-      + '<div class="row2"><label>Ospiti<input data-p="' + p + 'ospiti" inputmode="numeric"></label><label>Camere da letto<input data-p="' + p + 'camere" inputmode="numeric"></label><label>Bagni<input data-p="' + p + 'bagni" inputmode="numeric"></label><label>Metri quadri<input data-p="' + p + 'mq" inputmode="numeric"></label></div>'
-      + '<label>Prezzo <span class="hint">(testo libero, es. da € 80 a notte)</span><textarea class="ml" rows="1" data-p="' + p + 'prezzo"></textarea></label>'
-      + '<label>Link per richiedere la prenotazione <span class="hint">(da Prenotazioni)</span><input data-p="' + p + 'link" type="url" autocomplete="off"></label>'
-      + '<label>Foto</label><div class="ph" data-ph="' + p + 'img"></div></div>';
-  }).join("");
+function voce(b, v, p, i, j) {
+  const bt = a => '<button class="btn g s" data-m="voci" data-a="' + a[0] + '" data-b="' + i + '" data-i="' + j + '">' + a[1] + '</button>';
+  const hd = '<div class="ith"><b>' + esc(v.nome || v.t || "Voce") + '</b>' + [["su", "↑"], ["giu", "↓"], ["del", "Elimina"]].map(bt).join("") + '</div>';
+  if (b.t === "servizi") return '<div class="it">' + hd + '<div class="row2">' + L("Emoji", I(p + "ic", 'maxlength="4" placeholder="📶"')) + L("Titolo", T(p + "t", 1, 1)) + '</div>' + L("Descrizione (facoltativa)", T(p + "d", 1, 1)) + '</div>';
+  return '<div class="it">' + hd + L("Nome", T(p + "nome", 1, 1)) + L("Descrizione", T(p + "descr", 4)) + '<div class="row2">' + L("Ospiti", I(p + "ospiti", 'inputmode="numeric"')) + L("Camere da letto", I(p + "camere", 'inputmode="numeric"')) + L("Bagni", I(p + "bagni", 'inputmode="numeric"')) + L("Metri quadri", I(p + "mq", 'inputmode="numeric"')) + '</div>' + L("Prezzo", T(p + "prezzo", 1, 1), "testo libero, es. da € 80 a notte") + L("Link per richiedere la prenotazione", I(p + "link", 'type="url" autocomplete="off"'), "da Prenotazioni") + '<label>Foto</label>' + PH(p + "img") + '</div>';
 }
-function listaSrv() {
-  $("listSrv").innerHTML = C.servizi.voci.map((s, i) => {
-    const p = "servizi.voci." + i + ".";
-    return '<div class="it"><div class="ith"><b>' + esc(s.t || "Servizio") + '</b><button class="btn g s" data-m="srv" data-a="su" data-i="' + i + '" aria-label="Sposta su">↑</button><button class="btn g s" data-m="srv" data-a="giu" data-i="' + i + '" aria-label="Sposta giù">↓</button><button class="btn g s" data-m="srv" data-a="del" data-i="' + i + '">Elimina</button></div>'
-      + '<div class="row2"><label>Emoji<input data-p="' + p + 'ic" maxlength="4" placeholder="📶"></label><label>Titolo<textarea class="ml" rows="1" data-p="' + p + 't"></textarea></label></div><label>Descrizione (facoltativa)<textarea class="ml" rows="1" data-p="' + p + 'd"></textarea></label></div>';
-  }).join("");
+function barra() {
+  $("newB").innerHTML = Object.keys(TIPI).map(k => '<option value="' + k + '">' + TIPI[k] + '</option>').join("");
+  $("pgSel").innerHTML = C.pagine.map((p, i) => '<option value="' + i + '"' + (i === PI ? " selected" : "") + '>' + esc((i ? "" : "🏠 ") + (p.titolo || "Pagina")) + '</option>').join("");
+  const p = "pagine." + PI + ".";
+  $("pgb").innerHTML = [["su", "↑"], ["giu", "↓"], ["del", "Elimina pagina"]].map(a => '<button class="btn g s" data-m="pg" data-a="' + a[0] + '" data-i="' + PI + '">' + a[1] + '</button>').join("");
+  $("pgf").innerHTML = L("Titolo della pagina", I(p + "titolo")) + (PI ? L("Indirizzo della pagina", I(p + "slug", 'autocomplete="off"'), "lettere minuscole, numeri e trattini; il link sarà sito.html?p=…") + CK(p + "menu", "Mostra nel menu in alto") : '<p class="hint">Questa è la Home, la prima pagina del sito. Con le frecce puoi cambiare l’ordine delle pagine: la prima è sempre la Home.</p>');
 }
+function listaBlocchi() {
+  $("listB").innerHTML = pag().blocchi.map((b, i) => '<details class="sec" data-bid="' + esc(b.id) + '"' + (OPEN.has(b.id) ? " open" : "") + '><summary>' + esc(nomeB(b)) + '</summary><div class="in"><div class="ith"><b></b>' + [["su", "↑"], ["giu", "↓"], ["dup", "Duplica"], ["del", "Elimina"]].map(a => '<button class="btn g s" data-m="blk" data-a="' + a[0] + '" data-i="' + i + '">' + a[1] + '</button>').join("") + '</div>' + campi(b, "pagine." + PI + ".blocchi." + i + ".", i) + '</div></details>').join("") || '<p class="hint">Questa pagina è vuota: aggiungi un blocco qui sotto.</p>';
+}
+function disegna() { colori(); barra(); listaBlocchi(); riempi($("form")); document.querySelectorAll(".ph[data-ph]").forEach(foto); }
+document.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.bid) { d.open ? OPEN.add(d.dataset.bid) : OPEN.delete(d.dataset.bid); } }, true);
+document.addEventListener("change", e => { const t = e.target; if (t.dataset && t.dataset.lk) { if (t.value) set(C, t.dataset.lk, t.value); t.value = ""; riempi($("form")); cambiato(); } });
+$("pgSel").onchange = () => { PI = +$("pgSel").value; disegna(); anteprima(); };
+$("addPg").onclick = () => { const n = "Nuova pagina"; C.pagine.push({ id: id(), titolo: n, slug: slug(n) + (C.pagine.length > 1 ? "-" + C.pagine.length : ""), menu: true, blocchi: [blocco("testo")] }); PI = C.pagine.length - 1; disegna(); cambiato(); };
+$("addB").onclick = () => { const b = blocco($("newB").value); pag().blocchi.push(b); OPEN.add(b.id); disegna(); cambiato(); };
 document.addEventListener("click", e => {
+  const ad = e.target.closest("[data-add]");
+  if (ad) { const bl = pag().blocchi[+ad.dataset.b]; bl.voci.push(bl.t === "servizi" ? { ic: "", t: "", d: "" } : { id: id(), nome: "Nuovo appartamento", descr: "", ospiti: "", camere: "", bagni: "", mq: "", prezzo: "", link: "", img: [] }); OPEN.add(bl.id); disegna(); cambiato(); return; }
   const b = e.target.closest("[data-m]"); if (!b) return;
-  const l = b.dataset.m === "app" ? C.appartamenti : C.servizi.voci, i = +b.dataset.i, a = b.dataset.a;
-  if (a === "del") { if (!confirm("Eliminare questo elemento?")) return; l.splice(i, 1); }
-  else { const j = a === "su" ? i - 1 : i + 1; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }
+  const m = b.dataset.m, a = b.dataset.a, i = +b.dataset.i;
+  const l = m === "blk" ? pag().blocchi : m === "pg" ? C.pagine : pag().blocchi[+b.dataset.b].voci;
+  if (a === "del") { if (m === "pg" && C.pagine.length < 2) return alert("Deve restare almeno una pagina."); if (!confirm(m === "pg" ? "Eliminare questa pagina con tutto il suo contenuto?" : "Eliminare questo elemento?")) return; l.splice(i, 1); if (m === "pg") PI = Math.min(PI, C.pagine.length - 1); }
+  else if (a === "dup") { const c = JSON.parse(JSON.stringify(l[i])); c.id = id(); l.splice(i + 1, 0, c); }
+  else { const j = a === "su" ? i - 1 : i + 1; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; if (m === "pg") PI = j; }
   disegna(); cambiato();
 });
-$("addApp").onclick = () => { C.appartamenti.push({ id: id(), nome: "Nuovo appartamento", descr: "", ospiti: "", camere: "", bagni: "", mq: "", prezzo: "", link: "", img: [] }); disegna(); cambiato(); };
-$("addSrv").onclick = () => { C.servizi.voci.push({ ic: "", t: "", d: "" }); disegna(); cambiato(); };
 
 /* ---------- foto ---------- */
 function ridimensiona(file) {

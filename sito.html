@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://firestore.googleapis.com; frame-src https://www.google.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src https://firestore.googleapis.com; frame-src https://www.google.com; base-uri 'none'; form-action 'none'">
 <title>ALMA DOMUS</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
 <meta name="description" content="">
 <style>
 @font-face{font-family:Inter;font-weight:400;font-style:normal;font-display:swap;src:url("fonts/inter-latin-400.woff") format("woff")}
@@ -71,6 +75,9 @@ header.top nav a:hover{color:var(--c)}
 .mchk{font-size:.88rem;color:var(--m);display:flex;gap:8px;align-items:center}
 .ct{text-align:center;max-width:640px;margin:0 auto}
 .ct .acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:22px 0}
+.intro.sx{text-align:left}.intro.sx h2,.tf h2,.bt.sx{text-align:left}.bt{text-align:center}section.sm{padding:20px 0}
+.tf{display:grid;gap:28px;align-items:center}@media(min-width:820px){.tf{grid-template-columns:1fr 1fr}.tf.r .im{order:2}}.tf .im img{width:100%;border-radius:16px}
+.ct h2{text-align:center}.vd{max-width:900px}.vid{display:block;width:100%;max-height:80vh;background:#000;border-radius:16px}
 footer{background:#2b2622;color:#d9d0c7;padding:36px 0;font-size:.9rem;text-align:center}
 footer a{color:#fff}
 footer p{margin:0 0 .5em}
@@ -95,8 +102,9 @@ footer p{margin:0 0 .5em}
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var br = function (t) { return esc(t).replace(/\r?\n/g, "<br>"); };
-  var par = function (t) { t = String(t || "").trim(); return t ? t.split(/\n{2,}/).map(function (x) { return "<p>" + esc(x).replace(/\n/g, "<br>") + "</p>"; }).join("") : ""; };
-  var safeUrl = function (u) { u = String(u || "").trim(); return /^https?:\/\//i.test(u) || /^richiesta\.html\?/.test(u) ? u : ""; };
+  var fmt = function (x) { return esc(x).replace(/\n/g, "<br>").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (m, t, u) { u = u.replace(/&amp;/g, "&"); return safeUrl(u) ? '<a href="' + esc(u) + '">' + t + "</a>" : t; }); };
+  var par = function (t) { t = String(t || "").trim(); return t ? t.split(/\n{2,}/).map(function (x) { return "<p>" + fmt(x) + "</p>"; }).join("") : ""; };
+  var safeUrl = function (u) { u = String(u || "").trim(); return /^https?:\/\//i.test(u) || /^richiesta\.html\?/.test(u) || /^sito\.html(\?|$)/.test(u) || /^#b[\w]+$/.test(u) ? u : ""; };
   var digits = function (t) { return String(t || "").replace(/[^\d+]/g, ""); };
   var IM = {}, GROUPS = {}, C = null;
 
@@ -134,74 +142,87 @@ footer p{margin:0 0 .5em}
   var im = function (id, alt) { return '<img data-id="' + esc(id) + '" alt="' + esc(alt || "") + '" decoding="async"' + (IM[id] ? ' src="' + IM[id] + '"' : "") + ">"; };
   var arr = function (x) { return Array.isArray(x) ? x : []; };
 
+function migra(c){
+  if(Array.isArray(c.pagine))return c;
+  var m=c.mostra||{},a=function(x){return Array.isArray(x)?x:[]},u=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)},B=[],iA=u(),iC=u();
+  var h=c.hero||{},ap=a(c.appartamenti),sv=a(c.servizi&&c.servizi.voci),gl=a(c.galleria&&c.galleria.img),po=c.posizione||{},ct=c.contatti||{},it=c.intro||{};
+  var add=function(t,o){B.push(Object.assign({id:u(),t:t,menu:"",alt:false},o))};
+  add("hero",{titolo:h.titolo||"",testo:h.testo||c.slogan||"",cta:h.cta||"",ctaLink:h.cta?"#b"+(m.appartamenti!==false&&ap.length?iA:iC):"",img:a(h.img)});
+  if(m.intro!==false&&(it.titolo||it.testo))add("testo",{titolo:it.titolo||"",testo:it.testo||"",al:"c"});
+  if(m.appartamenti!==false&&ap.length)B.push({id:iA,t:"appartamenti",menu:"Appartamenti",alt:true,titolo:(c.titoli&&c.titoli.appartamenti)||"I nostri appartamenti",voci:ap});
+  if(m.servizi!==false&&sv.length)add("servizi",{menu:"Servizi",titolo:(c.servizi&&c.servizi.titolo)||"Servizi",voci:sv});
+  if(m.galleria!==false&&gl.length)add("galleria",{menu:"Galleria",alt:true,titolo:(c.galleria&&c.galleria.titolo)||"Galleria",img:gl});
+  if(m.posizione!==false&&(po.indirizzo||po.testo))add("mappa",{menu:"Dove siamo",titolo:po.titolo||"Dove siamo",indirizzo:po.indirizzo||"",testo:po.testo||""});
+  if(m.contatti!==false)B.push({id:iC,t:"contatti",menu:"Contatti",alt:true,titolo:ct.titolo||"Contatti",testo:ct.testo||"",tel:ct.tel||"",wa:ct.wa||"",mail:ct.mail||"",orari:ct.orari||"",link:ct.link||""});
+  return{nome:c.nome,slogan:c.slogan,tema:c.tema,seo:c.seo,piede:c.piede,pagine:[{id:u(),titolo:"Home",slug:"",menu:true,blocchi:B}]};
+}
+
+  var ANTP = "";
   function render(c) {
-    C = c; GROUPS = {};
-    var m = c.mostra || {}, vis = function (k) { return m[k] !== false; };
-    var ap = arr(c.appartamenti), sv = arr(c.servizi && c.servizi.voci), gl = arr(c.galleria && c.galleria.img);
-    var ct = c.contatti || {}, po = c.posizione || {}, hero = c.hero || {}, intro = c.intro || {}, pie = c.piede || {};
-    var sec = {
-      intro: vis("intro") && (intro.titolo || intro.testo),
-      appartamenti: vis("appartamenti") && ap.length,
-      servizi: vis("servizi") && sv.length,
-      galleria: vis("galleria") && gl.length,
-      posizione: vis("posizione") && (po.indirizzo || po.testo),
-      contatti: vis("contatti") && (ct.tel || ct.wa || ct.mail || ct.testo || ct.orari || safeUrl(ct.link))
-    };
+    c = migra(c); C = c; GROUPS = {};
+    var P = arr(c.pagine), q = ANT ? ANTP : (new URLSearchParams(location.search).get("p") || "");
+    var pg = (ANT ? P.filter(function (x) { return x.id === q; })[0] : q ? P.filter(function (x) { return x.slug === q; })[0] : null) || P[0] || { blocchi: [] };
+    var home = pg === P[0], pie = c.piede || {}, nome = c.nome || "ALMA DOMUS", BL = arr(pg.blocchi);
     var root = document.documentElement;
     root.style.setProperty("--c", /^#[0-9a-f]{6}$/i.test(c.tema && c.tema.colore) ? c.tema.colore : "#9a5b3c");
     root.classList.toggle("serif", !c.tema || c.tema.stile !== "sans");
-    var nome = c.nome || "ALMA DOMUS";
-    document.title = (c.seo && c.seo.titolo) || nome;
+    var stit = (c.seo && c.seo.titolo) || nome;
+    document.title = home ? stit : (pg.titolo || "") + " · " + nome;
     document.querySelector('meta[name="description"]').setAttribute("content", (c.seo && c.seo.descrizione) || "");
 
-    var nav = [["appartamenti", "Appartamenti"], ["servizi", "Servizi"], ["galleria", "Galleria"], ["posizione", "Dove siamo"], ["contatti", "Contatti"]].filter(function (x) { return sec[x[0]]; });
-    var h = '<header class="top"><div class="wrap"><b>' + esc(nome) + '</b><nav aria-label="Sezioni">' + nav.map(function (x) { return '<a href="#' + x[0] + '">' + x[1] + "</a>"; }).join("") + "</nav></div></header>";
+    var H = function (t) { return t ? "<h2>" + br(t) + "</h2>" : ""; };
+    var S = function (b, inner, wc, sc) { return '<section id="b' + esc(b.id) + '" class="' + (b.alt ? "alt " : "") + (sc || "") + '"><div class="wrap' + (wc ? " " + wc : "") + '">' + inner + "</div></section>"; };
+    var al = function (b) { return b.al === "s" ? " sx" : ""; };
+    var K = {
+      hero: function (b) { var g = arr(b.img)[0], l = safeUrl(b.ctaLink); return '<div class="hero" id="b' + esc(b.id) + '">' + (g ? im(g, "") : "") + '<div class="wrap"><h1>' + br(b.titolo) + "</h1>" + par(b.testo) + (b.cta && l ? '<a class="btn" href="' + esc(l) + '">' + esc(b.cta) + "</a>" : "") + "</div></div>"; },
+      testo: function (b) { return S(b, H(b.titolo) + par(b.testo), "intro" + al(b)); },
+      testofoto: function (b) { var g = arr(b.img)[0]; return S(b, '<div class="tf' + (b.lato === "d" ? " r" : "") + '">' + (g ? '<div class="im">' + im(g, b.titolo) + "</div>" : "") + "<div>" + H(b.titolo) + par(b.testo) + "</div></div>"); },
+      galleria: function (b, i) { var gl = arr(b.img); GROUPS["g" + i] = gl; return S(b, H(b.titolo) + '<div class="gl">' + gl.map(function (x, j) { return '<button data-lb="g' + i + '" data-i="' + j + '" aria-label="Ingrandisci la foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div>"); },
+      bottone: function (b) { var l = safeUrl(b.link); return l && b.testo ? S(b, '<a class="btn" href="' + esc(l) + '">' + esc(b.testo) + "</a>", "bt" + al(b), "sm") : ""; },
+      appartamenti: function (b, bi) {
+        var h = H(b.titolo) + '<div class="grid">';
+        arr(b.voci).forEach(function (a, i) {
+          var ids = arr(a.img), k = "a" + bi + "_" + i; GROUPS[k] = ids;
+          var chips = [[a.ospiti, "ospiti"], [a.camere, "camere da letto"], [a.bagni, "bagni"], [a.mq, "m²"]].filter(function (x) { return String(x[0] || "").trim(); }).map(function (x) { return "<li>" + esc(String(x[0]).trim()) + " " + x[1] + "</li>"; }).join("");
+          var link = safeUrl(a.link);
+          h += '<article class="apt"><div class="gal">' + (ids.length ? '<button class="main" data-lb="' + k + '" data-i="0" aria-label="Ingrandisci la foto">' + im(ids[0], a.nome) + "</button>" : "") + (ids.length > 1 ? '<div class="th">' + ids.map(function (x, j) { return '<button data-th="' + j + '" data-g="' + k + '" aria-label="Foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div>" : "") + '</div><div class="bd"><h3>' + br(a.nome) + "</h3>" + (chips ? '<ul class="chips">' + chips + "</ul>" : "") + par(a.descr) + (a.prezzo ? '<p class="prezzo">' + br(a.prezzo) + "</p>" : "") + (link ? '<a class="btn" href="' + esc(link) + '">Richiedi la prenotazione</a>' : "") + "</div></article>";
+        });
+        return S(b, h + "</div>");
+      },
+      servizi: function (b) { return S(b, H(b.titolo) + '<div class="srv">' + arr(b.voci).map(function (s) { return "<div>" + (s.ic ? '<div class="ic" aria-hidden="true">' + esc(s.ic) + "</div>" : "") + "<h3>" + br(s.t) + "</h3>" + (s.d ? "<p>" + br(s.d) + "</p>" : "") + "</div>"; }).join("") + "</div>"); },
+      mappa: function (b) {
+        var q = encodeURIComponent(b.indirizzo || "");
+        return S(b, H(b.titolo) + '<div class="pos"><div>' + (b.indirizzo ? "<p><b>" + esc(b.indirizzo) + "</b></p>" : "") + par(b.testo) + (b.indirizzo ? '<p><a href="https://www.google.com/maps/search/?api=1&query=' + q + '" target="_blank" rel="noopener">Apri in Google Maps</a></p>' : "") + "</div>" + (b.indirizzo ? '<div class="map" data-q="' + esc(b.indirizzo) + '"><small>Per mostrare la mappa si carica un contenuto di Google, che può installare cookie e conoscere il tuo indirizzo IP. <a href="privacy.html#cookie">Maggiori informazioni</a></small><button class="btn mapBtn">Acconsento e mostra la mappa</button><label class="mchk"><input type="checkbox" class="mapRic"> Ricorda la mia scelta</label></div>' : "") + "</div>");
+      },
+      contatti: function (b) {
+        var tel = digits(b.tel), wa = String(b.wa || "").replace(/\D/g, ""), mail = String(b.mail || "").trim(), rl = safeUrl(b.link);
+        return S(b, H(b.titolo) + par(b.testo) + '<div class="acts">' + (rl ? '<a class="btn" href="' + esc(rl) + '">Richiedi disponibilità</a>' : "") + (tel ? '<a class="btn o" href="tel:' + esc(tel) + '">Chiama ' + esc(b.tel) + "</a>" : "") + (wa ? '<a class="btn o" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + (/^\S+@\S+\.\S+$/.test(mail) ? '<a class="btn o" href="mailto:' + esc(mail) + '">' + esc(mail) + "</a>" : "") + "</div>" + (b.orari ? '<p style="color:var(--m)">' + br(b.orari) + "</p>" : ""), "ct");
+      },
+      video: function (b) { var f = String(b.file || "").trim(); if (!/^video\/[\w\-. ]+\.(mp4|webm)$/i.test(f)) return ""; return S(b, H(b.titolo) + '<video class="vid" controls playsinline preload="metadata" src="' + esc(encodeURI(f)) + '">Il tuo browser non riproduce questo video.</video>', "vd"); },
+      spazio: function (b) { return '<div style="height:' + Math.max(8, Math.min(400, +b.h || 40)) + 'px"></div>'; }
+    };
 
-    var heroImg = arr(hero.img)[0], goto = sec.appartamenti ? "#appartamenti" : sec.contatti ? "#contatti" : "";
-    h += '<div class="hero">' + (heroImg ? im(heroImg, "") : "") + '<div class="wrap"><h1>' + br(hero.titolo || nome) + "</h1>" + par(hero.testo || c.slogan) + (hero.cta && goto ? '<a class="btn" href="' + goto + '">' + esc(hero.cta) + "</a>" : "") + "</div></div>";
-
-    if (sec.intro) h += '<section><div class="wrap intro">' + (intro.titolo ? "<h2>" + br(intro.titolo) + "</h2>" : "") + par(intro.testo) + "</div></section>";
-
-    if (sec.appartamenti) {
-      h += '<section class="alt" id="appartamenti"><div class="wrap"><h2>' + br((c.titoli && c.titoli.appartamenti) || "I nostri appartamenti") + '</h2><div class="grid">';
-      ap.forEach(function (a, i) {
-        var ids = arr(a.img); GROUPS["a" + i] = ids;
-        var chips = [[a.ospiti, "ospiti"], [a.camere, "camere da letto"], [a.bagni, "bagni"], [a.mq, "m²"]].filter(function (x) { return String(x[0] || "").trim(); }).map(function (x) { return "<li>" + esc(String(x[0]).trim()) + " " + x[1] + "</li>"; }).join("");
-        var link = safeUrl(a.link);
-        h += '<article class="apt"><div class="gal">' + (ids.length ? '<button class="main" data-lb="a' + i + '" data-i="0" aria-label="Ingrandisci la foto">' + im(ids[0], a.nome) + "</button>" : "") + (ids.length > 1 ? '<div class="th">' + ids.map(function (x, j) { return '<button data-th="' + j + '" data-g="a' + i + '" aria-label="Foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div>" : "") + '</div><div class="bd"><h3>' + br(a.nome) + "</h3>" + (chips ? '<ul class="chips">' + chips + "</ul>" : "") + par(a.descr) + (a.prezzo ? '<p class="prezzo">' + br(a.prezzo) + "</p>" : "") + (link ? '<a class="btn" href="' + esc(link) + '">Richiedi la prenotazione</a>' : sec.contatti ? '<a class="btn o" href="#contatti">Contattaci</a>' : "") + "</div></article>";
-      });
-      h += "</div></div></section>";
-    }
-
-    if (sec.servizi) h += '<section id="servizi"><div class="wrap"><h2>' + br((c.servizi && c.servizi.titolo) || "Servizi") + '</h2><div class="srv">' + sv.map(function (s) { return "<div>" + (s.ic ? '<div class="ic" aria-hidden="true">' + esc(s.ic) + "</div>" : "") + "<h3>" + br(s.t) + "</h3>" + (s.d ? "<p>" + br(s.d) + "</p>" : "") + "</div>"; }).join("") + "</div></div></section>";
-
-    if (sec.galleria) { GROUPS.g = gl; h += '<section class="alt" id="galleria"><div class="wrap"><h2>' + br(c.galleria.titolo || "Galleria") + '</h2><div class="gl">' + gl.map(function (x, j) { return '<button data-lb="g" data-i="' + j + '" aria-label="Ingrandisci la foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div></div></section>"; }
-
-    if (sec.posizione) {
-      var q = encodeURIComponent(po.indirizzo || "");
-      h += '<section id="posizione"><div class="wrap"><h2>' + br(po.titolo || "Dove siamo") + '</h2><div class="pos"><div>' + (po.indirizzo ? "<p><b>" + esc(po.indirizzo) + "</b></p>" : "") + par(po.testo) + (po.indirizzo ? '<p><a href="https://www.google.com/maps/search/?api=1&query=' + q + '" target="_blank" rel="noopener">Apri in Google Maps</a></p>' : "") + "</div>" + (po.indirizzo ? '<div class="map" id="map"><small>Per mostrare la mappa si carica un contenuto di Google, che può installare cookie e conoscere il tuo indirizzo IP. <a href="privacy.html#cookie">Maggiori informazioni</a></small><button class="btn" id="mapBtn">Acconsento e mostra la mappa</button><label class="mchk"><input type="checkbox" id="mapRic"> Ricorda la mia scelta</label></div>' : "") + "</div></div></section>";
-    }
-
-    if (sec.contatti) {
-      var tel = digits(ct.tel), wa = String(ct.wa || "").replace(/\D/g, ""), mail = String(ct.mail || "").trim(), rl = safeUrl(ct.link);
-      h += '<section class="alt" id="contatti"><div class="wrap ct"><h2>' + br(ct.titolo || "Contatti") + "</h2>" + par(ct.testo) + '<div class="acts">' + (rl ? '<a class="btn" href="' + esc(rl) + '">Richiedi disponibilità</a>' : "") + (tel ? '<a class="btn o" href="tel:' + esc(tel) + '">Chiama ' + esc(ct.tel) + "</a>" : "") + (wa ? '<a class="btn o" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + (/^\S+@\S+\.\S+$/.test(mail) ? '<a class="btn o" href="mailto:' + esc(mail) + '">' + esc(mail) + "</a>" : "") + "</div>" + (ct.orari ? '<p style="color:var(--m)">' + esc(ct.orari).replace(/\n/g, "<br>") + "</p>" : "") + "</div></section>";
-    }
+    var nav = P.filter(function (x, i) { return i > 0 && x.menu !== false && x.titolo; }).map(function (x) { return '<a href="sito.html?p=' + encodeURIComponent(x.slug || "") + '">' + esc(x.titolo) + "</a>"; });
+    if (P[0] && P[0].menu !== false && P.length > 1) nav.unshift('<a href="sito.html">' + esc(P[0].titolo || "Home") + "</a>");
+    BL.forEach(function (b) { if (b.menu) nav.push('<a href="#b' + esc(b.id) + '">' + esc(b.menu) + "</a>"); });
+    var h = '<header class="top"><div class="wrap"><b>' + esc(nome) + '</b><nav aria-label="Sezioni">' + nav.join("") + "</nav></div></header>";
+    if (BL.length && BL[0].t !== "hero" ) h += '<div style="height:24px"></div>';
+    BL.forEach(function (b, i) { h += (K[b.t] ? K[b.t](b, i) : ""); });
 
     var legale = [pie.ragione, pie.sede, pie.piva ? "P.IVA " + pie.piva : "", pie.cin ? "CIN " + pie.cin : "", pie.cir ? "CIR " + pie.cir : "", pie.pec ? "PEC " + pie.pec : ""].filter(Boolean).map(esc).join(" · ");
-    h += "<footer><div class=\"wrap\">" + (pie.testo ? "<p>" + br(pie.testo) + "</p>" : "") + (legale ? "<p>" + legale + "</p>" : "") + "<p>" + '<a href="privacy.html">Privacy e cookie</a> · © ' + "" + new Date().getFullYear() + " " + esc(nome) + "</p></div></footer>";
-
+    h += '<footer><div class="wrap">' + (pie.testo ? "<p>" + br(pie.testo) + "</p>" : "") + (legale ? "<p>" + legale + "</p>" : "") + "<p>" + '<a href="privacy.html">Privacy e cookie</a> · © ' + new Date().getFullYear() + " " + esc(nome) + "</p></div></footer>";
     $("app").innerHTML = h;
 
-    /* dati strutturati per i motori di ricerca */
     var old = document.getElementById("ld"); if (old) old.remove();
+    var ct = BL.filter(function (b) { return b.t === "contatti"; })[0] || {}, mp = BL.filter(function (b) { return b.t === "mappa"; })[0] || {};
     var ld = { "@context": "https://schema.org", "@type": "LodgingBusiness", name: nome };
     if (c.seo && c.seo.descrizione) ld.description = c.seo.descrizione;
     if (ct.tel) ld.telephone = ct.tel; if (ct.mail) ld.email = ct.mail;
-    if (po.indirizzo) ld.address = { "@type": "PostalAddress", streetAddress: po.indirizzo };
+    if (mp.indirizzo) ld.address = { "@type": "PostalAddress", streetAddress: mp.indirizzo };
     var s = document.createElement("script"); s.type = "application/ld+json"; s.id = "ld"; s.textContent = JSON.stringify(ld).replace(/</g, "\\u003c"); document.head.appendChild(s);
 
-    var prio = [].concat(arr(hero.img), ap.map(function (a) { return arr(a.img)[0]; }));
-    var all = prio.concat(ap.reduce(function (t, a) { return t.concat(arr(a.img)); }, []), gl);
+    var all = []; document.querySelectorAll("img[data-id]").forEach(function (e) { all.push(e.dataset.id); });
+    var prio = all.slice(0, 6);
     apply(all);
     try { if (!ANT && localStorage.getItem("sito:map") === "1") showMap(); } catch (e) {}
     if (!ANT) loadImgs(prio).then(function () { return loadImgs(all); });
@@ -210,17 +231,18 @@ footer p{margin:0 0 .5em}
   function vuoto() { $("app").innerHTML = '<div class="vuoto"><div><h1 style="font-family:var(--fh)">ALMA DOMUS</h1><p>Il sito è in preparazione. Torna presto a trovarci.</p></div></div>'; }
 
   /* ---- eventi ---- */
-  function showMap() { var m = $("map"); if (!m || !C) return; var q = encodeURIComponent((C.posizione || {}).indirizzo || ""); m.innerHTML = '<iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mappa" src="https://www.google.com/maps?q=' + q + '&output=embed"></iframe>'; }
+  function showMap() { document.querySelectorAll(".map[data-q]").forEach(function (m) { var q = encodeURIComponent(m.dataset.q); m.innerHTML = '<iframe loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mappa" src="https://www.google.com/maps?q=' + q + '&output=embed"></iframe>'; }); }
   var lb = { g: "", i: 0 };
   function lbShow() { var ids = GROUPS[lb.g] || []; if (!ids.length) return; lb.i = (lb.i + ids.length) % ids.length; var el = $("lb").querySelector("img"); el.src = IM[ids[lb.i]] || ""; $("lb").hidden = false; }
   document.addEventListener("click", function (e) {
     var t = e.target.closest("button,a"); if (!t) return;
+    if (ANT && t.tagName === "A" && /^sito\.html/.test(t.getAttribute("href") || "")) { e.preventDefault(); return; }
     if (t.dataset.lb) { lb.g = t.dataset.lb; lb.i = +t.dataset.i; lbShow(); }
     else if (t.dataset.th) {
       var art = t.closest(".apt"), main = art.querySelector(".main"), ids = GROUPS[t.dataset.g] || [], j = +t.dataset.th;
       main.dataset.i = j; var img = main.querySelector("img"); img.dataset.id = ids[j]; if (IM[ids[j]]) img.src = IM[ids[j]];
     }
-    else if (t.id === "mapBtn") { if ($("mapRic") && $("mapRic").checked) { try { localStorage.setItem("sito:map", "1"); } catch (er) {} } showMap(); }
+    else if (t.classList.contains("mapBtn")) { var rc = t.parentNode.querySelector(".mapRic"); if (rc && rc.checked) { try { localStorage.setItem("sito:map", "1"); } catch (er) {} } showMap(); }
     else if (t.classList.contains("x") && t.parentNode.id === "lb") $("lb").hidden = true;
     else if (t.classList.contains("p") && t.parentNode.id === "lb") { lb.i--; lbShow(); }
     else if (t.classList.contains("n") && t.parentNode.id === "lb") { lb.i++; lbShow(); }
@@ -237,7 +259,7 @@ footer p{margin:0 0 .5em}
     window.addEventListener("message", function (e) {
       if (e.origin !== location.origin || !e.data) return;
       if (e.data.tipo === "imgs") { Object.assign(IM, e.data.imgs || {}); apply(Object.keys(e.data.imgs || {})); }
-      if (e.data.tipo === "c" && e.data.c) render(e.data.c);
+      if (e.data.tipo === "c" && e.data.c) { ANTP = e.data.p || ""; render(e.data.c); }
     });
     if (window.parent !== window) window.parent.postMessage({ tipo: "pronto" }, location.origin);
     return;
