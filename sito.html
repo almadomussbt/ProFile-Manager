@@ -185,7 +185,7 @@ function migra(c){
           var ids = arr(a.img), k = "a" + bi + "_" + i; GROUPS[k] = ids;
           var chips = [[a.ospiti, "ospiti"], [a.camere, "camere da letto"], [a.bagni, "bagni"], [a.mq, "m²"]].filter(function (x) { return String(x[0] || "").trim(); }).map(function (x) { return "<li>" + esc(String(x[0]).trim()) + " " + x[1] + "</li>"; }).join("");
           var link = safeUrl(a.link), esp = safeUrl(a.pagina), info = !!(chips || String(a.descr || "").trim() || a.prezzo || link);
-          h += '<article class="apt"><div class="gal">' + (ids.length ? '<button class="main" data-lb="' + k + '" data-i="0" aria-label="Ingrandisci la foto">' + im(ids[0], a.nome) + "</button>" : "") + (ids.length > 1 ? '<div class="th">' + ids.map(function (x, j) { return '<button data-th="' + j + '" data-g="' + k + '" aria-label="Foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div>" : "") + '</div><div class="bd"><div class="ah"><h3>' + br(a.nome) + "</h3>" + (esp ? '<div class="abt"><a class="btn" href="' + esc(esp) + '">Esplora</a></div>' : "") + "</div>" + (info ? '<div class="clip">' + (chips ? '<ul class="chips">' + chips + "</ul>" : "") + par(a.descr) + (a.prezzo ? '<p class="prezzo">' + br(a.prezzo) + "</p>" : "") + (link ? '<a class="btn o" href="' + esc(link) + '">Richiedi la prenotazione</a>' : "") + '</div><button class="btn o more" data-sc hidden>Continua a leggere</button>' : "") + "</div></article>";
+          h += '<article class="apt"' + (a.leggi === false ? ' data-nol="1"' : "") + '><div class="gal">' + (ids.length ? '<button class="main" data-lb="' + k + '" data-i="0" aria-label="Ingrandisci la foto">' + im(ids[0], a.nome) + "</button>" : "") + (ids.length > 1 ? '<div class="th">' + ids.map(function (x, j) { return '<button data-th="' + j + '" data-g="' + k + '" aria-label="Foto ' + (j + 1) + '">' + im(x, "") + "</button>"; }).join("") + "</div>" : "") + '</div><div class="bd"><div class="ah"><h3>' + br(a.nome) + "</h3>" + (esp ? '<div class="abt"><a class="btn" href="' + esc(esp) + '">Esplora</a></div>' : "") + "</div>" + (info ? '<div class="clip">' + (chips ? '<ul class="chips">' + chips + "</ul>" : "") + par(a.descr) + (a.prezzo ? '<p class="prezzo">' + br(a.prezzo) + "</p>" : "") + (link ? '<a class="btn o" href="' + esc(link) + '">Richiedi la prenotazione</a>' : "") + '</div><button class="btn o more" data-sc hidden>Continua a leggere</button>' : "") + "</div></article>";
         });
         return S(b, h + "</div>");
       },
@@ -234,7 +234,7 @@ function migra(c){
       var cl = ar.querySelector(".clip"), bt = ar.querySelector(".more"); if (!cl || !bt) return;
       var open = ar.dataset.open === "1";
       cl.style.maxHeight = ""; cl.classList.remove("cut");
-      if (!wide) { bt.hidden = true; return; }
+      if (!wide || ar.dataset.nol) { bt.hidden = true; return; }
       var room = ar.querySelector(".gal").offsetHeight - 52 - ar.querySelector(".ah").offsetHeight - 12, need = cl.scrollHeight > room;
       bt.hidden = !need; bt.textContent = open ? "Riduci" : "Continua a leggere";
       if (need && !open) { cl.style.maxHeight = Math.max(80, room - 56) + "px"; cl.classList.add("cut"); }
