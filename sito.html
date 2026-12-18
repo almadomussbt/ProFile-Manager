@@ -65,7 +65,7 @@ header.top nav a:hover{color:var(--c)}
 .srv p{color:var(--m);font-size:.95rem;margin:0}
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .gl button{padding:0;border:0;background:var(--l);border-radius:12px;overflow:hidden;aspect-ratio:4/3;cursor:zoom-in}
-.gl img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.gl{align-items:start}.gl img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
 .gl button:hover img{transform:scale(1.04)}
 .pos{display:grid;gap:26px;align-items:start}
 @media(min-width:820px){.pos{grid-template-columns:1fr 1.3fr}}
@@ -241,6 +241,10 @@ function migra(c){
     });
   }
   window.addEventListener("resize", fit);
+  document.addEventListener("load", function (e) {
+    var t = e.target; if (!t || t.tagName !== "IMG" || !t.naturalWidth) return;
+    var p = t.parentNode; if (p && (p.classList.contains("main") || (p.tagName === "BUTTON" && p.parentNode.classList.contains("gl")))) { p.style.aspectRatio = t.naturalWidth + "/" + t.naturalHeight; fit(); }
+  }, true);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   function vuoto() { $("app").innerHTML = '<div class="vuoto"><div><h1 style="font-family:var(--fh)">ALMA DOMUS</h1><p>Il sito è in preparazione. Torna presto a trovarci.</p></div></div>'; }
 

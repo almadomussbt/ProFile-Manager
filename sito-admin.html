@@ -281,7 +281,7 @@ const I = (p, ex) => '<input data-p="' + p + '" ' + (ex || '') + '>';
 const T = (p, r, ml) => '<textarea ' + (ml ? 'class="ml" ' : '') + 'rows="' + r + '" data-p="' + p + '"></textarea>';
 const CK = (p, lab) => '<label><input type="checkbox" data-p="' + p + '">' + lab + '</label>';
 const SEL = (p, o) => '<select data-p="' + p + '">' + o.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select>';
-const PH = (p, max) => '<div class="ph" data-ph="' + p + '"' + (max ? ' data-max="' + max + '"' : '') + '></div>';
+const PH = (p, max, r) => '<div class="ph" data-ph="' + p + '"' + (max ? ' data-max="' + max + '"' : '') + (r ? ' data-r="' + r + '"' : '') + '></div>';
 const LINKSEL = p => '<select data-lk="' + p + '"><option value="">Scegli una destinazione nel sito…</option>' + C.pagine.map((x, i) => '<option value="' + (i ? 'sito.html?p=' + esc(x.slug) : 'sito.html') + '">Pagina: ' + esc(x.titolo || "Pagina") + '</option>').join('') + pag().blocchi.map(b => '<option value="#b' + esc(b.id) + '">Sezione: ' + esc(nomeB(b)) + '</option>').join('') + '</select>';
 const nomeB = b => { const x = String(b.titolo || b.testo || b.menu || "").split("\n")[0].slice(0, 30); return (TIPI[b.t] || b.t).split(" (")[0] + (x ? " · " + x : ""); };
 const AL = p => L("Allineamento", SEL(p + "al", [["c", "Centrato"], ["s", "A sinistra"]]));
@@ -289,7 +289,7 @@ function campi(b, p, i) {
   const M = L("Nome nel menu in alto", I(p + "menu"), "facoltativo: aggiunge un link a questo blocco"), SF = CK(p + "alt", "Sfondo bianco");
   const TX = L("Testo", T(p + "testo", 6), "una riga vuota separa i paragrafi; **grassetto**; [testo](https://link)");
   switch (b.t) {
-    case "hero": return L("Titolo", T(p + "titolo", 1, 1)) + L("Testo", T(p + "testo", 3)) + L("Testo del bottone", I(p + "cta"), "vuoto = nessun bottone") + L("Link del bottone", I(p + "ctaLink", 'placeholder="https://…"') + LINKSEL(p + "ctaLink")) + "<label>Foto di copertina</label>" + PH(p + "img", 1) + M;
+    case "hero": return L("Titolo", T(p + "titolo", 1, 1)) + L("Testo", T(p + "testo", 3)) + L("Testo del bottone", I(p + "cta"), "vuoto = nessun bottone") + L("Link del bottone", I(p + "ctaLink", 'placeholder="https://…"') + LINKSEL(p + "ctaLink")) + "<label>Foto di copertina</label>" + PH(p + "img", 1, "16/9") + M;
     case "testo": return L("Titolo", T(p + "titolo", 1, 1)) + TX + AL(p) + SF + M;
     case "testofoto": return L("Titolo", T(p + "titolo", 1, 1)) + TX + "<label>Foto</label>" + PH(p + "img", 1) + L("Posizione della foto", SEL(p + "lato", [["s", "A sinistra"], ["d", "A destra"]])) + SF + M;
     case "galleria": return L("Titolo", T(p + "titolo", 1, 1)) + "<label>Foto</label>" + PH(p + "img") + SF + M;
@@ -363,9 +363,57 @@ function ridimensiona(file) {
     im.src = u;
   });
 }
+/* ---------- ritaglio ---------- */
+const RAT = [[0, "Originale"], [4 / 3, "4:3"], [3 / 2, "3:2"], [16 / 9, "16:9"], [1, "Quadrata"], [3 / 4, "Verticale"]];
+const R0 = el => { const v = el.dataset.r || "4/3"; if (v === "0") return 0; const q = v.split("/"); return q[0] / q[1]; };
+function esporta(im, sx, sy, sw, sh) {
+  for (const M of [1600, 1300, 1000, 800]) {
+    const k = Math.min(1, M / Math.max(sw, sh)), c = document.createElement("canvas");
+    c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    for (let q = .82; q >= .5; q -= .1) { const d = c.toDataURL("image/jpeg", q); if (d.length <= 850000) return d; }
+  }
+  return null;
+}
+function ritaglia(src, r0, info) {
+  return new Promise(res => {
+    const im = new Image();
+    im.onerror = () => res({ d: null, r: r0 });
+    im.onload = () => {
+      let rs = r0, z = 1, ox = 0, oy = 0;
+      const ov = document.createElement("div");
+      ov.style.cssText = "position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:12px";
+      ov.innerHTML = '<div style="background:var(--card);color:var(--text);border-radius:14px;padding:16px;max-width:96vw;max-height:96vh;overflow:auto;text-align:center"><b>Ritaglia la foto' + (info ? " · " + info : "") + '</b><div class="bar" data-r style="justify-content:center;margin:10px 0"></div><canvas style="touch-action:none;cursor:grab;border-radius:8px;max-width:100%"></canvas><p class="hint" style="margin:6px 0">Trascina la foto per spostarla; con il cursore la ingrandisci.</p><input type="range" min="1" max="3" step="0.01" value="1" style="width:80%;min-height:0"><div class="bar" style="justify-content:center;margin-top:10px"><button class="btn g" data-x="n">Salta questa foto</button><button class="btn" data-x="y">Usa questo ritaglio</button></div></div>';
+      document.body.appendChild(ov);
+      const cv = ov.querySelector("canvas"), cx = cv.getContext("2d"), rg = ov.querySelector("input"), bar = ov.querySelector("[data-r]");
+      const ratio = () => rs || im.width / im.height, sc = () => Math.max(cv.width / im.width, cv.height / im.height) * z;
+      const dim = () => { let W = Math.min(440, innerWidth - 60), H = W / ratio(); const mh = innerHeight * .5; if (H > mh) { H = mh; W = H * ratio(); } cv.width = Math.round(W); cv.height = Math.round(H); };
+      const draw = () => {
+        const s = sc(), mx = Math.max(0, (im.width * s - cv.width) / 2), my = Math.max(0, (im.height * s - cv.height) / 2);
+        ox = Math.max(-mx, Math.min(mx, ox)); oy = Math.max(-my, Math.min(my, oy));
+        cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+        cx.drawImage(im, cv.width / 2 + ox - im.width * s / 2, cv.height / 2 + oy - im.height * s / 2, im.width * s, im.height * s);
+      };
+      const bt = () => { bar.innerHTML = RAT.map((x, i) => '<button class="btn s ' + (Math.abs(x[0] - rs) < 1e-6 ? "" : "g") + '" data-i="' + i + '">' + x[1] + "</button>").join(""); };
+      bar.onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; rs = RAT[+b.dataset.i][0]; z = 1; ox = oy = 0; rg.value = 1; bt(); dim(); draw(); };
+      rg.oninput = () => { z = +rg.value; draw(); };
+      let dr = null;
+      cv.onpointerdown = e => { dr = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; };
+      cv.onpointermove = e => { if (!dr) return; const k = cv.width / cv.clientWidth; ox += (e.clientX - dr.x) * k; oy += (e.clientY - dr.y) * k; dr = { x: e.clientX, y: e.clientY }; draw(); };
+      cv.onpointerup = cv.onpointercancel = () => { dr = null; cv.style.cursor = "grab"; };
+      ov.querySelector('[data-x="n"]').onclick = () => { ov.remove(); res(null); };
+      ov.querySelector('[data-x="y"]').onclick = () => {
+        const s = sc(), sw = cv.width / s, sh = cv.height / s, sx = im.width / 2 - ox / s - sw / 2, sy = im.height / 2 - oy / s - sh / 2;
+        ov.remove(); res({ d: esporta(im, sx, sy, sw, sh), r: rs });
+      };
+      bt(); dim(); draw();
+    };
+    im.src = src;
+  });
+}
 function foto(el) {
   const p = el.dataset.ph, max = +el.dataset.max || 30, l = get(C, p) || [];
-  el.innerHTML = l.map((x, i) => '<div class="t"><img src="' + esc(imgs.get(x) || "") + '" alt=""><span><button type="button" data-f="su" data-i="' + i + '" aria-label="Sposta indietro">‹</button><button type="button" data-f="del" data-i="' + i + '" aria-label="Togli la foto">×</button><button type="button" data-f="giu" data-i="' + i + '" aria-label="Sposta avanti">›</button></span></div>').join("")
+  el.innerHTML = l.map((x, i) => '<div class="t"><img src="' + esc(imgs.get(x) || "") + '" alt=""><span><button type="button" data-f="su" data-i="' + i + '" aria-label="Sposta indietro">‹</button><button type="button" data-f="crop" data-i="' + i + '" aria-label="Ritaglia la foto">✂</button><button type="button" data-f="del" data-i="' + i + '" aria-label="Togli la foto">×</button><button type="button" data-f="giu" data-i="' + i + '" aria-label="Sposta avanti">›</button></span></div>').join("")
     + (l.length < max ? '<button type="button" class="add" data-f="add">+ Foto</button>' : "");
 }
 let phCorrente = null;
@@ -374,6 +422,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-f]"); if (!b) return;
   const el = b.closest(".ph"), p = el.dataset.ph, l = get(C, p), i = +b.dataset.i;
   if (b.dataset.f === "add") { phCorrente = el; fin.value = ""; fin.click(); return; }
+  if (b.dataset.f === "crop") { ritaglia(imgs.get(l[i]), R0(el), "").then(out => { if (out && out.d) { const x = id(); imgs.set(x, out.d); l[i] = x; foto(el); cambiato(); } else if (out) stato("Foto troppo pesante", "sporco"); }); return; }
   if (b.dataset.f === "del") l.splice(i, 1);
   else { const j = b.dataset.f === "su" ? i - 1 : i + 1; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }
   foto(el); cambiato();
@@ -382,10 +431,12 @@ fin.onchange = async () => {
   const el = phCorrente; if (!el) return;
   const p = el.dataset.ph, max = +el.dataset.max || 30, l = get(C, p);
   const files = [...fin.files].slice(0, Math.max(0, max - l.length));
-  let errori = 0;
+  let errori = 0, rs = R0(el);
   for (const f of files) {
     stato("Preparo le foto…");
-    try { const d = await ridimensiona(f), x = id(); imgs.set(x, d); l.push(x); } catch (er) { errori++; }
+    const u = URL.createObjectURL(f), out = await ritaglia(u, rs, (files.indexOf(f) + 1) + " di " + files.length); URL.revokeObjectURL(u);
+    if (!out) continue; rs = out.r;
+    if (out.d) { const x = id(); imgs.set(x, out.d); l.push(x); } else errori++;
   }
   foto(el); cambiato(); if (errori) stato(errori + (errori === 1 ? " foto non è stata caricata" : " foto non sono state caricate"), "sporco");
 };
